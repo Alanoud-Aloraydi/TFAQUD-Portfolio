@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 /// optional action pinned at the bottom.
 ///
 /// The title is a heading for VoiceOver and TalkBack, so the reader can
-/// jump straight to it.
+/// jump straight to it. A page whose fields say what it is, such as
+/// «الاسم», has none.
 class SimplifiedPage extends StatelessWidget {
   const SimplifiedPage({
     super.key,
@@ -18,7 +19,7 @@ class SimplifiedPage extends StatelessWidget {
     this.footer,
   });
 
-  final String title;
+  final String? title;
   final List<Widget> children;
 
   /// «رجوع», or «إغلاق» for a screen that saves something.
@@ -38,7 +39,8 @@ class SimplifiedPage extends StatelessWidget {
         child: Column(
           children: <Widget>[
             SimplifiedPageBack(backKey: backKey),
-            SimplifiedPageTitle(title: title, trailing: titleTrailing),
+            if (title case final String title)
+              SimplifiedPageTitle(title: title, trailing: titleTrailing),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(

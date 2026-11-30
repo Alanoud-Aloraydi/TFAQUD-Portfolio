@@ -1,10 +1,9 @@
 import 'package:app/app/router/routers.dart';
-import 'package:app/core/constants/name_limits.dart';
 import 'package:app/core/widgets/loading/loading_note.dart';
 import 'package:app/features/account/presentation/cubit/account_cubit.dart';
 import 'package:app/features/account/presentation/cubit/account_state.dart';
 import 'package:app/features/account/presentation/pages/account_edit_screen.dart';
-import 'package:app/features/simplified_mode/presentation/widgets/simplified_account_name.dart';
+import 'package:app/features/account/presentation/widgets/account_name_fields.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_button.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_page.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
@@ -13,11 +12,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// «الاسم», opened from the simplified «حسابي»: the account's first, last
-/// and display names in big fields, and «حفظ» at the bottom. It saves the
-/// way the detailed mode's editor does ([AccountEditFlow]): a name left
-/// empty says «هذا الحقل مطلوب» under it, and a save closes the page with
-/// true. Needs an [AccountCubit] that reads the account.
+/// The names, opened from «الاسم» on the simplified «حسابي»: the account's
+/// first, last and display names in the detailed mode's own fields
+/// ([AccountNameFields]), and a leaf «حفظ» at the bottom. No title: the
+/// fields say what the page is. It saves the way the detailed editor does
+/// ([AccountEditFlow]): a name left empty says «هذا الحقل مطلوب» under
+/// it, and a save closes the page with true. Needs an [AccountCubit] that
+/// reads the account.
 class SimplifiedNameScreen extends StatefulWidget {
   const SimplifiedNameScreen({super.key});
 
@@ -45,11 +46,12 @@ class _SimplifiedNameScreenState extends State<SimplifiedNameScreen>
           fill(state.account);
         },
         builder: (context, state) => SimplifiedPage(
-          title: context.tr('simplified_mode.name_title'),
+          title: null,
           backKey: 'simplified_mode.close',
           footer: state.status == AccountStatus.ready
               ? SimplifiedButton(
                   label: context.tr('account.save'),
+                  tone: SimplifiedButtonTone.leaf,
                   onPressed: saving ? null : save,
                 )
               : null,
@@ -73,29 +75,16 @@ class _SimplifiedNameScreenState extends State<SimplifiedNameScreen>
           ),
         ],
         AccountStatus.ready => <Widget>[
-          SimplifiedNameField(
-            label: context.tr('onboarding.first_name'),
-            controller: first,
-            limit: NameLimits.name,
-            error: requiredError(first),
-            onChanged: refresh,
-          ),
-          SimplifiedNameField(
-            label: context.tr('onboarding.last_name'),
-            controller: last,
-            limit: NameLimits.name,
-            error: requiredError(last),
-            onChanged: refresh,
-          ),
-          SimplifiedNameField(
-            label: context.tr('account.display_name'),
-            controller: display,
-            limit: NameLimits.displayName,
-            error: requiredError(display),
+          AccountNameFields(
+            first: first,
+            last: last,
+            display: display,
+            requiredError: requiredError,
             onChanged: refresh,
           ),
           Text(
-            context.tr('account.display_name_help'),
+            // One circle: «دائرتك», where the detailed mode says «دوائرك».
+            context.tr('simplified_mode.display_name_help'),
             style: SimplifiedStyle.text(SimplifiedStyle.caption),
           ),
         ],

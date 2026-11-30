@@ -66,6 +66,9 @@ class SimplifiedButton extends StatelessWidget {
 /// grey in both modes; the rest are the mode's own.
 enum SimplifiedButtonTone {
   primary,
+
+  /// The detailed mode's main action: leaf, with ink words, as its «حفظ».
+  leaf,
   secondary,
   danger,
   dark,
@@ -92,6 +95,7 @@ enum SimplifiedButtonTone {
         SimplifiedColors.surface,
         BorderSide.none,
       ),
+      leaf => (SimplifiedColors.accent, SimplifiedColors.ink, BorderSide.none),
       secondary => (
         SimplifiedColors.surface,
         SimplifiedColors.ink,
