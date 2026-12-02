@@ -1,6 +1,6 @@
 # TFAQUD mobile application
 
-Flutter client of TFAQUD, a care-circle application. The interface is Arabic only (right-to-left). The target platform is iPhone (iOS). The `android` folder is kept only to run the application on an Android emulator during development.
+Flutter client of TFAQUD, a care-circle application. The interface is Arabic only (right-to-left). The app targets iPhone and Android. Signed iOS builds are uploaded to TestFlight, and CI builds the signed Android App Bundle for Google Play internal testing.
 
 The client communicates with the Flask API under the `/api/v1` prefix (see [`../backend/README.md`](../backend/README.md)).
 
@@ -34,7 +34,7 @@ flutter analyze
 flutter test
 ```
 
-The tests cover the token handling (header rules, renewal on expiry, retry once, session end), the mapping of API errors to failures, and the application shell.
+The tests cover every feature under `lib/features/`, the token handling (header rules, renewal on expiry, retry once, session end), and the mapping of API errors to failures. `integration_test/` holds the device smoke test.
 
 ## Structure
 
@@ -72,4 +72,4 @@ feature's `di/<feature>_dependencies.dart`.
 
 ## Status
 
-Sprint 0 foundation. The sign-in screens are not implemented yet, so `sessionEnded` is not connected to navigation. The Today, Plan, Record and Circle tabs are placeholders.
+TFAQUD v1.0 is delivered. Sign-in, onboarding, Simplified Mode, and the Today, Plan, Record, and Circle tabs are implemented. See [Stage 4](../docs/stage-4-mvp-development-and-execution.md) for the delivered scope and test results.

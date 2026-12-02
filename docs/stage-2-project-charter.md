@@ -38,6 +38,8 @@ To develop a mobile application for iOS and Android that simplifies the organiza
 | Source Control Manager | Leen Algraawi | Coordinate branches, pull request reviews, and merges. |
 | Development and QA | Both members | Develop and document the app, run unit, integration, API, and device tests, verify permissions and expected errors, and report defects. |
 
+**Team change.** Lama Alzahrani was our third member and the Project Manager in Stages 1 to 3. She left the team on October 19, 2026, for an emergency. Alanoud then took over the Project Manager role. The table shows the roles after this change.
+
 ---
 
 ## 3. Planned Project Scope
@@ -87,7 +89,7 @@ gantt
     axisFormat  %b %d
     todayMarker on
     section Stages
-    Team Formation & Idea Dev   :done, s1, 2026-09-13, 2026-09-19
+    Team Formation & Idea Dev   :done, s1, 2026-09-08, 2026-09-19
     Project Charter             :s2, 2026-09-20, 2026-09-26
     Technical Documentation     :s3, 2026-09-27, 2026-10-10
     MVP Development             :s4, 2026-10-11, 2026-11-21
