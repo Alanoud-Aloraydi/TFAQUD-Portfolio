@@ -11,6 +11,8 @@ We held our first meeting remotely via WhatsApp on September 8, 2026. We introdu
 | Alanoud Aloraydi | Information Technology and Cybersecurity; experience in full-stack and backend development, with an interest in application development. |
 | Leen Algraawi | Artificial Intelligence; skills in Flask and databases, with an interest in backend development and learning Flutter. |
 
+**Team change.** Lama Alzahrani was our third member and the Project Manager in Stages 1 to 3. She left the team on October 19, 2026, for an emergency. Alanoud then took over the Project Manager role. Her Stage 1 to 3 work remains in the repository history.
+
 ### 1.2 Roles and Responsibilities
 
 We assigned our initial roles by voting for one month. The table records our final delivery responsibilities.

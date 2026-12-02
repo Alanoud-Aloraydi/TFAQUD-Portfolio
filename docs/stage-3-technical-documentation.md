@@ -19,6 +19,10 @@ Jira records the delivered behavior and linked evidence.
 
 [Full Jira backlog](https://holbertonstudents-team-f4bzu0ub.atlassian.net/jira/software/projects/TFQD/boards/3/backlog) · [Figma mockups](https://www.figma.com/design/Ojd0XVQSuC39YoJoiRyhou/Tafaqud-Care-OS?node-id=0-1)
 
+**Main screens of the final design (v1.0).** Exported from our Figma file.
+
+![Main screens of the final TFAQUD design: Start, Today in Simplified and Detailed Mode, Plan, History, Circle, Account, and Add](images/stage3-mockups-final.png)
+
 ## 2. System Architecture
 
 ```mermaid
@@ -140,7 +144,7 @@ Routes below are relative to `/api/v1`. Account and circle routes require a sess
 | GET | `/circles/{circle_id}/prayer-times` | Get prayer times for the patient city |
 | PUT | `/accounts/me/push-subscription` | Register or update remote push settings |
 
-OTP request throttling checks the phone number, caller IP, and installation ID. Verification uses challenge-level limits. Medication recurrence uses fixed clock times. The Today screen uses prayer periods for grouping. Appointment companions are optional and selected from eligible circle managers. Visit audio is stored in PostgreSQL.
+`/auth/refresh` takes the refresh token in the request body. The other session routes take the access token. OTP request throttling checks the phone number, caller IP, and installation ID. Verification uses challenge-level limits. Medication recurrence uses fixed clock times. The Today screen uses prayer periods for grouping. Appointment companions are optional and selected from eligible circle managers. Visit audio is stored in PostgreSQL.
 
 [API registration and configuration](../backend/app/factory/) · [Back-end setup](../backend/README.md)
 
@@ -160,6 +164,7 @@ OTP request throttling checks the phone number, caller IP, and installation ID. 
 | SCM | Integrate changes on `development` and merge to `main` through pull requests. App and Backend checks are required on `main`. |
 | Definition of Done | Link the Jira issue, verify authorization and validation, include required migrations, pass relevant checks, and record peer review and acceptance evidence. |
 | Automated QA | Use pytest for Flask and PostgreSQL integration tests and Flutter tests for units and widgets. |
+| Bugs | Report each defect as a Jira Bug, triage it at the stand-up, fix it with a test that fails without the fix, and retest it on the same build and device before closing it. |
 | Device QA | Use the smoke workflow for device coverage. Verify release flows separately on signed tester builds connected to Render. |
 | Deployment | Render hosts Flask and PostgreSQL for the beta. Signed iOS builds are uploaded to TestFlight. CI produces the signed Android AAB. |
 
@@ -239,7 +244,11 @@ The stories are prioritized using MoSCoW: **Must Have** items are essential to t
 
 ### 1.2 Main Screen Mockups
 
-[View the main screen mockups in Figma](https://www.figma.com/design/Ojd0XVQSuC39YoJoiRyhou/Tafaqud-Care-OS?node-id=0-1&t=EkiVLBVRuXTGD5P6-1)
+The image shows the main screens of our first full draft, exported from our Figma file. The screens map to the stories above: Today in Detailed Mode (US-11), Plan (US-06 to US-08), History (US-15), Today in Simplified Mode (US-12), the reminder (US-13), and an unscheduled reading (US-22).
+
+![Main screens of the first full draft: Welcome, Today (Detailed), Plan, History, Today (Simplified), Reminder, Reading, and Emergency](images/stage3-mockups-original.png)
+
+[View all mockups in Figma](https://www.figma.com/design/Ojd0XVQSuC39YoJoiRyhou/Tafaqud-Care-OS?node-id=0-1&t=EkiVLBVRuXTGD5P6-1)
 
 ### Original 2. System Architecture
 ```mermaid
@@ -264,6 +273,8 @@ flowchart TD
     SMS["SMS gateway"]
     PRAYERAPI["Prayer times API"]
     FCM["Firebase Cloud Messaging"]
+    WA["WhatsApp<br/>wa.me link"]
+    INVITEE["Invited person"]
 
     USER -->|"Uses application & scans medicine"| APP
     API -->|"OTP code"| SMS
@@ -272,6 +283,9 @@ flowchart TD
     PRAYERAPI -->|"Prayer times"| API
     API -->|"Trigger reminder"| FCM
     FCM -->|"Push notification"| APP
+    API -->|"Invitation with whatsapp_link"| APP
+    APP -->|"Share"| WA
+    WA -->|"Message from the inviter's number"| INVITEE
 ```
 
 ### Original 3. Components, Classes, and Database Design
@@ -374,7 +388,9 @@ flowchart TD
 | `StockAddition` | A record of stock added to a medicine |  |
 | `MeasurementPlan` | A scheduled measurement (blood glucose or blood pressure) with its target range | `isOutsideRange(reading)` |
 | `Appointment` | A medical appointment |  |
-| `AppointmentOccurrence` | One date of an appointment |  |
+| `AppointmentOccurrence` | One date of an appointment, with its visit notes | `recordVisit(by, notes, images)` |
+| `VisitReportImage` | An image of a medical report attached to a visit |  |
+| `Handover` | A member's tasks handed to another member for a period | `isActive(at)`, `end(by)` |
 | `Task` | One thing to do at a time, generated from a plan item | `record(by, dose, at, actionId, expectedVersion)` |
 | `TaskAssignment` | An offer of a task to a member, who accepts or declines | `accept()`, `decline()` |
 | `Measurement` | A recorded reading |  |
@@ -483,7 +499,9 @@ classDiagram
         -invitedPhone : String
         -role : InvitableRole
         -status : InvitationStatus
+        -expiresAt : DateTime
         +accept(by : User) void
+        +whatsAppLink() String
     }
 
     class MedicalProfile {
@@ -575,6 +593,23 @@ classDiagram
         -id : UUID4
         -startsAt : DateTime
         -status : AppointmentStatus
+        -visitNotes : String[0..1]
+        +recordVisit(by : CircleMember, notes : String, images : File[0..*]) void
+    }
+
+    class VisitReportImage {
+        -id : UUID4
+        -imageUrl : String
+        -uploadedAt : DateTime
+    }
+
+    class Handover {
+        -id : UUID4
+        -periodFrom : DateTime
+        -periodTo : DateTime
+        -status : HandoverStatus
+        +isActive(at : DateTime) Boolean
+        +end(by : CircleMember) void
     }
 
     class Task {
@@ -792,6 +827,13 @@ classDiagram
         OPEN
         RESOLVED
     }
+
+    class HandoverStatus {
+        <<enumeration>>
+        SCHEDULED
+        ACTIVE
+        ENDED
+    }
     class TargetRange {
     <<dataType>>
     -minimum : Decimal[0..1]
@@ -845,6 +887,12 @@ classDiagram
     Notification "0..*" --> "0..1" Task : task reminder
     Circle "1" *-- "0..*" AttentionItem : needs attention
     AttentionItem "0..*" --> "0..1" Task : about
+    AppointmentOccurrence "1" *-- "0..*" VisitReportImage : report images
+    AppointmentOccurrence "0..*" --> "0..1" CircleMember : visit recorded by
+    VisitReportImage "0..*" --> "1" CircleMember : uploaded by
+    Circle "1" *-- "0..*" Handover : handovers
+    Handover "0..*" --> "1" CircleMember : handed over by
+    Handover "0..*" --> "1" CircleMember : handed to
  
    
 ```
@@ -932,6 +980,7 @@ erDiagram
         string invited_phone
         string role
         string status
+        datetime expires_at
     }
     MEDICAL_PROFILES {
         uuid id PK
@@ -987,6 +1036,24 @@ erDiagram
         uuid id PK
         uuid appointment_id FK
         datetime starts_at
+        string status
+        string visit_notes
+        uuid visit_recorded_by_member_id FK
+    }
+    VISIT_REPORT_IMAGES {
+        uuid id PK
+        uuid appointment_occurrence_id FK
+        uuid uploaded_by_member_id FK
+        string image_url
+        datetime uploaded_at
+    }
+    HANDOVERS {
+        uuid id PK
+        uuid circle_id FK
+        uuid handed_over_by_member_id FK
+        uuid handed_to_member_id FK
+        datetime period_from
+        datetime period_to
         string status
     }
     MEDICATION_CHANGES {
@@ -1112,6 +1179,13 @@ erDiagram
     TASKS |o--o{ NOTIFICATIONS : "task reminder"
     CIRCLES ||--o{ ATTENTION_ITEMS : "needs attention"
     TASKS |o--o{ ATTENTION_ITEMS : "about"
+
+    APPOINTMENT_OCCURRENCES ||--o{ VISIT_REPORT_IMAGES : "report images"
+    CIRCLE_MEMBERS |o--o{ APPOINTMENT_OCCURRENCES : "visit recorded by"
+    CIRCLE_MEMBERS ||--o{ VISIT_REPORT_IMAGES : "uploaded by"
+    CIRCLES ||--o{ HANDOVERS : "handovers"
+    CIRCLE_MEMBERS ||--o{ HANDOVERS : "hands over"
+    CIRCLE_MEMBERS ||--o{ HANDOVERS : "receives"
 ```
 
 ### Original 4. High-Level Sequence Diagrams
@@ -1130,20 +1204,20 @@ sequenceDiagram
     participant SMS as SMS gateway
 
     U->>App: Enter phone number
-    App->>API: POST /auth/otp/request (phone, installationId)
+    App->>API: POST /auth/request-code (phone, installation_id, platform)
     API->>DB: Load attempt limits (phone and device)
     DB-->>API: Limits
     alt Phone or device is locked
         API-->>App: 429 Too many attempts (lockedUntil)
         App-->>U: Show try again later
     else Allowed
-        API->>DB: Save OTP challenge (code hash, validUntil)
+        API->>DB: Save OTP challenge (code hash, valid_until, device)
         API->>SMS: Send OTP code to phone
         SMS-->>U: OTP message
         API-->>App: 200 Challenge created
         App-->>U: Ask for the code
         U->>App: Enter the code
-        App->>API: POST /auth/otp/verify (challengeId, code, installationId, platform, pushToken)
+        App->>API: POST /auth/verify-code (challenge_id, code)
         API->>DB: Load challenge and attempt limits
         DB-->>API: Challenge and limits
         API->>API: Check lock status, expiry and code
@@ -1153,9 +1227,10 @@ sequenceDiagram
             App-->>U: Show error
         else Correct code
             API->>DB: Find or create user by phone number
-            API->>DB: Register or update device (installationId, platform, pushToken)
+            API->>DB: Link the device saved with the challenge to the user
             DB-->>API: User and device
-            API-->>App: 200 Session token and user
+            API-->>App: 200 Access token, refresh token and user
+            App->>API: PUT /devices/{installation_id} (platform, push_token)
             App-->>U: Login completed
         end
     end
@@ -1219,7 +1294,7 @@ sequenceDiagram
 | --- | --- |
 | Base path | `/v1` |
 | Format | JSON (UTF-8) with snake_case names taken from the class diagram. Identifiers are UUIDs, times are ISO 8601, dates are `YYYY-MM-DD`, clock times are `HH:MM`. Visit images use `multipart/form-data`. |
-| Authentication | `Authorization: Bearer <access token>` on every endpoint except `GET /health`, `POST /auth/code/request`, and `POST /auth/code/verify`. |
+| Authentication | `Authorization: Bearer <access token>` on every endpoint except three. `GET /health`, `POST /auth/request-code`, and `POST /auth/verify-code` need no token. `POST /auth/refresh` sends the refresh token in the request body instead, because it is called when the access token has expired. |
 | Repeated actions | Recording a task or a measurement carries a `client_action_id`. Changing a task carries the `version` last seen. |
 | Error format | `{"error": {"code": "...", "message": "...", "details": {}}}` |
 | `?` after a field | Optional field. |
@@ -1240,9 +1315,9 @@ sequenceDiagram
 
 | URL path | HTTP method | Input | Output |
 | --- | --- | --- | --- |
-| `/auth/code/request` | `POST` | `{phone, installation_id, platform}` | `200 {challenge_id, valid_until}` |
-| `/auth/code/verify` | `POST` | `{challenge_id, code}` | `200 {access_token, refresh_token, expires_in, user}` |
-| `/auth/refresh` | `POST` | none (the refresh token is sent in the `Authorization` header) | `200 {access_token, refresh_token, expires_in}` |
+| `/auth/request-code` | `POST` | `{phone, installation_id, platform}` | `200 {challenge_id, valid_until}` |
+| `/auth/verify-code` | `POST` | `{challenge_id, code}` | `200 {access_token, refresh_token, expires_in, user}` |
+| `/auth/refresh` | `POST` | `{refresh_token}` (no `Authorization` header) | `200 {access_token, refresh_token, expires_in}` |
 | `/me` | `GET` | none | `200 {user, circles: [{circle_id, member_id, role, patient_name}]}` |
 | `/me` | `PUT` | `{first_name, last_name, display_name}` | `200 {user}` |
 | `/devices/{installation_id}` | `PUT` | `{platform, push_token?}` | `200 {installation_id, platform, push_token?}` |
@@ -1390,6 +1465,14 @@ A patient with a phone is added through a request. A circle for oneself, or for 
 
 **Manual testing of critical user flows.** The same flows, and notification delivery, are tested on a real Android phone and a real iPhone using a test sheet.
 
+**Bug reporting, triage, fixing, and retesting.**
+
+1. **Report.** Whoever finds a defect opens a Jira issue of type Bug. It states the steps to reproduce, the expected and actual result, the build or commit, and the device.
+2. **Triage.** We review new bugs at the next stand-up. We set the priority and assign an owner. A bug that blocks a Must Have flow or shows data outside the user's circle is fixed first.
+3. **Fix.** The owner fixes the bug on a `fix/<issue>-<name>` branch. The pull request links the Bug and adds a test that fails without the fix.
+4. **Retest.** The automatic checks must pass. Then the person who reported the bug retests it on the same kind of build and device. If it passes, the issue moves to Done. If not, it returns to In Progress.
+5. **Regression.** The new test stays in the test suite, so the bug cannot return unnoticed.
+
 ### 6.3 Deployment Pipeline
 
 GitHub Actions with one Docker image for both environments.
@@ -1419,3 +1502,14 @@ GitHub Actions with one Docker image for both environments.
 - **Care Record and Export:** Current and previous medications and recorded measurements are retained to document care changes and support future reference. Exporting the care record allows patients and caregivers to present this information to a doctor when needed.
 
 </details>
+
+## 9. Changes After the Stage 3 Review
+
+| Review comment | Correction |
+|---|---|
+| Mockups were only linked to Figma. | Images of the main screens are now in the repository, in [Section 1](#1-user-stories-and-mockups) and [Section 8, 1.2](#12-main-screen-mockups). |
+| The architecture diagram missed the WhatsApp invitation flow. | The original architecture diagram now shows it. In v1.0, the invited person receives the invitation in the app and by push notification. |
+| Handovers and visit notes and images had no class or table. | `Handover`, `VisitReportImage`, and the visit fields of `AppointmentOccurrence` are now in the class diagram and the ERD. Handovers and report images were Could Have stories and are not part of v1.0. |
+| The login sequence and the endpoint table used different paths. | Both now use `/auth/request-code` and `/auth/verify-code`, the paths of the implemented API. |
+| `/auth/refresh` conflicted with the token rule. | The refresh token is sent in the request body, and the token rule names this exception. |
+| The QA plan had no bug procedure. | Section 6.2 now describes how we report, triage, fix, and retest a bug. |
