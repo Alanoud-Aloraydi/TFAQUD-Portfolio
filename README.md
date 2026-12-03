@@ -6,9 +6,9 @@ We developed TFAQUD as our Holberton School Graduation Portfolio Project.
 
 ## Demo
 
-A 3-minute tour of TFAQUD v1.0, from sign-in to Simplified Mode.
+A 2-minute tour of TFAQUD's three main features: care circles, one shared plan with alerts, and two modes for the patient.
 
-https://github.com/user-attachments/assets/5b60b41e-16e8-4e9b-8ce0-71888d419e95
+https://github.com/user-attachments/assets/d894cb84-9d44-4178-a384-0b58e1e2a32a
 
 [Full 8-minute tour on YouTube](https://youtu.be/Ldscx9oaQ80) · [Final presentation (HTML)](docs/TFAQUD-Presentation.html) · [Landing page](https://alanoud-aloraydi.github.io/TFAQUD-Landing/)
 
