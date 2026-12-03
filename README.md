@@ -4,6 +4,12 @@ TFAQUD is an Arabic mobile application for coordinating care within a shared car
 
 We developed TFAQUD as our Holberton School Graduation Portfolio Project.
 
+## Demo
+
+A 3-minute tour of TFAQUD v1.0, from sign-in to Simplified Mode.
+
+[Final presentation (PDF)](docs/TFAQUD-Presentation.pdf) · [Landing page](https://alanoud-aloraydi.github.io/TFAQUD-Landing/)
+
 ## MVP Features
 
 - **Care Circles:** Phone sign-in, patient consent, caregiver invitations, membership permissions, and circle switching.
@@ -43,6 +49,7 @@ We integrate feature branches into `development` and merge to `main` through pul
 - [Stage 2 — Project Charter](docs/stage-2-project-charter.md)
 - [Stage 3 — Technical Documentation](docs/stage-3-technical-documentation.md)
 - [Stage 4 — MVP Development and Execution](docs/stage-4-mvp-development-and-execution.md)
+- [Stage 5 — Project Closure](docs/stage-5-project-closure.md)
 - [Figma mockups](https://www.figma.com/design/Ojd0XVQSuC39YoJoiRyhou/Tafaqud-Care-OS?node-id=0-1)
 
 ## Current Team
