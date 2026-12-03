@@ -8,6 +8,8 @@ We developed TFAQUD as our Holberton School Graduation Portfolio Project.
 
 A 3-minute tour of TFAQUD v1.0, from sign-in to Simplified Mode.
 
+https://github.com/user-attachments/assets/2467abe7-3316-482b-a7cf-ba35d31d6044
+
 [Final presentation (PDF)](docs/TFAQUD-Presentation.pdf) · [Landing page](https://alanoud-aloraydi.github.io/TFAQUD-Landing/)
 
 ## MVP Features
