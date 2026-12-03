@@ -10,7 +10,7 @@ A 2-minute tour of TFAQUD's three main features: care circles, one shared plan w
 
 https://github.com/user-attachments/assets/d894cb84-9d44-4178-a384-0b58e1e2a32a
 
-[Full 8-minute tour on YouTube](https://youtu.be/Ldscx9oaQ80) · [Final presentation (HTML)](docs/TFAQUD-Presentation.html) · [Landing page](https://alanoud-aloraydi.github.io/TFAQUD-Landing/)
+[Full 8-minute tour on YouTube](https://youtu.be/EZPF57cU6XU) · [Final presentation (HTML)](docs/TFAQUD-Presentation.html) · [Landing page](https://alanoud-aloraydi.github.io/TFAQUD-Landing/)
 
 ## MVP Features
 
