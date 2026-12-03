@@ -84,7 +84,7 @@ We met for our closing retrospective and used the three guiding questions from t
 
 ## 4. Presentation
 
-The [slide deck (PDF)](TFAQUD-Presentation.pdf) has 18 slides. The [README](../README.md#demo) has the 3-minute demo video, and the full 8-minute tour is on [YouTube](https://youtu.be/Ldscx9oaQ80).
+The [slide deck](TFAQUD-Presentation.html) has 18 slides in one HTML file. Download it and open it in a browser. The [README](../README.md#demo) has the 3-minute demo video, and the full 8-minute tour is on [YouTube](https://youtu.be/Ldscx9oaQ80).
 
 | Part of the presentation | Slides | Presenter |
 |---|---|---|
@@ -102,7 +102,7 @@ The [slide deck (PDF)](TFAQUD-Presentation.pdf) has 18 slides. The [README](../R
 | Deliverable | Link |
 |---|---|
 | Final report | This document |
-| Slide deck | [TFAQUD-Presentation.pdf](TFAQUD-Presentation.pdf) |
+| Slide deck | [TFAQUD-Presentation.html](TFAQUD-Presentation.html) |
 | Demo video | [3-minute demo in the README](../README.md#demo) · [Full 8-minute tour on YouTube](https://youtu.be/Ldscx9oaQ80) |
 | Landing page | [alanoud-aloraydi.github.io/TFAQUD-Landing](https://alanoud-aloraydi.github.io/TFAQUD-Landing/) |
 | Source repository | [TFAQUD-Portfolio](https://github.com/Alanoud-Aloraydi/TFAQUD-Portfolio) |
