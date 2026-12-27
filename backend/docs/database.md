@@ -1,6 +1,6 @@
 # The database
 
-PostgreSQL 16 holds everything the server keeps. There are 31 tables.
+PostgreSQL 18 holds everything the server keeps. There are 31 tables.
 The SQLAlchemy models in `app/models` describe them, and they match the
 migrated database exactly (the same columns, checks, indexes and comments).
 

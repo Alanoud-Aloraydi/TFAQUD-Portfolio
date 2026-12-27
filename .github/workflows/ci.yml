@@ -42,7 +42,7 @@ jobs:
     # The same PostgreSQL major version as the database on Render.
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_USER: tfaqud
           POSTGRES_PASSWORD: tfaqud
