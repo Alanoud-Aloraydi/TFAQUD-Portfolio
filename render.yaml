@@ -16,12 +16,15 @@
 
 databases:
   - name: tfaqud-db
-    plan: free
+    # The paid plan of $6 a month: no end date, and Render keeps backups. A
+    # free database stops after 30 days.
+    plan: 0.1c-256mb
+    diskSizeGB: 1
     # The region nearest to Saudi Arabia that Render has.
     region: frankfurt
     databaseName: tfaqud
     user: tfaqud
-    postgresMajorVersion: "16"
+    postgresMajorVersion: "18"
 
 services:
   - type: web

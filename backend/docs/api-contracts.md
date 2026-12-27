@@ -997,7 +997,7 @@ Tests: `tests/test_circle_inputs.py`, `integration_tests/test_circle_api.py`,
 
 ### The database (Built)
 
-Everything is stored in PostgreSQL 16, through SQLAlchemy. Sessions, accounts and
+Everything is stored in PostgreSQL 18, through SQLAlchemy. Sessions, accounts and
 sign-in code requests use PostgreSQL whenever `DATABASE_URL` (or `DATABASE_HOST`
 with the `POSTGRES_*` settings) is set. The in-memory classes are used only by the
 unit tests, and the server refuses to start with them in production

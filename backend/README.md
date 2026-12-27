@@ -410,7 +410,7 @@ docker compose run --rm --no-deps -e DATABASE_URL=$env:RENDER_DB api flask --app
 Back the database up first, into a folder outside the repository:
 
 ```powershell
-docker run --rm -v "${HOME}\Downloads:/backup" postgres:16 pg_dump $env:RENDER_DB -Fc -f /backup/tfaqud-backup.dump
+docker run --rm -v "${HOME}\Downloads:/backup" postgres:18 pg_dump $env:RENDER_DB -Fc -f /backup/tfaqud-backup.dump
 ```
 
 For a test server without SMS, set `SMS_BACKEND` to `fake`,
@@ -433,8 +433,9 @@ Blueprint's page.
 On the free plan the API sleeps after 15 minutes without requests and takes
 about a minute to wake, so the first request after a pause can fail once.
 `tfaqud-tick` asks its `/health` every 10 minutes (`KEEP_AWAKE_URL`), which
-keeps it awake: about 730 of the 750 free hours a month. The free database
-is deleted 30 days after it is made unless it is upgraded.
+keeps it awake: about 730 of the 750 free hours a month. The database is
+on the paid plan of $6 a month (`0.1c-256mb`), so it has no end date; a free
+one is deleted unless it is upgraded.
 
 ## Flutter in Chrome
 

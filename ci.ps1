@@ -140,7 +140,7 @@ if ($Backend) {
           Write-Host "starting $name on 5433"
           docker run -d --name $name `
             -e POSTGRES_USER=tfaqud -e POSTGRES_PASSWORD=tfaqud `
-            -e POSTGRES_DB=tfaqud_test -p 5433:5432 postgres:16 | Out-Null
+            -e POSTGRES_DB=tfaqud_test -p 5433:5432 postgres:18 | Out-Null
         }
         $ready = $false
         foreach ($i in 1..30) {
