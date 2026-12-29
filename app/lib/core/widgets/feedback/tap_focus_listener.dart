@@ -1,11 +1,6 @@
 import 'package:app/core/widgets/feedback/tap_focus.dart';
 import 'package:flutter/widgets.dart';
 
-/// Tells [onWaiting] the item of the notification just tapped while it
-/// still waits to be brought into view ([TapFocus.waiting]): at the tap,
-/// and once right after this is first built. A box that folds opens for an
-/// item of its own with it: folded, it builds none of its cards, so none
-/// could claim the tap.
 class TapFocusListener extends StatefulWidget {
   const TapFocusListener({
     super.key,
@@ -25,7 +20,7 @@ class _TapFocusListenerState extends State<TapFocusListener> {
   void initState() {
     super.initState();
     TapFocus.instance.addListener(_tell);
-    // Not during the build that mounts it: right after.
+    // Not during the build that mounts it
     WidgetsBinding.instance.addPostFrameCallback((_) => _tell());
   }
 

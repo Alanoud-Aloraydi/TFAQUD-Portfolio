@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.clock import ManualClock
-from app.database import db
+from app.core.clock import ManualClock
+from app.core.database import db
 from integration_tests.helpers import Api, error_code, offline_circle
 
 BASE = "/api/v1/circles/{}/appointments"

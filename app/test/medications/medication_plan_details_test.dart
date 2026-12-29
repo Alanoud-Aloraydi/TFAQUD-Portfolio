@@ -25,7 +25,6 @@ MedicationPlan _plan({DateTime? stoppedAt}) => MedicationPlan(
   ),
 );
 
-/// The stop buttons in what [plan]'s card opens.
 Future<List<StopButton>> _stops(
   WidgetTester tester,
   MedicationPlan plan, {

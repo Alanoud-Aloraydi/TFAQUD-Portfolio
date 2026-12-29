@@ -14,10 +14,6 @@ import 'package:app/features/medications/presentation/widgets/dose_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The details of a medicine, laid out like the medical file: the name and
-/// the strength as the title, then the facts in a white card, then the dose
-/// times in a grouped card under a small header. The cards reach the edges
-/// and the text inside them starts 16 in.
 class MedicationDetails extends StatelessWidget {
   const MedicationDetails({super.key, required this.plan});
 
@@ -54,9 +50,6 @@ class MedicationDetails extends StatelessWidget {
   }
 }
 
-/// The facts of a medicine, in the order the page reads them: its form, why
-/// it is taken, how, when a dose counts as missed, the treatment period,
-/// and, for a plan that has not started, the day it takes over.
 List<Widget> medicationFactRows(BuildContext context, MedicationPlan plan) {
   final MedicationVersion version = plan.version;
   final DateTime today = PatientClockScope.of(context).today();
@@ -91,8 +84,6 @@ List<Widget> medicationFactRows(BuildContext context, MedicationPlan plan) {
   ];
 }
 
-/// One dose time in the card, in soft pills on one line: «8:00 ص»،
-/// «1 حبة»، «كل يومين»; the note written for it under them.
 class MedicationScheduleRow extends StatelessWidget {
   const MedicationScheduleRow({super.key, required this.schedule});
 
@@ -141,8 +132,6 @@ class MedicationScheduleRow extends StatelessWidget {
   }
 }
 
-/// Which days a schedule repeats on, in its own way of repeating: the days
-/// of the month, every so many days, or the days of the week.
 String scheduleDaysText(BuildContext context, MedicationSchedule schedule) =>
     switch (schedule.repeat) {
       ScheduleRepeat.monthly => formatMonthDays(context, schedule.monthDays),

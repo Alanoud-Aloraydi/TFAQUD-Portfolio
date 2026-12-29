@@ -1,3 +1,6 @@
+import 'package:app/core/media/photo_image.dart';
+import 'package:app/core/media/photo_ref.dart';
+
 import 'dart:typed_data';
 
 import 'package:app/core/media/person_photo.dart';
@@ -5,14 +8,11 @@ import 'package:app/core/media/photo_crop_actions.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:flutter/material.dart';
 
-/// The photo being edited, with the camera badge that opens the choices:
-/// the photo just picked ([selected]), the first letter once [removed], or
-/// the saved photo or avatar.
 class PersonPhotoPreview extends StatelessWidget {
   const PersonPhotoPreview({
     super.key,
     required this.name,
-    required this.photoPath,
+    required this.photo,
     required this.avatarCode,
     required this.selected,
     required this.removed,
@@ -21,14 +21,12 @@ class PersonPhotoPreview extends StatelessWidget {
   });
 
   final String name;
-  final String photoPath;
+  final PhotoRef photo;
 
-  /// The avatar saved before this edit.
   final String? avatarCode;
   final Uint8List? selected;
   final bool removed;
 
-  /// The avatar chosen now.
   final String? code;
   final VoidCallback onTap;
 
@@ -36,14 +34,7 @@ class PersonPhotoPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final Uint8List? picked = selected;
     final preview = picked != null
-        ? ClipOval(
-            child: Image.memory(
-              picked,
-              width: 96,
-              height: 96,
-              fit: BoxFit.cover,
-            ),
-          )
+        ? ClipOval(child: PhotoImage(picked, width: 96, height: 96))
         : removed
         ? CircleAvatar(
             radius: 48,
@@ -52,7 +43,7 @@ class PersonPhotoPreview extends StatelessWidget {
           )
         : PersonPhoto(
             name: name,
-            photoPath: code == avatarCode ? photoPath : '',
+            photo: code == avatarCode ? photo : null,
             avatarCode: code,
             size: 96,
           );

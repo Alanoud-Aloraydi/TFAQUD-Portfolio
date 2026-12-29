@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/theme/components/task_button_role.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/buttons/task_button.dart';
@@ -17,9 +17,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// «حضرت»: marks the visit attended, then opens its «ورقة الزيارة» to
-/// fill in; «السجل» can change it later. Who may press it, and the two
-/// choices beside it, are `appointmentTodayActions`.
 class AppointmentAttendButton extends StatelessWidget {
   const AppointmentAttendButton({
     super.key,
@@ -54,9 +51,6 @@ class AppointmentAttendButton extends StatelessWidget {
   }
 }
 
-/// What a list of appointments shows below its header: the loading note,
-/// the retry view, [empty] when there is nothing, else an appointment card
-/// for each booking in [values].
 List<Widget> appointmentListBody(
   BuildContext context, {
   required AppointmentsState state,

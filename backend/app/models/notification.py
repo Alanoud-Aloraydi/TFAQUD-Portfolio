@@ -1,7 +1,3 @@
-"""What the reminders keep: each push the scheduled scan sent
-(`notification_log`), so none goes twice, and each task put off with
-«ذكّرني لاحقًا» (`task_snooze`)."""
-
 from datetime import date, datetime, time
 from uuid import UUID
 
@@ -16,14 +12,14 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import db
+from app.core.database import db
 
 
 MISSED = ("dose_missed", "measurement_missed", "appointment_missed")
 
-# The reminders at a task's time (app/push/reminders.py).
 REMINDERS = (
     "dose_reminder",
     "measurement_reminder",
@@ -36,13 +32,7 @@ KINDS = MISSED + REMINDERS
 
 
 class NotificationLog(db.Model):
-    """One row per notification already sent.
-
-    The tick runs often and must never resend: it inserts a row here before
-    sending, and the unique index on (kind, target, day, time) makes a
-    repeat insert fail instead of sending twice. Rows older than 14 days
-    are purged by the tick (`app.push.scheduled.purge_old_rows`).
-    """
+    """One row per notification: sent or still being tried"""
 
     __tablename__ = "notification_log"
     __table_args__ = (
@@ -55,6 +45,7 @@ class NotificationLog(db.Model):
             "= (time_of_day IS NULL)",
             name="time_of_day",
         ),
+        CheckConstraint("tries >= 1", name="tries"),
         Index(
             "uq_notification_log_kind_target_id_scheduled_on_time_of_day",
             "kind", "target_id", "scheduled_on", "time_of_day",
@@ -67,40 +58,29 @@ class NotificationLog(db.Model):
         primary_key=True, server_default=text("gen_random_uuid()")
     )
     kind: Mapped[str] = mapped_column(Text)
-    # The dose time (`medication_schedule.id`), the reading plan version
-    # (`measurement_plan_version.id`) or the appointment; no foreign key, so
-    # the log outlives an edited plan until it is purged.
     target_id: Mapped[UUID]
     scheduled_on: Mapped[date] = mapped_column(Date)
-    # The task's time; null for a missed dose (one per schedule and day)
-    # and a missed appointment (one per appointment). A reminder has it, so
-    # a task moved to another time is reminded of again.
     time_of_day: Mapped[time | None] = mapped_column(Time)
     sent_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), index=True
     )
+    retry_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), comment="Null once the push was sent."
+    )
+    tries: Mapped[int] = mapped_column(server_default=text("1"))
 
 
 class TaskSnooze(db.Model):
-    """One task put off, the same for everyone in its circle: who put it
-    off, for how many minutes, and when it comes again (`remind_at`).
-
-    A task is a dose (`task_id` is its schedule) or a reading time
-    (`task_id` is its plan version), on its day at its wall time. Put off
-    again, the same row moves: `remind_at` is `minutes` after it was put
-    off. `notified_at` is set once the circle was reminded at the new time
-    (app/snoozes/due.py).
-    """
 
     __tablename__ = "task_snooze"
     __table_args__ = (
         CheckConstraint("task IN ('dose', 'measurement')", name="task_kind"),
         CheckConstraint("minutes BETWEEN 1 AND 720", name="minutes_range"),
+        CheckConstraint("tries >= 0", name="tries"),
         UniqueConstraint(
             "task", "task_id", "scheduled_on", "time_of_day",
             name="uq_task_snooze_task",
         ),
-        # What the scan reads: the snoozes still waiting for their time.
         Index(
             "ix_task_snooze_waiting", "remind_at",
             postgresql_where=text("notified_at IS NULL"),
@@ -120,8 +100,34 @@ class TaskSnooze(db.Model):
     minutes: Mapped[int]
     remind_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     snoozed_by_account_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("account.id", ondelete="SET NULL")
+        ForeignKey("account.id", ondelete="SET NULL"), index=True
     )
     notified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
+    retry_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    tries: Mapped[int] = mapped_column(server_default=text("0"))
+
+
+class PushOutbox(db.Model):
+    """One row per push that still has to reach one account"""
+
+    __tablename__ = "push_outbox"
+    __table_args__ = (
+        CheckConstraint("tries >= 0", name="tries"),
+    )
+
+    id: Mapped[UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    account_id: Mapped[UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), index=True
+    )
+    message: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    retry_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), index=True
+    )
+    tries: Mapped[int] = mapped_column(server_default=text("0"))

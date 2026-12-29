@@ -1,3 +1,4 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
@@ -8,23 +9,18 @@ import 'package:app/core/utils/birth_date_rules.dart';
 import 'package:app/core/widgets/buttons/edit_action.dart';
 import 'package:app/core/widgets/overlays/glass_menu_route.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_overview.dart';
 import 'package:app/features/circles/domain/entities/medical_file.dart';
 import 'package:app/features/circles/presentation/cubit/circle_overview_cubit.dart';
 import 'package:app/features/circles/presentation/widgets/circle_edit_photo.dart';
 import 'package:app/features/circles/presentation/widgets/circle_feature_tiles.dart';
 import 'package:app/features/circles/presentation/widgets/patient_city_field.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The patient card: the circle's name, who it cares for, three facts from
-/// the medical file, and the app mode the patient was given. A 2-point slate
-/// edge, no shadow. The mode is shown only; it is set when the circle is
-/// created. Without a [medicalFile] (it could not be read) the facts are
-/// left out.
 class CircleCard extends StatelessWidget {
   const CircleCard({
     super.key,
@@ -41,7 +37,6 @@ class CircleCard extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: ShapeDecoration(
       color: AppSemanticColors.surfaceContent,
-      // No line around it: white on the page's grey is enough, and smooth.
       shape: AppRadius.shape(AppRadius.l),
     ),
     child: Padding(
@@ -60,9 +55,6 @@ class CircleCard extends StatelessWidget {
   );
 }
 
-/// What the patient card holds, in order: the picture beside the names, the
-/// facts from the medical file when it could be read, and the app mode the
-/// patient was given.
 List<Widget> circleCardContent(
   BuildContext context, {
   required String circleId,
@@ -97,9 +89,6 @@ List<Widget> circleCardContent(
   CircleAppModeRow(mode: overview.appMode, usesApp: overview.patientUsesApp),
 ];
 
-/// The circle's name, with the one pen that edits it and the patient's
-/// picture for whoever may change the picture, and under it who it cares
-/// for: «نورة العتيبي، 72 سنة، بريدة».
 class CircleCardName extends StatelessWidget {
   const CircleCardName({
     super.key,
@@ -155,9 +144,6 @@ class CircleCardName extends StatelessWidget {
   }
 }
 
-/// Opens «تعديل الدائرة» from the pen beside the circle's name: the
-/// patient's picture and the circle's [name] together, for whoever may
-/// change the picture.
 Future<void> showCircleEditSheet(
   BuildContext context, {
   required String circleId,
@@ -175,10 +161,6 @@ Future<void> showCircleEditSheet(
   );
 }
 
-/// «وضع التطبيق: **تفصيلي**», and under it why it cannot be changed here.
-/// A patient who does not use the app says so in the same row and the same
-/// words, rather than the row disappearing: the family still needs to know
-/// why that person never signs in.
 class CircleAppModeRow extends StatelessWidget {
   const CircleAppModeRow({
     super.key,
@@ -188,7 +170,6 @@ class CircleAppModeRow extends StatelessWidget {
 
   final CircleAppMode? mode;
 
-  /// Whether the patient has an account of their own.
   final bool usesApp;
 
   @override
@@ -223,8 +204,6 @@ class CircleAppModeRow extends StatelessWidget {
   }
 }
 
-/// «وضع التطبيق: **تفصيلي**» behind the card icon: the label in the
-/// supporting colour, the [value] in the text's own.
 class CircleAppModeLine extends StatelessWidget {
   const CircleAppModeLine({super.key, required this.value});
 

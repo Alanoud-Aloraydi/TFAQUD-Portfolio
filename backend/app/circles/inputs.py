@@ -1,165 +1,133 @@
-"""Request bodies of the circle endpoints (see app/validation.py): the
-field types they share, the medical file, and deleting one's account."""
+from typing import Literal
+from uuid import UUID
 
-import re
-import unicodedata
-from datetime import date
-from typing import Annotated, Literal
+from pydantic import model_validator
 
-from pydantic import AfterValidator, BeforeValidator, Field
-from pydantic_core import PydanticCustomError
-
-from app.auth.inputs import Phone
-from app.medical import Allergies, Conditions, MedicalUpdate, UNSET
-from app.models.circle import BLOOD_TYPES
-from app.models.medical import (
-    CONDITION_CODES,
-    CONTACT_RELATIONS,
-    FOOD_ALLERGY_CODES,
-    MEDICATION_ALLERGY_CODES,
+from app.care.leader import AREAS
+from app.core.fields import (
+    BirthDate,
+    City,
+    Flag,
+    Login,
+    Name50,
+    TimeZone,
+    line_text,
 )
-from app.validation import Dto
+from app.core.validation import Dto
+from app.medical.inputs import MedicalProfileInput
 
 
-_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-
-_OLDEST_BIRTH = date(1900, 1, 1)
-
-
-def _one_line(value: str) -> str:
-    """Refuse a text with a line break or another control character."""
-    # Control characters (line breaks, tabs) are not valid in a name or city.
-    if any(unicodedata.category(ch) == "Cc" for ch in value):
-        raise PydanticCustomError(
-            "invalid_text",
-            "The text cannot contain line breaks or control characters.",
-        )
-    return value
-
-
-def _text(max_length: int):
-    """A text of 1 to `max_length` characters on one line."""
-    # The DTO base removes surrounding spaces before these checks run.
-    return Annotated[
-        str,
-        Field(min_length=1, max_length=max_length),
-        AfterValidator(_one_line),
-    ]
-
-
-def _iso_date_only(value):
-    """Accept a date only as "YYYY-MM-DD" text."""
-    # Only "YYYY-MM-DD". Numbers and other formats are not dates here.
-    if not isinstance(value, str) or not _ISO_DATE.fullmatch(value):
-        raise PydanticCustomError(
-            "invalid_date", "The date must be written as YYYY-MM-DD."
-        )
-    return value
-
-
-Name50 = _text(50)
-
-CircleName = _text(60)
-
-City = _text(60)
-
-# An IANA zone name such as "Europe/London"; CareService checks it is real.
-TimeZone = _text(64)
-
-OtherText = _text(100)
-
-IsoDate = Annotated[
-    date, BeforeValidator(_iso_date_only), Field(ge=_OLDEST_BIRTH)
-]
-
-Flag = Annotated[bool, Field(strict=True)]
+CircleName = line_text(60)
 
 AppMode = Literal["detailed", "simplified"]
 
 
-class ConditionsInput(Dto):
-    """The patient's conditions: none, or the listed codes plus optional words
-    for «أخرى».
-    """
+class EditAreasInput(Dto):
+    """What a member may edit area by area; an area left out stays"""
 
-    status: Literal["none", "listed"]
-    codes: list[Literal[CONDITION_CODES]] = Field(
-        default_factory=list, max_length=len(CONDITION_CODES)
-    )
-    other: OtherText | None = None
+    medications: Flag | None = None
+    measurements: Flag | None = None
+    appointments: Flag | None = None
 
 
-class AllergiesInput(Dto):
-    """The patient's allergies: none, or the listed medication and food codes
-    plus optional words for each «أخرى».
-    """
+class MemberAccessInput(Dto):
 
-    status: Literal["none", "listed"]
-    medication: list[Literal[MEDICATION_ALLERGY_CODES]] = Field(
-        default_factory=list, max_length=len(MEDICATION_ALLERGY_CODES)
-    )
-    other_medication: OtherText | None = None
-    food: list[Literal[FOOD_ALLERGY_CODES]] = Field(
-        default_factory=list, max_length=len(FOOD_ALLERGY_CODES)
-    )
-    other_food: OtherText | None = None
+    edit_access: EditAreasInput | None = None
+    can_edit: Flag | None = None
 
+    @model_validator(mode="after")
+    def one_form(self):
+        """Exactly one of the two"""
+        if (self.edit_access is None) == (self.can_edit is None):
+            raise ValueError("Send either edit_access or can_edit.")
+        return self
 
-class MedicalProfileInput(Dto):
-    """Parts that are left out stay as they are; null clears a part."""
-
-    blood_type: Literal[BLOOD_TYPES] | None = None
-    conditions: ConditionsInput | None = None
-    allergies: AllergiesInput | None = None
-
-    def to_update(self) -> MedicalUpdate:
-        """What to change in the medical profile: only the parts the app sent
-        (a part left out stays as it is).
-        """
-        # A part the app left out stays UNSET (unchanged); a part sent as null
-        # is cleared.
-        sent = self.model_fields_set
-        conditions, allergies = UNSET, UNSET
-        if "conditions" in sent:
-            conditions = None
-            if self.conditions is not None:
-                conditions = Conditions(
-                    self.conditions.status,
-                    tuple(self.conditions.codes),
-                    self.conditions.other,
-                )
-        if "allergies" in sent:
-            allergies = None
-            if self.allergies is not None:
-                allergies = Allergies(
-                    self.allergies.status,
-                    tuple(self.allergies.medication),
-                    self.allergies.other_medication,
-                    tuple(self.allergies.food),
-                    self.allergies.other_food,
-                )
-        return MedicalUpdate(
-            blood_type=self.blood_type if "blood_type" in sent else UNSET,
-            conditions=conditions,
-            allergies=allergies,
-        )
+    def areas(self) -> dict[str, bool]:
+        """The areas to change with their new value"""
+        if self.can_edit is not None:
+            return dict.fromkeys(AREAS, self.can_edit)
+        return self.edit_access.model_dump(exclude_none=True)
 
 
-class EmergencyContactInput(Dto):
-    """One emergency contact: name, relation (with its words for «أخرى»)
-    and a Saudi mobile number."""
+class LeaderInput(Dto):
+    """The member the leader hands the circle to"""
 
-    name: Name50
-    relation: Literal[CONTACT_RELATIONS]
-    relation_other: OtherText | None = None
-    phone_number: Phone
+    account_id: UUID
 
 
-class DeleteAccountInput(Dto):
-    """The body of deleting one's account: a patient chooses whether their
-    circle is deleted or its care continues, and the last manager of a circle
-    confirms its deletion.
-    """
+class LeaveCircleInput(Dto):
 
-    patient_choice: Literal["delete", "continue"] | None = None
-    delete_last_managed_circles: Flag = False
+    confirm_delete: Flag = False
+
+
+class InviteInput(Dto):
+    """The body of inviting another manager by email or username"""
+
+    addressee: Login
+
+
+class RespondInput(Dto):
+    """The body of answering a request or an invitation: accept or decline"""
+
+    accept: Flag
+
+
+class CircleRequestInput(Dto):
+    """The body of asking a patient to make their circle"""
+
+    addressee: Login
+    proposed_app_mode: AppMode
+
+
+class _Place(Dto):
+
+    city: City
+    time_zone: TimeZone | None = None
+
+
+class _PatientBasics(_Place):
+
+    birth_date: BirthDate
+    medical_profile: MedicalProfileInput | None = None
+
+
+class _OwnBasics(Dto):
+
+    birth_date: BirthDate | None = None
+    city: City | None = None
+    time_zone: TimeZone | None = None
+    medical_profile: MedicalProfileInput | None = None
+
+
+class CreateSelfCircleInput(_OwnBasics):
+    """The body of creating one's own circle (the caller is the patient)"""
+
+    name: CircleName
+
+
+class CreateOfflineCircleInput(_PatientBasics):
+    """The body of creating a circle for a patient without an account"""
+
+    name: CircleName | None = None
+    patient_first_name: Name50
+    patient_last_name: Name50
+
+
+class CompleteRequestInput(_OwnBasics):
+    """The body of the patient accepting a request to make their circle"""
+
+    name: CircleName | None = None
+
+
+class PatientUpdateInput(_Place):
+    """The body of changing the patient's details"""
+
+    birth_date: BirthDate
+    first_name: Name50 | None = None
+    last_name: Name50 | None = None
+
+
+class RenameCircleInput(Dto):
+    """The body of renaming a circle"""
+
+    name: CircleName

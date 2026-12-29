@@ -70,7 +70,6 @@ void main() {
         _visit(10),
       ], _today);
 
-      // «يحتاج انتباهك» reads from the oldest to the newest.
       expect(result.map((item) => item.scheduledOn.day), [9, 10]);
     });
 
@@ -78,7 +77,6 @@ void main() {
       final List<CareAppointment> visits = [_visit(11)];
       final DateTime visitAt = visits.single.scheduledAt;
 
-      // Nothing after it yet: it stays on the top card.
       expect(
         OverdueTasks.appointments(
           visits,
@@ -87,7 +85,6 @@ void main() {
         ),
         isEmpty,
       );
-      // Another visit of the day came after it.
       final List<CareAppointment> two = [...visits, _visit(11, time: '23:00')];
       expect(
         OverdueTasks.appointments(

@@ -5,6 +5,7 @@ import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/core/utils/time_zones.dart';
 import 'package:app/features/medications/data/models/dose_occurrence_model.dart';
 import 'package:app/features/medications/data/models/medication_plan_model.dart';
+import 'package:app/features/medications/data/models/medication_schedule_draft_model.dart';
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:app/features/medications/presentation/cubit/medication_form_data.dart';
@@ -12,7 +13,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The patient's today in these tests.
 final DateTime _today = DateTime(2026, 11, 10);
 
 DoseOccurrence _taken(DateTime takenAt) => DoseOccurrence(
@@ -305,7 +305,6 @@ void main() {
         expect(draft.repeat, ScheduleRepeat.interval);
         expect(draft.intervalDays, 4);
         expect(draft.weekdays, isEmpty);
-        // The weekdays stay in the form, for switching back.
         expect(schedule.weekdays, {1, 2, 3, 4, 5, 6, 7});
       });
 
@@ -331,13 +330,11 @@ void main() {
 
   group('DoseTakenLate', () {
     test('late is judged on the patient zone, not a fixed +3', () {
-      // 08:00 in London (BST, UTC+1) is 07:00 UTC; missed after 60 minutes.
       final london = PatientClock('Europe/London');
       final riyadh = PatientClock(defaultPatientZone);
       final dose = _taken(DateTime.utc(2026, 7, 1, 7, 30));
 
       expect(dose.isTakenLate(london), isFalse);
-      // The same moment is 10:30 in Riyadh, two and a half hours late.
       expect(dose.isTakenLate(riyadh), isTrue);
       expect(_taken(DateTime.utc(2026, 7, 1, 8)).isTakenLate(london), isTrue);
     });

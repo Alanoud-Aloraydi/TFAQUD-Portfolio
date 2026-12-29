@@ -6,8 +6,6 @@ import 'package:app/features/circles/domain/entities/circle_overview.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The member's name with «أنت» for the viewer, and under the patient
-/// «المريض، يستخدم التطبيق».
 class MemberNameBlock extends StatelessWidget {
   const MemberNameBlock({
     super.key,
@@ -33,8 +31,6 @@ class MemberNameBlock extends StatelessWidget {
               if (member.isYou) const YouPill(),
             ],
           ),
-          // The patient is named as the patient whether or not they sign
-          // in; the line only changes its ending.
           if (member.isPatient)
             Text(
               context.tr(
@@ -50,7 +46,6 @@ class MemberNameBlock extends StatelessWidget {
   }
 }
 
-/// «أنت»: a small ink capsule after the viewer's name.
 class YouPill extends StatelessWidget {
   const YouPill({super.key});
 
@@ -74,8 +69,6 @@ class YouPill extends StatelessWidget {
   }
 }
 
-/// Tells the leader how a change to a member went: [doneKey] in a toast,
-/// or the error in a red one.
 void showMemberActionResult(
   BuildContext context,
   String? errorKey,

@@ -1,8 +1,8 @@
+import 'package:app/core/network/api_names.dart';
 import 'package:app/core/utils/api_date.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/domain/entities/appointment_reminder_lead.dart';
 
-/// Maps appointment data between the API and app.
 class AppointmentModel {
   const AppointmentModel._();
 
@@ -13,9 +13,6 @@ class AppointmentModel {
         avatarCode: json['avatar_code'] as String?,
       );
 
-  /// The appointment in [json], or null when its status is one this app does
-  /// not know: one such row must not hide the whole list. An unknown kind
-  /// reads as [AppointmentKind.other].
   static CareAppointment? tryFromJson(Map<String, dynamic> json) {
     final status = AppointmentStatus.values
         .where((value) => value.name == json['status'])
@@ -29,7 +26,8 @@ class AppointmentModel {
   ) => CareAppointment(
     id: json['id'] as String,
     specialty: json['specialty'] as String?,
-    kind: AppointmentKind.fromCode(json['kind'] as String),
+    kind:
+        AppointmentKind.values.byApiName(json['kind']) ?? AppointmentKind.other,
     otherKind: json['other_text'] as String?,
     scheduledOn: DateTime.parse(json['scheduled_on'] as String),
     time: json['time_of_day'] as String,
@@ -54,7 +52,6 @@ class AppointmentModel {
     visitFilled: json['visit_filled'] == true,
   );
 
-  /// Who did something, as `recorded_by` shapes it; null for nobody.
   static AppointmentCompanion? _person(Object? value) =>
       value is Map<String, dynamic> && value['account_id'] is String
       ? AppointmentCompanion(
@@ -69,7 +66,7 @@ class AppointmentModel {
     DateTime? expectedUpdatedAt,
   }) => {
     'specialty': draft.specialty,
-    'kind': draft.kind.code,
+    'kind': draft.kind.apiName,
     'other_text': draft.otherKind,
     'scheduled_on': apiDate(draft.scheduledOn),
     'time_of_day': draft.time,

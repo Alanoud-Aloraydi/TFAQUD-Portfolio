@@ -1,14 +1,13 @@
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/media/person_photo.dart';
-import 'package:app/core/media/person_photo_editor.dart';
-import 'package:app/core/network/circle_endpoints.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/circles/domain/entities/circle_member.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// A family member's photo with the green phone badge on its corner.
 class SimplifiedFamilyMemberPhoto extends StatelessWidget {
   const SimplifiedFamilyMemberPhoto({
     super.key,
@@ -26,10 +25,7 @@ class SimplifiedFamilyMemberPhoto extends StatelessWidget {
       children: <Widget>[
         PersonPhoto(
           name: member.name,
-          photoPath: CircleEndpoints.memberPhoto(
-            circleId,
-            member.accountId ?? '',
-          ),
+          photo: MemberPhoto(circleId, member.accountId ?? ''),
           avatarCode: member.avatarCode,
           size: 72,
         ),
@@ -55,8 +51,6 @@ class SimplifiedFamilyMemberPhoto extends StatelessWidget {
   }
 }
 
-/// Who comes along to a visit: «معك» and then each one, their photo
-/// before their name.
 class SimplifiedCompanions extends StatelessWidget {
   const SimplifiedCompanions({
     super.key,
@@ -68,7 +62,6 @@ class SimplifiedCompanions extends StatelessWidget {
   final String circleId;
   final List<AppointmentCompanion> companions;
 
-  /// On the dark ground of a full-screen reminder, where it is centred.
   final bool onDark;
 
   @override
@@ -97,8 +90,6 @@ class SimplifiedCompanions extends StatelessWidget {
   );
 }
 
-/// Someone of the circle on a label: their photo first, then their name,
-/// so the patient knows who it is before reading.
 class SimplifiedPersonChip extends StatelessWidget {
   const SimplifiedPersonChip({
     super.key,
@@ -114,7 +105,6 @@ class SimplifiedPersonChip extends StatelessWidget {
   final String name;
   final String? avatarCode;
 
-  /// On the dark ground of a full-screen reminder.
   final bool onDark;
 
   @override
@@ -132,7 +122,7 @@ class SimplifiedPersonChip extends StatelessWidget {
         ExcludeSemantics(
           child: PersonPhoto(
             name: name,
-            photoPath: personPhotoPath(circleId, accountId),
+            photo: PhotoRef.person(circleId, accountId),
             avatarCode: avatarCode,
             size: 32,
           ),

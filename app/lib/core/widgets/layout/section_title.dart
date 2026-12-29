@@ -2,8 +2,6 @@ import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// The small grey header above a settings card, reusable where a page needs
-/// just the title without the single-card layout `SettingsSection` assumes.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key});
 
@@ -28,8 +26,6 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
-/// Plain label above a group of cards or a list (e.g. «جدول اليوم»),
-/// with an optional trailing action such as an "add" link.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.trailing});
 

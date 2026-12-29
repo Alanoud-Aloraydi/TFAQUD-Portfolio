@@ -8,8 +8,6 @@ import 'package:app/features/medications/presentation/cubit/medication_schedule_
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «نذكرك كل» over the number of days, large, and the ruler under it:
-/// 1 «يوم», 2 «يومين», 3 to 10 «أيام», then «يوم».
 class MedicationIntervalPicker extends StatelessWidget {
   const MedicationIntervalPicker({
     super.key,
@@ -69,8 +67,6 @@ class MedicationIntervalPicker extends StatelessWidget {
   }
 }
 
-/// Under the ruler: the day the counting starts from, and, for a schedule
-/// that used to be monthly, the days of the month it kept.
 class MedicationIntervalNotes extends StatelessWidget {
   const MedicationIntervalNotes({
     super.key,

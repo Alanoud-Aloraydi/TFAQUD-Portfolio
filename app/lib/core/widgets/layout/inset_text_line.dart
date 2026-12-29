@@ -4,21 +4,22 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/layout/inset_row.dart';
 import 'package:flutter/material.dart';
 
-/// The padded line of an [InsetTextRow]: the small label in its column,
-/// the [field] after it, and an optional [trailing] control. A [multiline]
-/// field lines the label up with its first line.
 class InsetTextLine extends StatelessWidget {
   const InsetTextLine({
     super.key,
     required this.label,
     required this.field,
     required this.multiline,
+    this.labelAbove = false,
     this.trailing,
   });
 
   final String label;
   final Widget field;
   final bool multiline;
+
+  /// Leaves the whole width to a long value such as an email
+  final bool labelAbove;
   final Widget? trailing;
 
   @override
@@ -33,23 +34,30 @@ class InsetTextLine extends StatelessWidget {
         child: Row(
           crossAxisAlignment: align,
           children: <Widget>[
-            // The visible label and the field merge into one node, so
-            // VoiceOver reads the label with the field.
             Expanded(
               child: MergeSemantics(
-                child: Row(
-                  crossAxisAlignment: align,
-                  children: <Widget>[
-                    Padding(
-                      padding: EdgeInsets.only(
-                        top: multiline ? AppSpacing.md : 0,
+                child: labelAbove
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          const SizedBox(height: AppSpacing.md),
+                          InsetRowLabel(label),
+                          field,
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: align,
+                        children: <Widget>[
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: multiline ? AppSpacing.md : 0,
+                            ),
+                            child: InsetRowLabel(label),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(child: field),
+                        ],
                       ),
-                      child: InsetRowLabel(label),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(child: field),
-                  ],
-                ),
               ),
             ),
             if (trailing != null) ...<Widget>[
@@ -63,8 +71,6 @@ class InsetTextLine extends StatelessWidget {
   }
 }
 
-/// The line above an [InsetGroup]'s card: its header, read as a heading,
-/// and an optional small action at the end.
 class InsetGroupHeader extends StatelessWidget {
   const InsetGroupHeader({super.key, this.header, this.headerAction});
 

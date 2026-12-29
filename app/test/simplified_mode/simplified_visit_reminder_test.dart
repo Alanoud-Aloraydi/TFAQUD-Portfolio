@@ -1,11 +1,13 @@
-import 'package:app/app/router/routers.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart' show TaskSnooze;
+import 'package:app/core/utils/shown_circle_clock.dart';
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
+import 'package:app/core/utils/watched.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/media/person_photo.dart';
-import 'package:app/core/reminders/item_keys.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/measurements/domain/entities/measurement_occurrence.dart';
+import 'package:app/features/reminders/domain/entities/item_keys.dart';
 import 'package:app/features/simplified_mode/domain/entities/reminder_payload.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_day.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_task.dart';
@@ -14,16 +16,15 @@ import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_
 import 'package:app/features/simplified_mode/presentation/pages/simplified_reminder_screen.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_done_message.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:multiple_result/multiple_result.dart';
 
+import '../support/phone_fakes.dart';
 import '../support/widget_harness.dart';
 
-/// A follow-up at [time] on 9 November 2026, with Lina coming along.
 CareAppointment _visit(String time) => CareAppointment(
   id: 'v-$time',
   specialty: 'عيادة السكري',
@@ -40,14 +41,13 @@ CareAppointment _visit(String time) => CareAppointment(
   updatedAt: noonInRiyadh,
 );
 
-/// A day of two visits, and the ones the patient said «حضرت» for.
 class _UseCase implements SimplifiedModeUseCase {
   _UseCase(this.visits);
 
   final List<CareAppointment> visits;
   final List<CareAppointment> attended = <CareAppointment>[];
-  final ValueNotifier<Map<String, TaskSnooze>> _snoozes =
-      ValueNotifier<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
+  final WatchedValue<Map<String, TaskSnooze>> _snoozes =
+      WatchedValue<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
 
   @override
   Future<Result<SimplifiedDay, Failure>> loadDay(DateTime now) async => Success(
@@ -76,10 +76,7 @@ class _UseCase implements SimplifiedModeUseCase {
   }
 
   @override
-  Future<void> keepReminding(SimplifiedDay day) async {}
-
-  @override
-  ValueListenable<Map<String, TaskSnooze>> get snoozes => _snoozes;
+  Watched<Map<String, TaskSnooze>> get snoozes => _snoozes;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -91,8 +88,6 @@ void main() {
 
     late SimplifiedModeCubit cubit;
 
-    /// The reminder of the visit at [time], at the patient's noon, with
-    /// the done page writing what it was told.
     Future<(_UseCase, ValueNotifier<Object?>)> open(
       WidgetTester tester,
       String time,
@@ -102,7 +97,13 @@ void main() {
         _visit('16:00'),
       ]);
       final ValueNotifier<Object?> done = ValueNotifier<Object?>(null);
-      cubit = SimplifiedModeCubit(useCase, clock: () => noonInRiyadh);
+      cubit = SimplifiedModeCubit(
+        useCase,
+        phone: FakeSignedInPhone(),
+        photos: FakePhotoCache(),
+        shownClock: ShownCircleClock(),
+        clock: () => noonInRiyadh,
+      );
       await cubit.load();
       final GoRouter router = GoRouter(
         initialLocation: Routes.simplifiedReminder,
@@ -178,7 +179,6 @@ void main() {
 
       expect(find.text('لينا'), findsOneWidget);
       expect(find.byType(PersonPhoto), findsOneWidget);
-      // Not the words alone, «معك: لينا», as it was.
       expect(find.text('معك: لينا'), findsNothing);
       await cubit.close();
     });

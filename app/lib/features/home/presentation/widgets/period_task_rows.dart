@@ -1,4 +1,4 @@
-import 'package:app/core/reminders/item_keys.dart';
+import 'package:app/features/reminders/domain/entities/item_keys.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/feedback/focus_mark.dart';
@@ -10,9 +10,6 @@ import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 import 'package:app/features/medications/presentation/widgets/today_dose_row.dart';
 import 'package:flutter/material.dart';
 
-/// The rows opened under a prayer period, one per task, with a gap between.
-/// The row a tapped notification is about is brought into view and
-/// outlined ([FocusMark]).
 List<Widget> periodTaskRows(
   List<PeriodEntry> entries, {
   required String circleId,
@@ -47,7 +44,6 @@ List<Widget> periodTaskRows(
   ],
 ];
 
-/// One task of a prayer period: exactly one of the three kinds is set.
 class PeriodEntry {
   PeriodEntry.dose(DoseOccurrence item)
     : time = item.time,
@@ -71,9 +67,6 @@ class PeriodEntry {
   final CareAppointment? visit;
 }
 
-/// The key of an entry's item, as a tapped notification names it
-/// (item_keys.dart): a dose and a reading by their snooze key, a visit by
-/// its circle and id.
 String periodEntryKey(PeriodEntry entry, String circleId) => switch (entry) {
   PeriodEntry(dose: final dose?) => doseSnoozeKey(circleId, dose),
   PeriodEntry(measurement: final task?) => measurementSnoozeKey(circleId, task),

@@ -7,8 +7,6 @@ import 'package:app/core/widgets/loading/skeleton_page.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The medical file while it loads: the card of six details, the contacts
-/// title, two contacts, and the add button.
 class MedicalFileSkeleton extends StatelessWidget {
   const MedicalFileSkeleton({super.key});
 
@@ -66,8 +64,6 @@ class ContactSkeleton extends StatelessWidget {
   }
 }
 
-/// What the medical file shows when it could not be loaded: why, and a
-/// button that asks for it again.
 class MedicalFileFailure extends StatelessWidget {
   const MedicalFileFailure({
     super.key,

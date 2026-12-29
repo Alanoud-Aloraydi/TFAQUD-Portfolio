@@ -1,4 +1,5 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
@@ -12,9 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The page both circle-naming flows open on: what the page asks for the
-/// state of the [CreateCircleCubit] above it, or, when the person already
-/// has a circle of their own, the note that says so in its place.
 class CircleBasicsScaffold extends StatelessWidget {
   const CircleBasicsScaffold({
     super.key,
@@ -24,7 +22,6 @@ class CircleBasicsScaffold extends StatelessWidget {
 
   final VoidCallback onCreate;
 
-  /// What the page asks, top to bottom, for the state on show.
   final List<Widget> Function(BuildContext context, CreateCircleState state)
   children;
 
@@ -47,8 +44,6 @@ class CircleBasicsScaffold extends StatelessWidget {
   }
 }
 
-/// The shape both circle-naming pages have: what they ask, scrolling, over
-/// «إنشاء» at the bottom.
 class CircleBasicsFrame extends StatelessWidget {
   const CircleBasicsFrame({
     super.key,
@@ -60,7 +55,6 @@ class CircleBasicsFrame extends StatelessWidget {
   final CreateCircleState state;
   final VoidCallback onCreate;
 
-  /// What this page asks, top to bottom.
   final List<Widget> children;
 
   @override
@@ -95,8 +89,6 @@ class CircleBasicsFrame extends StatelessWidget {
   }
 }
 
-/// Shown instead of the form when the account already has a circle for its own
-/// care: the person learns it at once, before filling anything in.
 class AlreadyHasCircleView extends StatelessWidget {
   const AlreadyHasCircleView({super.key});
 

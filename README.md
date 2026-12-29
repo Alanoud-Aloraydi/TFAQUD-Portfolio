@@ -14,7 +14,7 @@ https://github.com/user-attachments/assets/d894cb84-9d44-4178-a384-0b58e1e2a32a
 
 ## MVP Features
 
-- **Care Circles:** Phone sign-in, patient consent, caregiver invitations, membership permissions, and circle switching.
+- **Care Circles:** Sign-in by username, email, Google or Apple, patient consent, caregiver invitations, membership permissions, and circle switching.
 - **Care Plans:** Medication schedules and dose history, blood pressure and glucose plans, and appointments with optional companions.
 - **Daily Care:** Task responses, on-demand readings, reminders, and follow-up through Needs Attention.
 - **Medical Information:** Patient profile, read-only Emergency Card, Care Record PDF, and visit sheets with a voice note.
@@ -25,7 +25,7 @@ https://github.com/user-attachments/assets/d894cb84-9d44-4178-a384-0b58e1e2a32a
 |---|---|
 | Mobile | Flutter and Dart for iOS and Android |
 | Back End | Flask REST API, SQLAlchemy, PostgreSQL, and Alembic |
-| Services | Authentica for SMS, Aladhan for prayer times, and OneSignal for remote push through FCM on Android and APNs on iOS |
+| Services | Brevo for the sign-in emails, Aladhan for prayer times, and OneSignal for remote push through FCM on Android and APNs on iOS |
 | Development | Docker Compose, Git, GitHub Actions, and Jira |
 | Beta | Flask and PostgreSQL on Render. iOS tester builds are uploaded to TestFlight. The Android AAB is available from CI. |
 

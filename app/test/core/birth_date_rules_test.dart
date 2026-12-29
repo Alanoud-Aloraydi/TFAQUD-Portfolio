@@ -66,7 +66,6 @@ void main() {
       );
       expect(newest, DateTime(2011, 11, 18));
       expect(BirthDateRules.ageOn(newest, DateTime(2026, 11, 18)), 15);
-      // A leap day goes back to the 28th of a common year.
       expect(
         BirthDateRules.yearsBefore(DateTime(2028, 2, 29), 15),
         DateTime(2013, 2, 28),

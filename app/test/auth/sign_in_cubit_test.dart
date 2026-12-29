@@ -3,55 +3,37 @@ import 'dart:async';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/features/auth/domain/entities/code_request.dart';
 import 'package:app/features/auth/domain/entities/invalid_code_failure.dart';
+import 'package:app/features/auth/domain/entities/identity_proof.dart';
 import 'package:app/features/auth/domain/entities/sign_in_failures.dart';
-import 'package:app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:app/features/auth/domain/entities/sign_in_result.dart';
 import 'package:app/features/auth/domain/usecases/auth_use_case.dart';
 import 'package:app/features/auth/presentation/cubit/sign_in_cubit.dart';
 import 'package:app/features/auth/presentation/cubit/sign_in_state.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-class _Auth implements AuthRepository {
-  final List<({String phone, String? id})> requests =
-      <({String phone, String? id})>[];
-  int verifies = 0;
+import '../support/auth_fakes.dart';
 
-  /// When set, a code request waits for it.
+class _Auth extends OfflineAuthRepository {
+  final List<({String login, String? id})> requests =
+      <({String login, String? id})>[];
+
   Completer<void>? gate;
 
   Result<CodeRequest, Failure> codeResult = const Success(
     CodeRequest(verificationId: 'v1', resendAfterSeconds: 30),
   );
-  Result<SignInResult, Failure> verifyResult = const Success(
-    SignInResult(needsProfile: false),
-  );
 
   @override
   Future<Result<CodeRequest, Failure>> requestCode(
-    String phone, {
+    String login, {
     String? verificationId,
   }) async {
-    requests.add((phone: phone, id: verificationId));
+    requests.add((login: login, id: verificationId));
     await gate?.future;
     return codeResult;
   }
-
-  @override
-  Future<Result<SignInResult, Failure>> verifyCode({
-    required String verificationId,
-    required String code,
-  }) async {
-    verifies++;
-    return verifyResult;
-  }
-
-  @override
-  Future<Result<bool, Failure>> signOut() async => const Success(true);
-
-  @override
-  Future<Result<SignInResult?, Failure>> restoreSession() async =>
-      const Success(null);
 }
 
 void main() {
@@ -65,31 +47,27 @@ void main() {
     cubit = SignInCubit(AuthUseCase(auth), clock: () => now);
   });
 
-  // A countdown test (`testWidgets`) closes the cubit itself, inside its
-  // fake time, so no timer is left pending when it ends. Closing it again
-  // here would await a future of that finished fake-time zone, whose
-  // microtasks never run again: the test would hang until its timeout.
   tearDown(() async {
     if (!cubit.isClosed) await cubit.close();
   });
 
   Future<void> sent() async {
-    cubit.phoneChanged('501234567');
+    cubit.loginChanged('lina@example.com');
     await cubit.sendCode();
   }
 
   group('sending the code', () {
-    test('a number that is not valid sends nothing', () async {
-      cubit.phoneChanged('12');
+    test('a login that is not valid sends nothing', () async {
+      cubit.loginChanged('12');
       expect(await cubit.sendCode(), isFalse);
-      expect(cubit.state.showPhoneError, isTrue);
+      expect(cubit.state.showLoginError, isTrue);
       expect(auth.requests, isEmpty);
     });
 
-    test('sends the whole number and keeps the request id', () async {
-      cubit.phoneChanged('501234567');
+    test('sends the clean login and keeps the request id', () async {
+      cubit.loginChanged(' Lina@Example.com ');
       expect(await cubit.sendCode(), isTrue);
-      expect(auth.requests.single, (phone: '+966501234567', id: null));
+      expect(auth.requests.single, (login: 'lina@example.com', id: null));
       expect(cubit.state.status, SignInStatus.codeSent);
       expect(cubit.state.verificationId, 'v1');
       expect(cubit.state.resendSeconds, 30);
@@ -97,7 +75,7 @@ void main() {
 
     test('a second tap while sending sends nothing more', () async {
       auth.gate = Completer<void>();
-      cubit.phoneChanged('501234567');
+      cubit.loginChanged('lina@example.com');
       final Future<bool> first = cubit.sendCode();
       expect(await cubit.sendCode(), isFalse);
       auth.gate!.complete();
@@ -123,11 +101,11 @@ void main() {
       await cubit.close();
     });
 
-    test('the answer for a number the user left is dropped', () async {
+    test('the answer for a login the user left is dropped', () async {
       auth.gate = Completer<void>();
-      cubit.phoneChanged('501234567');
+      cubit.loginChanged('lina@example.com');
       final Future<bool> pending = cubit.sendCode();
-      cubit.backToPhone();
+      cubit.backToLogin();
       auth.gate!.complete();
       expect(await pending, isFalse);
       expect(cubit.state.status, SignInStatus.idle);
@@ -150,7 +128,6 @@ void main() {
       WidgetTester tester,
     ) async {
       await sent();
-      // The timer did not run for 20 s; the clock did.
       now = now.add(const Duration(seconds: 20));
       await tester.pump(const Duration(seconds: 1));
       expect(cubit.state.resendSeconds, 10);
@@ -185,7 +162,6 @@ void main() {
     ) async {
       await sent();
       await cubit.close();
-      // A timer left running makes the test fail when it ends.
     });
   });
 
@@ -195,12 +171,12 @@ void main() {
       cubit.codeChanged('123');
       expect(await cubit.verify(), isFalse);
       expect(cubit.state.errorKey, 'auth.code_incomplete');
-      expect(auth.verifies, 0);
+      expect(auth.calls, isEmpty);
     });
 
     test('a wrong code clears the boxes and keeps the request', () async {
       await sent();
-      auth.verifyResult = const Error(InvalidCodeFailure());
+      auth.result = const Error(InvalidCodeFailure());
       cubit.codeChanged('123456');
       expect(await cubit.verify(), isFalse);
       expect(cubit.state.code, isEmpty);
@@ -211,41 +187,79 @@ void main() {
 
     test('the third wrong code closes the request', () async {
       await sent();
-      auth.verifyResult = const Error(TooManyAttemptsFailure());
+      auth.result = const Error(TooManyAttemptsFailure());
       cubit.codeChanged('123456');
       await cubit.verify();
       expect(cubit.state.verificationId, isNull);
-      // Without a request the next check asks for a new code.
       cubit.codeChanged('123456');
       await cubit.verify();
       expect(cubit.state.errorKey, 'auth.start_again');
-      expect(auth.verifies, 1);
+      expect(auth.calls, <String>['verify']);
     });
 
     test('a correct code reports where to go, once', () async {
       await sent();
-      auth.verifyResult = const Success(
+      auth.result = const Success(
         SignInResult(needsProfile: true, appMode: CircleAppMode.simplified),
       );
       cubit.codeChanged('123456');
       expect(await cubit.verify(), isTrue);
       expect(cubit.state.status, SignInStatus.verified);
-      expect(cubit.state.needsProfile, isTrue);
-      expect(cubit.state.appMode, CircleAppMode.simplified);
-      // A late second tap does not check the used code again.
+      expect(cubit.state.result?.needsProfile, isTrue);
+      expect(cubit.state.result?.appMode, CircleAppMode.simplified);
       expect(await cubit.verify(), isFalse);
-      expect(auth.verifies, 1);
+      expect(auth.calls, <String>['verify']);
     });
 
     test('going back forgets the request and the code', () async {
       await sent();
       cubit.codeChanged('123456');
-      cubit.backToPhone();
+      cubit.backToLogin();
       expect(cubit.state.verificationId, isNull);
       expect(cubit.state.code, isEmpty);
       expect(cubit.state.resendSeconds, 0);
-      // The number stays for the phone page.
-      expect(cubit.state.phone, '501234567');
+      expect(cubit.state.login, 'lina@example.com');
+    });
+  });
+
+  group('adding an email to an account from before emails', () {
+    test('a username is not enough', () async {
+      cubit.loginChanged('lina_90');
+      expect(await cubit.sendCode(addingEmail: true), isFalse);
+      expect(cubit.state.showLoginError, isTrue);
+    });
+
+    test('the code confirms the email and starts no other session', () async {
+      cubit.loginChanged('lina@example.com');
+      expect(await cubit.sendCode(addingEmail: true), isTrue);
+      cubit.codeChanged('123456');
+
+      expect(await cubit.verify(), isTrue);
+      expect(auth.calls, <String>['confirm']);
+    });
+  });
+
+  group('Google and Apple', () {
+    test('a person they vouch for is signed in', () async {
+      expect(await cubit.signInWith(IdentityProvider.google), isTrue);
+      expect(cubit.state.status, SignInStatus.verified);
+      expect(cubit.state.result, const SignInResult(needsProfile: false));
+      expect(auth.calls, <String>['google']);
+    });
+
+    test('closing their sheet shows no error', () async {
+      auth.sheetClosed = true;
+      expect(await cubit.signInWith(IdentityProvider.apple), isFalse);
+      expect(cubit.state.status, SignInStatus.idle);
+      expect(cubit.state.errorKey, isNull);
+    });
+
+    test('a refusal is said and the email way stays open', () async {
+      auth.result = const Error(EmailCodeNeededFailure());
+      expect(await cubit.signInWith(IdentityProvider.google), isFalse);
+      expect(cubit.state.errorKey, 'auth.email_code_needed');
+      await sent();
+      expect(cubit.state.status, SignInStatus.codeSent);
     });
   });
 }

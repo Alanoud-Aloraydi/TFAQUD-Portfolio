@@ -1,4 +1,5 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/app_text_theme.dart';
 import 'package:app/core/widgets/loading/loading_note.dart';
@@ -22,9 +23,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// «الملف الطبي» in the simplified mode: the patient's answers in big rows
-/// and the people to call. «تعديل» opens the detailed mode's edit page
-/// inside the simplified mode, and «حفظ» or «رجوع» there lands here again.
 class SimplifiedMedicalFileScreen extends StatelessWidget {
   const SimplifiedMedicalFileScreen({super.key, required this.circleId});
 
@@ -61,9 +59,6 @@ class SimplifiedMedicalFileScreen extends StatelessWidget {
       );
 }
 
-/// «✎ تعديل» beside the title, which opens the detailed mode's edit page
-/// inside this mode. The pencil and the fill are the app's one edit
-/// affordance (`EditAction`), at this mode's size.
 class SimplifiedFileEditButton extends StatelessWidget {
   const SimplifiedFileEditButton({super.key, required this.onPressed});
 
@@ -87,9 +82,6 @@ class SimplifiedFileEditButton extends StatelessWidget {
   );
 }
 
-/// What the simplified file shows: the turning circle while it loads, the
-/// reason it could not be loaded with «حاول مرة ثانية», else the answers
-/// and the people to call.
 List<Widget> simplifiedFileBody(BuildContext context, MedicalFileState state) =>
     switch (state.status) {
       MedicalFileStatus.loading => const <Widget>[LoadingNote()],
@@ -112,7 +104,6 @@ List<Widget> simplifiedFileBody(BuildContext context, MedicalFileState state) =>
       ],
     };
 
-/// The patient's answers, one big row under the other in a single card.
 class SimplifiedFileFactsCard extends StatelessWidget {
   const SimplifiedFileFactsCard({super.key, required this.file});
 
@@ -140,8 +131,6 @@ class SimplifiedFileFactsCard extends StatelessWidget {
   }
 }
 
-/// The patient's saved answers as label and value, in the order the
-/// simplified file shows them.
 List<(String, String)> simplifiedFileRows(
   BuildContext context,
   MedicalFile file,
@@ -166,8 +155,6 @@ List<(String, String)> simplifiedFileRows(
   (context.tr('simplified_mode.file.city'), file.patient.city),
 ];
 
-/// «تم، شكرًا»: says exactly what was saved, and stays until the patient
-/// goes back home.
 class SimplifiedDoneScreen extends StatelessWidget {
   const SimplifiedDoneScreen({super.key, required this.message});
 
@@ -222,7 +209,6 @@ class SimplifiedDoneScreen extends StatelessWidget {
   }
 }
 
-/// The mark, «تم، شكرًا», what was saved and, for a reading, what it means.
 class SimplifiedDoneContent extends StatelessWidget {
   const SimplifiedDoneContent({
     super.key,
@@ -252,8 +238,6 @@ class SimplifiedDoneContent extends StatelessWidget {
             weight: AppTextTheme.medium,
           ),
         ),
-        // The reading is worth little without what it
-        // means, which is the whole reason to measure.
         if (verdict case final MeasurementVerdict said)
           SimplifiedDoneVerdictRow(verdict: said),
       ],
@@ -261,8 +245,6 @@ class SimplifiedDoneContent extends StatelessWidget {
   }
 }
 
-/// What the saved reading means: the detailed mode's level badge, in its
-/// colour and shape.
 class SimplifiedDoneVerdictRow extends StatelessWidget {
   const SimplifiedDoneVerdictRow({super.key, required this.verdict});
 

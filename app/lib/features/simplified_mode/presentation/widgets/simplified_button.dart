@@ -2,7 +2,6 @@ import 'package:app/core/theme/components/task_button_role.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:flutter/material.dart';
 
-/// The mode's capsule button, full width and at least 72 high.
 class SimplifiedButton extends StatelessWidget {
   const SimplifiedButton({
     super.key,
@@ -14,7 +13,6 @@ class SimplifiedButton extends StatelessWidget {
 
   final String label;
 
-  /// Null shows the button disabled.
   final VoidCallback? onPressed;
   final SimplifiedButtonTone tone;
   final IconData? icon;
@@ -22,8 +20,6 @@ class SimplifiedButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color fill, Color text, BorderSide side) = tone.paint;
-    // At least [SimplifiedStyle.action] high, and taller when a large text
-    // size wraps the label, so it is never cut off.
     return SizedBox(
       width: double.infinity,
       child: FilledButton(
@@ -60,14 +56,8 @@ class SimplifiedButton extends StatelessWidget {
   }
 }
 
-/// The look of a [SimplifiedButton]. The three a task uses borrow the
-/// detailed mode's colours ([TaskButtonRole]), so «أخذته الآن» is the same
-/// violet, «ذكّرني لاحقًا» the same honey and «ما أخذتها» the same
-/// grey in both modes; the rest are the mode's own.
 enum SimplifiedButtonTone {
   primary,
-
-  /// The detailed mode's main action: leaf, with ink words, as its «حفظ».
   leaf,
   secondary,
   danger,
@@ -79,12 +69,8 @@ enum SimplifiedButtonTone {
 
   const SimplifiedButtonTone([this.role]);
 
-  /// The task role whose colours this tone borrows; null for the mode's
-  /// own buttons.
   final TaskButtonRole? role;
 
-  /// Its fill, the colour of its words, and its edge. A task's button has
-  /// no edge, as in the detailed mode: its fill, words and icon say it.
   (Color, Color, BorderSide) get paint {
     if (role case final TaskButtonRole role) {
       return (role.fill, role.ink, BorderSide.none);

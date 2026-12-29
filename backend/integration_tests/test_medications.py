@@ -8,8 +8,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.clock import ManualClock
-from app.errors import Conflict
+from app.core.clock import ManualClock
+from app.core.errors import Conflict
 from app.medications.inputs import PlanRequest
 from app.medications.plans import MedicationPlanService
 from app.models import MedicationDoseRecord, MedicationPlanVersion

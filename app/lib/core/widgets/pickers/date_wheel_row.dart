@@ -7,10 +7,6 @@ import 'package:app/core/widgets/pickers/picker_sheet_frame.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 
-/// The three wheels of the date sheet: day, month and year, each with its
-/// own list from [ranges], in its calendar. The columns keep their shares
-/// in either calendar (a Hijri month's name is longer), so a switch only
-/// changes the words. [onSelected] says which one the person turned.
 class DateWheelRow extends StatelessWidget {
   const DateWheelRow({
     super.key,
@@ -61,9 +57,6 @@ class DateWheelRow extends StatelessWidget {
   }
 }
 
-/// The years, months and days a date wheel offers between [first] and
-/// [last], for the chosen [year] and [month], all in [calendar]'s own
-/// numbers.
 class DateWheelRanges {
   const DateWheelRanges({
     required this.first,
@@ -98,9 +91,6 @@ class DateWheelRanges {
   }
 }
 
-/// One wheel. It keeps its own scroll controller, so the wheel being turned
-/// is never rebuilt with a new one; when its list changes under it (fewer
-/// days in the new month), it moves to the chosen value after the frame.
 class DateWheel extends StatefulWidget {
   const DateWheel({
     super.key,

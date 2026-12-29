@@ -13,8 +13,6 @@ import 'package:app/features/medications/presentation/widgets/medication_date_ro
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The treatment start and optional end in one grouped section. A start in
-/// the past ([startError]) is said under the start.
 class MedicationPeriodFields extends StatelessWidget {
   const MedicationPeriodFields({
     super.key,
@@ -28,7 +26,6 @@ class MedicationPeriodFields extends StatelessWidget {
   final VoidCallback onChanged;
   final MedicationFormIssue? issue;
 
-  /// The translation key of the start's refusal, or null.
   final String? startError;
 
   @override
@@ -68,8 +65,6 @@ class MedicationPeriodFields extends StatelessWidget {
   }
 }
 
-/// «يبدأ» of a treatment: its first day, from the patient's today for a new
-/// plan, and the start's refusal ([error]) under it.
 class MedicationStartRow extends StatelessWidget {
   const MedicationStartRow({
     super.key,
@@ -81,7 +76,6 @@ class MedicationStartRow extends StatelessWidget {
   final MedicationFormData data;
   final VoidCallback onChanged;
 
-  /// The start's refusal, translated, or null.
   final String? error;
 
   @override
@@ -100,8 +94,6 @@ class MedicationStartRow extends StatelessWidget {
   );
 }
 
-/// «مستمر | حتى تاريخ»: choosing a date opens the date sheet at once, and
-/// «مستمر» clears the end again.
 class MedicationDurationChips extends StatelessWidget {
   const MedicationDurationChips({
     super.key,
@@ -148,8 +140,6 @@ class MedicationDurationChips extends StatelessWidget {
   }
 }
 
-/// What a field of the medicine's form refused, under the group it belongs
-/// to: the warning sign and [messageKey] in the error colour.
 class MedicationIssueNote extends StatelessWidget {
   const MedicationIssueNote({super.key, required this.messageKey});
 

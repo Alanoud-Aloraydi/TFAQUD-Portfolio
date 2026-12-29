@@ -1,18 +1,18 @@
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/core/errors/auth_failures.dart';
-import 'package:app/core/errors/network_exceptions.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/circle_overview.dart';
 import 'package:app/features/circles/domain/entities/emergency_card.dart';
 import 'package:app/features/circles/domain/entities/emergency_contact.dart';
 import 'package:app/features/circles/domain/entities/medical_file.dart';
-import 'package:app/features/circles/presentation/pages/circle_tab_screen.dart';
+import 'package:app/features/home/presentation/pages/circle_tab_screen.dart';
 import 'package:app/features/circles/presentation/pages/emergency_card_screen.dart';
 import 'package:app/features/circles/presentation/pages/medical_file_edit_screen.dart';
 import 'package:app/features/circles/presentation/pages/medical_file_screen.dart';
 import 'package:app/features/circles/presentation/widgets/circle_card.dart';
 import 'package:app/features/circles/presentation/widgets/medical_texts.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:app/features/shell/presentation/widgets/app_shell.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -32,10 +32,6 @@ void main() {
       await pumpApp(tester);
       await tester.tap(inBar('tab.circle'.tr()).first);
       await tester.pumpAndSettle();
-      // The router is shared by all tests, so its first frame can still show
-      // the page the last test ended on, and that page reads its data once.
-      // The Circle tab also reads the medical file for its patient card. The
-      // tests count the reads that come after this point.
       circles.medicalFileReads = 0;
       circles.emergencyCardReads = 0;
     }
@@ -54,19 +50,15 @@ void main() {
 
     Future<void> openCard(WidgetTester tester) async {
       await openCircleTab(tester);
-      // Taller still: the whole card, the ambulance button and the note are
-      // built at once.
       tester.view.physicalSize = const Size(900, 2600);
       await tester.pumpAndSettle();
       await tester.tap(find.text('circles.card_title'.tr()));
       await tester.pumpAndSettle();
     }
 
-    /// The pencil of a contact, named as the page names it.
     Finder pencilOf(String name) =>
         find.byTooltip('circles.contact_edit_action'.tr(args: <String>[name]));
 
-    /// The fields of the contact form: the name, then the number.
     Finder nameField() => find.byType(TextField).first;
     Finder phoneField() => find.byType(TextField).last;
 
@@ -172,7 +164,7 @@ void main() {
             pendingInvitations: <CirclePendingInvitation>[
               CirclePendingInvitation(
                 id: 'invitation-1',
-                phoneNumber: '+966559876543',
+                addressee: 'sami@example.com',
                 createdAt: DateTime.now().subtract(const Duration(days: 2)),
               ),
             ],
@@ -181,8 +173,6 @@ void main() {
 
         await openCircleTab(tester);
 
-        // The header counts every member (Reem and Noura), not only the
-        // managers.
         expect(
           find.text(
             '${'circle_overview.members_count_two'.tr()}، '
@@ -194,7 +184,7 @@ void main() {
         expect(find.text('circle_overview.leader'.tr()), findsOneWidget);
         expect(find.text('circle_overview.owner'.tr()), findsOneWidget);
         expect(find.text('circle_overview.patient_line'.tr()), findsOneWidget);
-        expect(find.text('+966 55 987 6543'), findsOneWidget);
+        expect(find.text('sami@example.com'), findsOneWidget);
         expect(find.text('circle_overview.resend'.tr()), findsOneWidget);
         expect(find.text('common.cancel'.tr()), findsOneWidget);
       });
@@ -259,7 +249,6 @@ void main() {
 
         await openFile(tester);
 
-        // The blood type, the allergies and the conditions.
         expect(find.text('circles.file_unknown'.tr()), findsNWidgets(3));
       });
 
@@ -337,7 +326,6 @@ void main() {
         await tester.tap(find.text('circles.contact_save'.tr()));
         await tester.pumpAndSettle();
 
-        // The relation and the name.
         expect(find.text('common.field_required'.tr()), findsNWidgets(2));
         expect(circles.saveCalls, isEmpty);
       });
@@ -350,7 +338,6 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('medical.relation.other'.tr()).last);
         await tester.pumpAndSettle();
-        // The field for the words comes first, under the chips.
         await tester.enterText(find.byType(TextField).at(1), 'سلمى');
         await tester.enterText(phoneField(), '555555555');
         final Finder save = find.text('circles.contact_save'.tr());
@@ -401,7 +388,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('circles.duplicate_contact'.tr()), findsOneWidget);
-        // The form stays open, with what was typed.
         expect(find.text('circles.contact_new_title'.tr()), findsOneWidget);
         expect(find.widgetWithText(TextField, 'سلمى'), findsOneWidget);
       });
@@ -417,7 +403,6 @@ void main() {
         expect(find.text('circles.contact_edit_title'.tr()), findsOneWidget);
         expect(find.widgetWithText(TextField, 'خالد'), findsOneWidget);
         expect(find.widgetWithText(TextField, '51 234 5678'), findsOneWidget);
-        // One form is open at a time, so the other contact has no pencil.
         expect(pencilOf('هدى'), findsNothing);
 
         await tester.enterText(nameField(), 'خالد بن سعد');
@@ -515,11 +500,6 @@ void main() {
 
         expect(circles.saveCalls, <String>['profile']);
         expect(circles.profileUpdates.single.bloodType, 'A+');
-        // «حفظ» goes back to the circle tab, past the medical file page,
-        // with the confirmation. Its patient card has the new blood type at
-        // once: what the server kept comes back from the save, so nothing is
-        // read again. The edit page started from the file page's file, so it
-        // read nothing either.
         expect(find.byType(MedicalFileEditScreen), findsNothing);
         expect(find.byType(MedicalFileScreen), findsNothing);
         expect(find.byType(CircleTabScreen), findsOneWidget);
@@ -574,7 +554,6 @@ void main() {
         expect(circles.saveCalls, isEmpty);
         expect(find.byType(MedicalFileEditScreen), findsOneWidget);
 
-        // The field that "other" opened is the last one on the page.
         await tester.enterText(find.byType(TextField).last, 'نقرس');
         await tester.tap(find.text('circles.file_save'.tr()));
         await tester.pumpAndSettle();
@@ -628,7 +607,6 @@ void main() {
           find.text('هدى، ${'medical.relation.daughter'.tr()}'),
           findsOneWidget,
         );
-        // The ambulance button sits under the card.
         expect(
           find.text('emergency_card.ambulance'.tr(args: <String>['997'])),
           findsOneWidget,
@@ -667,7 +645,6 @@ void main() {
         await openCard(tester);
 
         expect(find.text('—'), findsOneWidget);
-        // The allergies and the conditions.
         expect(find.text('emergency_card.unknown'.tr()), findsNWidgets(2));
         expect(find.text('emergency_card.no_contacts'.tr()), findsOneWidget);
       });

@@ -9,11 +9,7 @@ import 'package:app/features/measurements/domain/entities/normal_range.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// How each level reads, looks and sounds, so a level is the same on every
-/// page: words and an icon, never colour alone.
 extension MeasurementLevelLook on MeasurementLevel {
-  /// «منخفض», «طبيعي», «أعلى من الطبيعي» (glucose) or «طبيعي مرتفع» (blood
-  /// pressure), «مرتفع».
   String label(BuildContext context, MeasurementKind kind) =>
       context.tr(switch (this) {
         MeasurementLevel.low => 'measurements.level.low',
@@ -38,8 +34,6 @@ extension MeasurementLevelLook on MeasurementLevel {
     MeasurementLevel.high => NoticeIcons.warning,
   };
 
-  /// The fill of this level's part of the scale: calm below, green in the
-  /// range, warm above, red when high.
   Color get scaleFill => switch (this) {
     MeasurementLevel.low => AppSemanticColors.borderPlan,
     MeasurementLevel.normal => AppSemanticColors.selectedSurface,
@@ -48,7 +42,6 @@ extension MeasurementLevelLook on MeasurementLevel {
   };
 }
 
-/// A reading's level as the one status badge: «طبيعي ✓», «مرتفع ⚠».
 class MeasurementLevelBadge extends StatelessWidget {
   const MeasurementLevelBadge({
     super.key,
@@ -67,10 +60,6 @@ class MeasurementLevelBadge extends StatelessWidget {
   );
 }
 
-/// [band]'s values as people read them: «70–100», «أقل من 70», «126
-/// فأكثر»; blood pressure as systolic over diastolic, «90–120 / 60–80».
-/// Numbers are kept left to right inside Arabic text, so «70–100» is not
-/// shown as «100–70».
 String normalBandText(
   BuildContext context,
   MeasurementKind kind,
@@ -92,9 +81,6 @@ String normalBandText(
   return _ltr(normalBandNumbers(kind, band));
 }
 
-/// The numbers of a closed band with no marks around them, for a cell
-/// that is set left to right already (the PDF): «70–100», «90–120 /
-/// 60–80».
 String normalBandNumbers(MeasurementKind kind, NormalBand band) =>
     kind == MeasurementKind.glucose
     ? '${band.glucoseLow}–${band.glucoseHigh}'
@@ -113,10 +99,8 @@ String _glucose(BuildContext context, NormalBand band) {
   return _ltr(normalBandNumbers(MeasurementKind.glucose, band));
 }
 
-/// [value] isolated left to right (U+2066 … U+2069).
 String _ltr(String value) => '\u2066$value\u2069';
 
-/// The normal values of [range] set large, with their unit beside them.
 class NormalRangeValue extends StatelessWidget {
   const NormalRangeValue({super.key, required this.range});
 
@@ -150,7 +134,6 @@ class NormalRangeValue extends StatelessWidget {
   }
 }
 
-/// «قراءتك» with the badge of the [level] the value typed or shown is in.
 class NormalRangeYourReading extends StatelessWidget {
   const NormalRangeYourReading({
     super.key,
@@ -174,7 +157,6 @@ class NormalRangeYourReading extends StatelessWidget {
   );
 }
 
-/// Which range it is, in words: «صائم أو قبل الوجبة، مصاب بالسكري».
 String normalRangeCaption(
   BuildContext context,
   MeasurementKind kind,
@@ -188,8 +170,6 @@ String normalRangeCaption(
   return '${context.tr('measurements.range_state.$state')}، $who';
 }
 
-/// «المعدل الطبيعي: 70–100 ملغ/دل، صائم أو قبل الوجبة، غير مصاب بالسكري»:
-/// the range [reading] was judged by, in one line.
 String readingRangeText(BuildContext context, MeasurementReading reading) {
   final ReadingRange range = reading.range!;
   final String unit = context.tr(

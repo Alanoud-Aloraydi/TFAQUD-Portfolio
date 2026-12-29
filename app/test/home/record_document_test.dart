@@ -21,7 +21,7 @@ MeasurementReading _reading(
 }) => MeasurementReading(
   id: '$kind$at',
   kind: kind,
-  outcome: 'read',
+  outcome: MeasurementOutcome.read,
   recordedAt: at,
   measuredAt: at,
   valueOne: one,
@@ -103,7 +103,6 @@ void main() {
   testWidgets('writes readings as a table per kind in the patient zone', (
     tester,
   ) async {
-    // 22:30 UTC on 8 Nov is 01:30 on 9 Nov in Riyadh.
     final DateTime late = DateTime.utc(2026, 11, 8, 22, 30);
     final RecordPdfDocument document = await _build(
       tester,

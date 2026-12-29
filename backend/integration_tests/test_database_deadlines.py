@@ -9,8 +9,9 @@ import pytest
 from flask_migrate import upgrade
 from sqlalchemy import text
 
-from app import create_app, metrics
-from app.database import db
+from app import create_app
+from app.core import metrics
+from app.core.database import db
 
 
 @pytest.fixture

@@ -8,8 +8,7 @@ void main() {
   group('a glass sheet taller than the screen', () {
     setUpAll(initTestLocalization);
 
-    /// Opens a sheet of 40 rows, far taller than the 900-pixel screen, so
-    /// its content scrolls.
+    // Taller than the screen so its content scrolls
     Future<void> open(WidgetTester tester) async {
       await pumpArabic(
         tester,
@@ -69,7 +68,6 @@ void main() {
     ) async {
       await open(tester);
 
-      // Scroll down into the rows, then back up part of the way.
       await tester.timedDrag(
         find.text('row 5'),
         const Offset(0, -300),
@@ -84,6 +82,48 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Sheet'), findsOneWidget);
+    });
+
+    testWidgets('stays while a list inside it scrolls back up', (tester) async {
+      final ScrollController list = ScrollController(initialScrollOffset: 600);
+      addTearDown(list.dispose);
+      await pumpArabic(
+        tester,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showGlassSheet<void>(
+              context,
+              title: 'Sheet',
+              builder: (_) => Column(
+                children: <Widget>[
+                  SizedBox(
+                    height: 400,
+                    child: ListView.builder(
+                      controller: list,
+                      itemExtent: 60,
+                      itemBuilder: (_, i) => Text('item $i'),
+                    ),
+                  ),
+                  const SizedBox(height: 900),
+                ],
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await tester.timedDrag(
+        find.text('item 12'),
+        const Offset(0, 300),
+        const Duration(milliseconds: 600),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sheet'), findsOneWidget);
+      expect(list.offset, lessThan(600));
     });
   });
 }

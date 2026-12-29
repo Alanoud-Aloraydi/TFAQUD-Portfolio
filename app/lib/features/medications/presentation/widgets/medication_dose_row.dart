@@ -1,3 +1,6 @@
+import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/features/medications/presentation/cubit/dose_number.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/medication_format.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
@@ -7,13 +10,10 @@ import 'package:app/core/widgets/layout/inset_text.dart';
 import 'package:app/core/widgets/layout/inset_text_line.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:app/features/medications/presentation/cubit/medication_form_data.dart';
-import 'package:app/features/medications/presentation/widgets/medication_dose_history.dart';
 import 'package:app/features/medications/presentation/widgets/medication_dose_number.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// How much is taken: its label, then + , the number with its unit, − .
-/// A tap anywhere on the row puts the cursor in the number.
 class MedicationDoseRow extends StatelessWidget {
   const MedicationDoseRow({
     super.key,
@@ -52,7 +52,6 @@ class MedicationDoseRow extends StatelessWidget {
   );
 }
 
-/// After the dose's label: + , the number with its unit, − .
 class MedicationDoseTrailing extends StatelessWidget {
   const MedicationDoseTrailing({
     super.key,
@@ -66,7 +65,6 @@ class MedicationDoseTrailing extends StatelessWidget {
   final List<DoseUnit> units;
   final VoidCallback onChanged;
 
-  /// The number's focus, which a tap on the row gives it.
   final FocusNode focusNode;
 
   @override
@@ -82,9 +80,6 @@ class MedicationDoseTrailing extends StatelessWidget {
   );
 }
 
-/// The two buttons that count the dose up and down, by half a tablet or by
-/// one of whatever else it is, around [middle] (the number and its unit).
-/// Each button is off at its end of the range.
 class MedicationDoseStepper extends StatelessWidget {
   const MedicationDoseStepper({
     super.key,
@@ -118,10 +113,6 @@ class MedicationDoseStepper extends StatelessWidget {
   }
 }
 
-/// The dose stepper: + in a round lavender button, then [middle] (the
-/// number and its unit), then − in a light one, at the end of a row. Null
-/// [onDecrement] or [onIncrement] turns that button off, for example − at
-/// the smallest dose.
 class StepperControl extends StatelessWidget {
   const StepperControl({
     super.key,
@@ -135,7 +126,6 @@ class StepperControl extends StatelessWidget {
   final VoidCallback? onDecrement;
   final VoidCallback? onIncrement;
 
-  /// What VoiceOver reads for each button, for example «إنقاص الجرعة».
   final String decrementLabel;
   final String incrementLabel;
   final Widget middle;
@@ -160,9 +150,6 @@ class StepperControl extends StatelessWidget {
   );
 }
 
-/// One round button of the dose stepper: a 34 point circle drawn inside a
-/// 44 point tap. [strong] is + in the app's lavender; − is the light one.
-/// Null [onPressed] greys it out, at its end of the range.
 class StepperHalfButton extends StatelessWidget {
   const StepperHalfButton({
     super.key,

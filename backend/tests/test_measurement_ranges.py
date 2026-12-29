@@ -1,5 +1,3 @@
-"""The fixed normal ranges, at each band's edges."""
-
 from types import SimpleNamespace
 
 import pytest

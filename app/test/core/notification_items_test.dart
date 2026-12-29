@@ -1,10 +1,11 @@
-import 'package:app/app/services/phone_notifications.dart';
-import 'package:app/app/services/push_target.dart';
-import 'package:app/app/services/reminders/reminder_payload_parts.dart';
-import 'package:app/app/services/reminders/tapped_item.dart';
-import 'package:app/core/reminders/item_keys.dart';
-import 'package:app/core/reminders/reminder_payloads.dart';
+import 'package:app/features/push/data/models/push_tap_model.dart';
 import 'package:app/core/widgets/feedback/tap_focus.dart';
+import 'package:app/features/push/domain/entities/push_target.dart';
+import 'package:app/features/reminders/domain/entities/item_keys.dart';
+import 'package:app/features/reminders/domain/entities/notification_taps.dart';
+import 'package:app/features/reminders/domain/entities/reminder_payload_parts.dart';
+import 'package:app/features/reminders/domain/entities/reminder_payloads.dart';
+import 'package:app/features/reminders/domain/entities/tapped_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -81,7 +82,6 @@ void main() {
         'reminder': payload,
       };
       expect(pushTapText(data), '$serverReminderTapPrefix$payload');
-      // «ذكّرني لاحقًا» on it puts that task off.
       expect(
         pushTapText(data, action: snoozeAction),
         '$serverReminderTapPrefix$snoozeTapPrefix$payload',
@@ -111,9 +111,7 @@ void main() {
     expect(opensBell('invitation', null), isTrue);
     expect(opensBell('circle_request', inboxItemKey('r-1')), isTrue);
     expect(opensBell('request_answer', answeredItemKey('r-1')), isTrue);
-    // Accepted: it waits for the patient, with no card on the bell yet.
     expect(opensBell('request_answer', null), isFalse);
-    // A request that can no longer be accepted: its card in «السابقة».
     expect(opensBell('request_superseded', answeredItemKey('r-1')), isTrue);
     expect(opensBell('dose_missed', 'c-1|s-1|2026-11-5'), isFalse);
     expect(opensBell(null, null), isFalse);
@@ -164,7 +162,6 @@ void main() {
     expect(focus.claim('c-1|a'), isTrue);
     expect(focus.claim('c-1|a'), isFalse);
     expect(focus.waiting, isNull);
-    // Its prayer period stays open.
     expect(focus.key, 'c-1|a');
 
     focus.show('c-1|a');

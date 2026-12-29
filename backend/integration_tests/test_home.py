@@ -47,7 +47,7 @@ def test_home_excludes_other_circles_and_pending_invitations(
     owner, other = account(), account()
     visible = offline_circle(database, owner)
     hidden = offline_circle(database, other)
-    run(database, "invite_manager", other.id, hidden.id, owner.phone_number)
+    run(database, "invite_manager", other.id, hidden.id, owner.email)
     response = database_app.test_client().get(
         PATH + "?account_id=" + other.id.hex,
         headers=signed_in(database_app, owner),
@@ -104,7 +104,7 @@ def test_home_includes_patient_without_management(
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "simplified",
     )
     run(database, "respond_creation", patient.id, request.id, True)

@@ -1,3 +1,4 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/theme/app_tokens.dart';
@@ -5,7 +6,6 @@ import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// A grouped information row with its value below the label on the RTL start.
 class InfoRow extends StatelessWidget {
   const InfoRow({
     super.key,
@@ -20,10 +20,8 @@ class InfoRow extends StatelessWidget {
   final String value;
   final VoidCallback? onEdit;
 
-  /// What a screen reader says for the pencil, for example "تعديل اسم العرض".
   final String? editLabel;
 
-  /// The value is a number (the phone number) and is written left to right.
   final bool ltr;
 
   @override

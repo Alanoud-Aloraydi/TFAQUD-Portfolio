@@ -7,10 +7,6 @@ import 'package:app/core/utils/weekdays.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The days of the week a plan repeats on, for every kind of plan, in the
-/// app's chip style: a «كل الأيام» chip that selects the whole week, then a
-/// round chip for each day. While the whole week is on, tapping a day picks
-/// that day alone.
 class WeekdaySelector extends StatelessWidget {
   const WeekdaySelector({
     super.key,
@@ -33,8 +29,6 @@ class WeekdaySelector extends StatelessWidget {
           onSelected: (_) => onChanged(<int>{...allWeekdays}),
         ),
         const SizedBox(height: AppSpacing.sm),
-        // Four days, then three: a seven-box row leaves each name too
-        // narrow to read.
         for (final List<int> row in <List<int>>[
           weekOrder.sublist(0, 4),
           weekOrder.sublist(4),
@@ -62,10 +56,6 @@ class WeekdaySelector extends StatelessWidget {
   }
 }
 
-/// One day of the weekday selector: a round chip with the day's name,
-/// drawn as the app's other chips are (an outline, the soft violet of
-/// «كل الأيام» when it is on), 44 points high. Seven of them share the
-/// row's width, so on a narrow phone a day is a little narrower than high.
 class WeekdayBox extends StatelessWidget {
   const WeekdayBox({
     super.key,

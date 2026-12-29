@@ -1,5 +1,6 @@
 import 'package:app/features/auth/data/models/verify_code_response.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/features/auth/domain/entities/sign_in_result.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -14,7 +15,7 @@ void main() {
       final VerifyCodeResponse result = VerifyCodeResponse.fromJson(valid);
       expect(result.accessToken, 'access');
       expect(result.refreshToken, 'refresh');
-      expect(result.profileComplete, isTrue);
+      expect(result.account.profileComplete, isTrue);
     });
 
     test('reads an incomplete account profile', () {
@@ -24,12 +25,12 @@ void main() {
           'account': <String, Object?>{'profile_complete': false},
         },
       );
-      expect(result.profileComplete, isFalse);
+      expect(result.account.profileComplete, isFalse);
     });
 
     test('reads the account mode, detailed when the server sends none', () {
       expect(
-        VerifyCodeResponse.fromJson(valid).appMode,
+        VerifyCodeResponse.fromJson(valid).account.appMode,
         CircleAppMode.detailed,
       );
       final VerifyCodeResponse simplified = VerifyCodeResponse.fromJson(
@@ -41,7 +42,22 @@ void main() {
           },
         },
       );
-      expect(simplified.appMode, CircleAppMode.simplified);
+      expect(simplified.account.appMode, CircleAppMode.simplified);
+    });
+
+    test('reads what the person still has to do', () {
+      final SignInResult result = VerifyCodeResponse.fromJson(<String, Object?>{
+        ...valid,
+        'account': <String, Object?>{
+          'profile_complete': true,
+          'email': null,
+          'policy_version': '2026-12-28',
+          'policy_accepted': false,
+        },
+      }).account.toEntity();
+      expect(result.needsAgreement, isTrue);
+      expect(result.needsEmail, isTrue);
+      expect(result.needsProfile, isFalse);
     });
 
     final Map<String, Object?> invalid = <String, Object?>{

@@ -6,10 +6,6 @@ import 'package:app/features/measurements/domain/entities/measurement_occurrence
 import 'package:app/features/measurements/domain/entities/measurement_reading.dart';
 import 'package:flutter/cupertino.dart';
 
-/// One card of the measurement attention box, drawn as a reading is in
-/// «السجل» ([RecordItemCard]): the kind's icon (a drop for glucose, a heart
-/// for blood pressure), [title] with when, [status] at the end (the value,
-/// or why it waits), [lines] under them, then the buttons that answer it.
 class MeasurementAttentionCard extends StatelessWidget {
   const MeasurementAttentionCard({
     super.key,
@@ -45,16 +41,11 @@ class MeasurementAttentionCard extends StatelessWidget {
   );
 }
 
-/// The measurements of «يحتاج انتباهك»: tasks nobody recorded, and today's
-/// readings outside their target that nobody followed up yet.
 abstract final class MeasurementAttention {
-  /// The tasks nobody recorded.
   static List<MeasurementOccurrence> missed(
     List<MeasurementOccurrence> tasks,
   ) => tasks.where((item) => item.status == MeasurementStatus.missed).toList();
 
-  /// The readings of the patient's today outside their target and not yet
-  /// followed up.
   static List<MeasurementReading> outside(
     List<MeasurementReading> readings,
     PatientClock clock,
@@ -68,7 +59,6 @@ abstract final class MeasurementAttention {
       )
       .toList();
 
-  /// How many cards the attention box shows for [clock]'s patient.
   static int count(
     List<MeasurementOccurrence> tasks,
     List<MeasurementReading> readings,

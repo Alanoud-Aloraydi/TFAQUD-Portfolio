@@ -8,9 +8,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.medical import Conditions, MedicalService, MedicalUpdate
+from app.medical.parts import Conditions, MedicalUpdate
+from app.medical.profile import MedicalProfileService
 from app.models import PatientCondition
-from integration_tests.helpers import Api, NOW, add_manager, count, error_code
+from integration_tests.helpers import Api, add_manager, count, error_code
 from integration_tests.helpers import offline_circle
 from integration_tests.test_circle_api import simplified_circle
 
@@ -345,12 +346,11 @@ def test_emergency_contacts_are_added_listed_changed_and_removed(setup):
     assert api.get(profile_url(circle)).json["emergency_contacts"] == []
 
 
-def test_a_contact_who_uses_the_app_is_verified(
+def test_a_contact_who_is_in_the_circle_is_verified(
     database_app, database, account
 ):
-    """«متحقق»: the number is a TFAQUD account's. A member of the circle
-    also shows with their name and avatar; anyone else shows the mark
-    only."""
+    """«متحقق» is for the circle's people: nobody checks a phone number, so
+    another account that wrote this one proves nothing."""
     owner, member, stranger = account(), account(), account()
     circle = offline_circle(database, owner)
     add_manager(database, owner, circle, member)
@@ -374,10 +374,10 @@ def test_a_contact_who_uses_the_app_is_verified(
         "name": member.display_name,
         "avatar_code": member.avatar_code,
     }
-    assert (other["verified"], other["account"]) == (True, None)
+    assert (other["verified"], other["account"]) == (False, None)
     assert (unknown["verified"], unknown["account"]) == (False, None)
     listed = api.get(profile_url(circle)).json["emergency_contacts"]
-    assert [item["verified"] for item in listed] == [True, True, False]
+    assert [item["verified"] for item in listed] == [True, False, False]
 
 
 def test_the_same_number_cannot_be_a_contact_twice(setup):
@@ -659,7 +659,7 @@ def test_two_managers_editing_at_the_same_time_do_not_collide(
     def edit(actor, codes):
         with Session(database, expire_on_commit=False) as session:
             with session.begin():
-                service = MedicalService(session, NOW)
+                service = MedicalProfileService(session)
                 barrier.wait(timeout=10)
                 service.update_profile(
                     actor.id,

@@ -1,4 +1,4 @@
-import 'package:app/app/services/notifications/plugin_phone_notifications.dart';
+import 'package:app/features/reminders/data/datasources/plugin_phone_notifications.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,7 +10,6 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  /// The app's delegate sending a tap that came after Dart listened.
   Future<void> nativeTap(Object? tap) => messenger.handlePlatformMessage(
     channel.name,
     const StandardMethodCodec().encodeMethodCall(MethodCall('tap', tap)),

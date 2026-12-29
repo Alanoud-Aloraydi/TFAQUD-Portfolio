@@ -35,8 +35,6 @@ Future<void> _show(WidgetTester tester, CircleOverview overview) => pumpArabic(
 void main() {
   setUpAll(initTestLocalization);
 
-  // Built inside each test: `.tr()` returns the bare key until `setUpAll`
-  // has loaded the Arabic texts.
   Finder pen() => find.byTooltip('circle_edit.title'.tr());
 
   testWidgets('a manager of a patient without the app has the one pen '

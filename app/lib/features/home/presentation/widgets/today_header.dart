@@ -9,9 +9,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// «صباح الخير، ياسر» from Fajr, «مساء الخير، ياسر» from Dhuhr, with
-/// the patient's date under it and [weather] beside the date; the tab
-/// keeps «اليوم».
 class TodayHeader extends StatelessWidget {
   const TodayHeader({super.key, required this.now, this.weather});
 
@@ -24,8 +21,7 @@ class TodayHeader extends StatelessWidget {
       context.watch<PrayerTimesCubit>().state,
       now,
     );
-    // The name as the home data has it, so a name saved on «حسابي» shows
-    // as soon as the home is read again, not at the next minute.
+    // Read from the home data so a saved name shows at once
     final String? name = context.select<HomeCubit, String?>(
       (HomeCubit cubit) => cubit.state.data?.displayName,
     );

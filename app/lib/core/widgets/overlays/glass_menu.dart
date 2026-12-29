@@ -9,7 +9,6 @@ import 'package:app/core/widgets/overlays/glass_menu_layout.dart';
 import 'package:app/core/widgets/overlays/glass_menu_row.dart';
 import 'package:flutter/material.dart';
 
-/// The open menu (see [showGlassMenu]). Public so tests can find its rows.
 class GlassMenu extends StatefulWidget {
   const GlassMenu({
     super.key,
@@ -72,8 +71,6 @@ class _GlassMenuState extends State<GlassMenu> {
   }
 }
 
-/// The rows at their final size; the glass around them clips them while it
-/// grows.
 class GlassMenuRows extends StatelessWidget {
   const GlassMenuRows({
     super.key,
@@ -126,9 +123,6 @@ class GlassMenuRows extends StatelessWidget {
   }
 }
 
-/// The glass of the open menu while it opens and closes: it grows from the
-/// control's rectangle to the menu's, the [rows] come into focus and the
-/// control's own content ([anchorContent]) blurs away.
 class GlassMenuSurface extends StatelessWidget {
   const GlassMenuSurface({
     super.key,
@@ -209,7 +203,6 @@ class GlassMenuSurface extends StatelessWidget {
   }
 }
 
-/// [child] blurred by [sigma]; unchanged when the blur would not show.
 Widget glassMenuBlurred(double sigma, Widget child) {
   if (sigma < 0.2) return child;
   return ImageFiltered(
@@ -218,8 +211,6 @@ Widget glassMenuBlurred(double sigma, Widget child) {
   );
 }
 
-/// One frame of the glass menu opening or closing, worked out from the
-/// spring's value [t].
 class GlassMenuMotion {
   GlassMenuMotion({
     required Rect anchor,
@@ -228,23 +219,18 @@ class GlassMenuMotion {
     required double t,
     required double animationValue,
   }) {
-    // The glass: from the control's rectangle to the menu's, with
-    // the spring's small overshoot.
     rect = Rect.lerp(anchor, layout.target, t)!;
     radius = lerpDouble(
       anchor.shortestSide / 2,
       AppRadius.l,
       t.clamp(0.0, 1.0),
     )!.clamp(0.0, rect.shortestSide / 2);
-    // The rows come into focus fast; the control's own content
-    // blurs away even faster.
     rowsIn = still ? animationValue : (t * 2.2).clamp(0.0, 1.0);
     blur = still ? 0 : (1 - rowsIn) * 8;
     anchorOut = still ? 0 : (1 - t * 4).clamp(0.0, 1.0);
     scale = (rect.width / layout.width).clamp(0.5, 1.06);
   }
 
-  /// Reduce Motion is on: the menu appears at once and only fades.
   final bool still;
 
   late final Rect rect;
@@ -255,8 +241,6 @@ class GlassMenuMotion {
   late final double scale;
 }
 
-/// The control's own content, drawn over the opening menu and fading and
-/// blurring away as the menu grows; [fade] is its opacity.
 class GlassMenuAnchorLayer extends StatelessWidget {
   const GlassMenuAnchorLayer({
     super.key,

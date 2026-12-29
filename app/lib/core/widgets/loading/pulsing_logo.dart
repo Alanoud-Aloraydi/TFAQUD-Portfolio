@@ -2,10 +2,6 @@ import 'package:app/core/theme/foundations/app_motion.dart';
 import 'package:app/core/widgets/loading/tfaqud_loader.dart';
 import 'package:flutter/material.dart';
 
-/// The logo breathing, for the launch: a little smaller and softer, then
-/// full, again and again ([AppMotion.logoPulse] each way). It does not turn;
-/// the turning logo is for a page that reads ([TfaqudLoader]). With motion
-/// reduced it stays still and full. It says nothing to a screen reader.
 class PulsingLogo extends StatefulWidget {
   const PulsingLogo({super.key, required this.size});
 

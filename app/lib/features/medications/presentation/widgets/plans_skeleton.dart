@@ -6,9 +6,6 @@ import 'package:app/core/widgets/loading/skeleton_line.dart';
 import 'package:app/core/widgets/loading/skeleton_page.dart';
 import 'package:flutter/material.dart';
 
-/// «الخطة» while it loads ([filter] false) and «السجل» ([filter] true): the
-/// large title, the segmented control on «السجل» or the section title on
-/// «الخطة», then medicine cards.
 class PlansSkeleton extends StatelessWidget {
   const PlansSkeleton({super.key, this.filter = false});
 
@@ -35,8 +32,6 @@ class PlansSkeleton extends StatelessWidget {
   }
 }
 
-/// A medicine card: the icon, the name, the status pill and the chevron,
-/// the strength line, and the two lines with an icon each.
 class PlanCardSkeleton extends StatelessWidget {
   const PlanCardSkeleton({super.key});
 

@@ -1,12 +1,3 @@
-"""Sessions: access token, refresh token, sign-out.
-
-The rules of TFQD-6 / TFQD-11 are tested here:
-  1. an expired access token is rejected, and a refresh gives a new one;
-  2. after sign-out the refresh token is rejected (acceptance criterion);
-  3. after sign-out the old access token is rejected too;
-  4. a refresh token has no end date: only a sign-out ends it.
-"""
-
 import jwt
 
 from tests.conftest import bearer
@@ -21,7 +12,6 @@ def error_code(response):
 
 
 def session_of(client, access_token):
-    """The protected session endpoint, called with [access_token]."""
     return client.get(SESSION, headers=bearer(access_token))
 
 
@@ -31,9 +21,6 @@ def refresh_with(client, refresh_token):
 
 def sign_out_with(client, access_token):
     return client.post(SIGN_OUT, headers=bearer(access_token))
-
-
-# ---------------------------------------------------------------- access token
 
 
 def test_valid_access_token_reaches_a_protected_endpoint(client, signed_in):
@@ -136,9 +123,6 @@ def test_access_token_lives_15_minutes(client, signed_in, clock):
     assert error_code(expired) == "access_token_expired"
 
 
-# --------------------------------------------------------------------- refresh
-
-
 def test_expired_access_token_can_be_replaced_with_a_refresh(
     client, signed_in, clock
 ):
@@ -152,7 +136,6 @@ def test_expired_access_token_can_be_replaced_with_a_refresh(
     assert new_access != signed_in.access_token
     retry = session_of(client, new_access)
     assert retry.status_code == 200
-    # The same session.
     assert retry.get_json()["session_id"] == signed_in.session_id
 
 
@@ -172,14 +155,70 @@ def test_unknown_refresh_token_is_rejected(client):
 
 
 def test_a_refresh_token_never_ends_by_itself(client, signed_in, clock):
-    # Well past the 30 days it used to have, and years later.
     for days in (31, 365 * 3):
         clock.advance(days=days)
         refreshed = refresh_with(client, signed_in.refresh_token)
         assert refreshed.status_code == 200
-        # And the access token it gives works.
         access = refreshed.get_json()["access_token"]
         assert session_of(client, access).status_code == 200
+
+
+def next_token(client, refresh_token):
+    response = refresh_with(client, refresh_token)
+    assert response.status_code == 200, response.get_json()
+    return response.get_json()["refresh_token"]
+
+
+def test_each_refresh_gives_a_new_refresh_token(client, signed_in, clock):
+    token = signed_in.refresh_token
+    seen = {token}
+    for _ in range(5):
+        clock.advance(days=30)
+        token = next_token(client, token)
+        seen.add(token)
+
+    assert len(seen) == 6
+
+
+def test_an_answer_lost_on_the_way_signs_nobody_out(client, signed_in):
+    lost = [next_token(client, signed_in.refresh_token) for _ in range(3)]
+
+    assert len(set(lost)) == 1
+    next_token(client, lost[0])
+
+
+def test_a_refresh_that_arrives_late_does_not_change_the_token(
+    client, signed_in
+):
+    kept = next_token(client, signed_in.refresh_token)
+
+    refresh_with(client, signed_in.refresh_token)
+
+    assert refresh_with(client, kept).status_code == 200
+
+
+def test_a_token_stops_once_the_one_after_it_was_used(client, signed_in):
+    second = next_token(client, signed_in.refresh_token)
+    third = next_token(client, second)
+
+    old = refresh_with(client, signed_in.refresh_token)
+
+    assert old.status_code == 401
+    assert error_code(old) == "invalid_refresh_token"
+    # A refused old token leaves the phone signed in
+    assert refresh_with(client, third).status_code == 200
+
+
+def test_a_new_server_secret_keeps_the_phones_signed_in(
+    client, signed_in, sessions
+):
+    lost = next_token(client, signed_in.refresh_token)
+    sessions._secret = "another-secret-key-of-the-server-0123456789"
+
+    after = next_token(client, signed_in.refresh_token)
+
+    assert after != lost
+    assert refresh_with(client, after).status_code == 200
 
 
 def test_after_years_a_sign_out_still_ends_the_session(
@@ -197,9 +236,6 @@ def test_after_years_a_sign_out_still_ends_the_session(
     assert error_code(after) == "invalid_refresh_token"
 
 
-# -------------------------------------------------------------------- sign-out
-
-
 def test_sign_out_returns_204(client, signed_in):
     response = sign_out_with(client, signed_in.access_token)
 
@@ -214,7 +250,6 @@ def test_sign_out_needs_a_valid_access_token(client):
 
 
 def test_refresh_token_of_a_revoked_session_is_rejected(client, signed_in):
-    """Acceptance criterion of TFQD-6."""
     before = refresh_with(client, signed_in.refresh_token)
     assert before.status_code == 200
 
@@ -228,8 +263,6 @@ def test_refresh_token_of_a_revoked_session_is_rejected(client, signed_in):
 def test_access_token_of_a_revoked_session_is_rejected_at_once(
     client, signed_in
 ):
-    """The access token is still inside its 15 minutes, but the session
-    has ended."""
     sign_out_with(client, signed_in.access_token)
 
     response = session_of(client, signed_in.access_token)
@@ -257,14 +290,14 @@ def test_signing_out_twice_does_not_break_anything(
 ):
     sign_out_with(client, signed_in.access_token)
 
-    sessions.sign_out(signed_in.session_id)  # a second sign-out, no error
+    sessions.sign_out(signed_in.session_id)
 
     response = refresh_with(client, signed_in.refresh_token)
     assert response.status_code == 401
 
 
 def test_sign_out_ends_only_that_session(client, sessions, user_store, clock):
-    user, _ = user_store.get_or_create_by_phone("+966501234567", clock.now())
+    user, _ = user_store.get_or_create_by_email("n@example.com", clock.now())
     phone = sessions.create_session(user.id)
     tablet = sessions.create_session(user.id)
 
@@ -275,16 +308,13 @@ def test_sign_out_ends_only_that_session(client, sessions, user_store, clock):
     assert session_of(client, tablet.access_token).status_code == 200
 
 
-# --------------------------------------------------------------------- storage
-
-
 def test_the_store_keeps_only_a_hash_of_the_refresh_token(app, signed_in):
     store = app.extensions["session_service"]._store
     record = store.get(signed_in.session_id)
 
     assert record.refresh_token_hash != signed_in.refresh_token
     assert signed_in.refresh_token not in repr(record)
-    assert len(record.refresh_token_hash) == 64  # SHA-256 in hexadecimal
+    assert len(record.refresh_token_hash) == 64
 
 
 def test_no_device_or_ip_is_stored_with_a_session(app, signed_in):
@@ -296,4 +326,5 @@ def test_no_device_or_ip_is_stored_with_a_session(app, signed_in):
         "refresh_token_hash",
         "created_at",
         "revoked_at",
+        "previous_refresh_hash",
     }

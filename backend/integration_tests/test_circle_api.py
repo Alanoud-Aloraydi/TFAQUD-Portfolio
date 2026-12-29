@@ -30,7 +30,7 @@ def simplified_circle(database, requester, patient):
         database,
         "request_creation",
         requester.id,
-        patient.phone_number,
+        patient.email,
         "simplified",
     )
     run(database, "respond_creation", patient.id, request.id, True)
@@ -419,7 +419,7 @@ def test_a_simplified_patient_sees_the_circle_without_invitations(
 ):
     owner, patient = account(), account(name="Noura")
     circle = simplified_circle(database, owner, patient)
-    run(database, "invite_manager", owner.id, circle.id, "+966511111111")
+    run(database, "invite_manager", owner.id, circle.id, "later@example.com")
 
     view = Api(database_app, patient).get(circle_url(circle.id)).json["circle"]
 
@@ -664,12 +664,12 @@ def test_invitation_from_sending_to_accepting(database_app, database, account):
 
     sent = manager.post(
         circle_url(circle.id, "/invitations"),
-        {"invitee_phone_number": guest.phone_number},
+        {"addressee": guest.email},
     )
     assert sent.status_code == 201
     invitation = sent.json["invitation"]
     assert invitation["status"] == "pending"
-    assert invitation["invitee_phone_number"] == guest.phone_number
+    assert invitation["addressee"] == guest.email
 
     page = manager.get(circle_url(circle.id)).json["circle"]
     assert [i["id"] for i in page["pending_invitations"]] == [invitation["id"]]
@@ -708,7 +708,7 @@ def test_declining_an_invitation_gives_no_access(
     owner, guest = account(), account()
     circle = offline_circle(database, owner)
     invitation = run(
-        database, "invite_manager", owner.id, circle.id, guest.phone_number
+        database, "invite_manager", owner.id, circle.id, guest.email
     )
     invited = Api(database_app, guest)
 
@@ -730,7 +730,7 @@ def test_an_invitation_is_hidden_from_everyone_else(
     owner, guest, stranger = account(), account(), account()
     circle = offline_circle(database, owner)
     invitation = run(
-        database, "invite_manager", owner.id, circle.id, guest.phone_number
+        database, "invite_manager", owner.id, circle.id, guest.email
     )
 
     response = Api(database_app, stranger).post(
@@ -753,21 +753,21 @@ def test_inviting_yourself_or_a_current_manager_is_refused(
     api = Api(database_app, owner)
     url = circle_url(circle.id, "/invitations")
 
-    own = api.post(url, {"invitee_phone_number": owner.phone_number})
-    existing = api.post(url, {"invitee_phone_number": member.phone_number})
+    own = api.post(url, {"addressee": owner.email})
+    existing = api.post(url, {"addressee": member.email})
 
     assert error_code(own, 422) == "self_invitation"
     assert error_code(existing, 422) == "already_manager"
 
 
-def test_inviting_the_same_number_again_sends_the_same_invitation(
+def test_inviting_the_same_person_again_sends_the_same_invitation(
     database_app, database, account
 ):
     owner = account()
     circle = offline_circle(database, owner)
     api = Api(database_app, owner)
     url = circle_url(circle.id, "/invitations")
-    body = {"invitee_phone_number": "+966511111111"}
+    body = {"addressee": "later@example.com"}
 
     first = api.post(url, body).json["invitation"]
     second = api.post(url, body).json["invitation"]
@@ -782,7 +782,7 @@ def test_resending_and_canceling_an_invitation(
     owner = account()
     circle = offline_circle(database, owner)
     invitation = run(
-        database, "invite_manager", owner.id, circle.id, "+966511111111"
+        database, "invite_manager", owner.id, circle.id, "later@example.com"
     )
     api = Api(database_app, owner)
     url = circle_url(circle.id, f"/invitations/{invitation.id}")
@@ -808,7 +808,7 @@ def test_an_invitation_cannot_be_reached_through_another_circle(
     other_owner = account()
     theirs = offline_circle(database, other_owner)
     invitation = run(
-        database, "invite_manager", other_owner.id, theirs.id, "+966511111111"
+        database, "invite_manager", other_owner.id, theirs.id, "a@example.com"
     )
     api = Api(database_app, owner)
     url = circle_url(mine.id, f"/invitations/{invitation.id}")

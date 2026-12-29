@@ -52,7 +52,6 @@ void main() {
     await tester.tap(find.widgetWithText(FilterChip, _choice('other')));
     await tester.pumpAndSettle();
     expect(field, findsOneWidget);
-    // The person's own words start empty.
     expect(data.instructions.text, isEmpty);
 
     await tester.tap(find.widgetWithText(FilterChip, _choice('none')));

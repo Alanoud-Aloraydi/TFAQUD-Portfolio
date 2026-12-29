@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The glass bar over the appointment form: «إلغاء», the title, «حفظ».
 class AppointmentFormBar extends StatelessWidget {
   const AppointmentFormBar({
     super.key,
@@ -20,7 +19,6 @@ class AppointmentFormBar extends StatelessWidget {
 
   final bool editing;
 
-  /// Null while the form is being saved.
   final VoidCallback? onSave;
 
   @override
@@ -56,8 +54,7 @@ class AppointmentFormBar extends StatelessWidget {
   }
 }
 
-/// Asks to confirm, then marks [value] completed or cancelled and says how
-/// it went. [context] must stay mounted while the answer is awaited.
+/// context must stay mounted while the answer is awaited
 Future<void> changeAppointmentStatus(
   BuildContext context,
   String circleId,

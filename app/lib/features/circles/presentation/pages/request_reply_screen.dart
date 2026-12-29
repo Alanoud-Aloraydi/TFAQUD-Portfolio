@@ -1,4 +1,4 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
@@ -9,7 +9,7 @@ import 'package:app/core/widgets/feedback/error_toast.dart';
 import 'package:app/core/widgets/layout/inset_text.dart';
 import 'package:app/core/widgets/layout/step_header.dart';
 import 'package:app/core/widgets/status/status_badge.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/received_circle_request.dart';
 import 'package:app/features/circles/presentation/cubit/request_reply_cubit.dart';
 import 'package:app/features/circles/presentation/cubit/request_reply_state.dart';
@@ -19,10 +19,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The page of a request addressed to the signed-in person (CREAT-06): who
-/// asks, the name of the circle, the mode proposed for the patient's app, and
-/// the two answers. Agreeing leads to the basic data; declining goes back.
-/// Needs a [RequestReplyCubit] above it.
 class RequestReplyScreen extends StatelessWidget {
   const RequestReplyScreen({super.key});
 
@@ -68,8 +64,6 @@ class RequestReplyScreen extends StatelessWidget {
   }
 }
 
-/// Reacts to the answer being sent: leaves when the session ended, goes on
-/// to the basic data after agreeing, and goes back after declining.
 void onRequestReplyState(
   BuildContext context,
   RequestReplyState state,
@@ -90,8 +84,6 @@ void onRequestReplyState(
   }
 }
 
-/// The scrolling part of the request page: header, details card and the
-/// note about declining. A refused answer is a toast: no field is wrong.
 List<Widget> requestReplyBody(
   BuildContext context,
   RequestReplyState state,
@@ -118,7 +110,6 @@ List<Widget> requestReplyBody(
   ];
 }
 
-/// The two answers under the scrolling part: agree, and decline.
 List<Widget> requestReplyActions(
   BuildContext context,
   RequestReplyState state,
@@ -148,8 +139,6 @@ List<Widget> requestReplyActions(
   ];
 }
 
-/// The card with the sender, the circle name, the mode, and what the sender
-/// will be able to do.
 class RequestDetails extends StatelessWidget {
   const RequestDetails({super.key, required this.request});
 
@@ -169,8 +158,6 @@ class RequestDetails extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             requestSenderRow(context, name),
-            // No circle name here: the patient names the circle when they
-            // complete the request.
             const Divider(height: 32),
             RequestReplyRow(
               label: context.tr('circles.reply_mode'),
@@ -201,7 +188,6 @@ class RequestDetails extends StatelessWidget {
   }
 }
 
-/// A label that fills the row, with a widget (such as a badge) at its end.
 class RequestReplyRow extends StatelessWidget {
   const RequestReplyRow({super.key, required this.label, required this.child});
 

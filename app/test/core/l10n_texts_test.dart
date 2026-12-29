@@ -1,8 +1,9 @@
+import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
+import 'package:app/features/circles/data/models/my_circles_model.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/localization/care_voice.dart';
 import 'package:app/core/localization/greeting.dart';
 import 'package:app/core/localization/medication_format.dart';
-import 'package:app/features/home/data/datasources/home_remote_data_source.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:app/features/medications/presentation/widgets/dose_text.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -42,12 +43,9 @@ void main() {
       expect(isMorning(at(4, 51), fajr: fajr, dhuhr: dhuhr), isFalse);
       expect(isMorning(at(4, 52), fajr: fajr, dhuhr: dhuhr), isTrue);
       expect(isMorning(at(11, 47), fajr: fajr, dhuhr: dhuhr), isTrue);
-      // From Dhuhr on it is «مساء الخير», all afternoon.
       expect(isMorning(at(11, 48), fajr: fajr, dhuhr: dhuhr), isFalse);
       expect(isMorning(at(15, 30), fajr: fajr, dhuhr: dhuhr), isFalse);
-      // After midnight is still the evening until Fajr.
       expect(isMorning(at(0, 30), fajr: fajr, dhuhr: dhuhr), isFalse);
-      // Before the prayer times are loaded: the fallback times.
       expect(isMorning(at(10, 0)), isTrue);
       expect(isMorning(at(13, 0)), isFalse);
       expect(isMorning(at(20, 0)), isFalse);
@@ -116,7 +114,7 @@ void main() {
     });
 
     test('home tells who is the patient of each circle', () {
-      final home = HomeModel.fromJson(<String, dynamic>{
+      final home = MyCirclesModel.fromJson(<String, dynamic>{
         'account': <String, dynamic>{
           'id': 'yasser',
           'display_name': 'ياسر',
@@ -132,7 +130,6 @@ void main() {
             'patient_name': 'محمود',
             'patient_avatar_code': null,
           },
-          // An older server: the viewer is taken as the patient, as before.
           <String, dynamic>{'id': 'c-2', 'name': 'صحتي'},
         ],
       }).toEntity();

@@ -1,3 +1,5 @@
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:app/features/circles/domain/entities/circle_member.dart';
 import 'package:app/features/circles/domain/entities/circle_overview.dart';
 import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
@@ -7,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/home_fakes.dart';
 import '../support/circles_fakes.dart';
 import '../support/widget_harness.dart';
 
@@ -25,7 +28,12 @@ void main() {
 
   setUp(() async {
     circles = CirclesFakeRepository();
-    cubit = CircleOverviewCubit(CirclesUseCase(circles), 'circle-1');
+    cubit = CircleOverviewCubit(
+      CirclesUseCase(circles),
+      'circle-1',
+      medicalFiles: MedicalFileUseCase(circles),
+      myCircles: MyCirclesUseCase(HomeFakeRepository()),
+    );
     await cubit.load();
   });
 
@@ -64,7 +72,6 @@ void main() {
       expect(chip(tester, label).selected, isFalse);
     }
     expect(find.text('إزالة العضو'), findsOneWidget);
-    // Handing over is offered only where the leader may.
     expect(find.text('تسليم القيادة'), findsNothing);
   });
 
@@ -94,7 +101,6 @@ void main() {
     await tester.tap(find.text('تسليم القيادة'));
     await tester.pumpAndSettle();
     expect(circles.memberCalls, isEmpty);
-    // The alert's own button, over the row's.
     await tester.tap(find.text('تسليم القيادة').last);
     await tester.pumpAndSettle();
 

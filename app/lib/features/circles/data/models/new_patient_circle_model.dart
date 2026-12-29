@@ -2,10 +2,6 @@ import 'package:app/core/utils/api_date.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
 import 'package:app/features/circles/domain/entities/new_self_circle.dart';
 
-/// The body of POST /api/v1/circles/patient-without-account
-/// (docs/api-contracts.md): the two names of the patient, the birth date,
-/// the city and the patient's IANA zone ([timeZone]). No name: the server
-/// names the circle.
 class NewPatientCircleModel {
   const NewPatientCircleModel(this._circle, [this._timeZone]);
 
@@ -21,8 +17,6 @@ class NewPatientCircleModel {
   };
 }
 
-/// The body of POST /api/v1/circles/self (docs/api-contracts.md).
-/// [timeZone] is the patient's IANA zone.
 class NewSelfCircleModel {
   const NewSelfCircleModel(this._circle, [this._timeZone]);
 

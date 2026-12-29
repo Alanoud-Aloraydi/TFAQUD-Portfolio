@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
-/// Existing interface timing and curves, independent of business deadlines.
 abstract class AppMotion {
   AppMotion._();
 
@@ -16,25 +15,16 @@ abstract class AppMotion {
   static const Duration menuExit = Duration(milliseconds: 260);
   static const Duration shimmer = Duration(milliseconds: 1400);
 
-  /// One round of the loader's logo, as Claude Design turns it.
   static const Duration loaderTurn = Duration(milliseconds: 1600);
 
-  /// The launch logo: one breath in (or out), how long it stays over the
-  /// starting app at least, and its fade as the app shows under it.
   static const Duration logoPulse = Duration(milliseconds: 1100);
   static const Duration launchHold = Duration(milliseconds: 2500);
   static const Duration launchFade = Duration(milliseconds: 450);
 
-  /// How long a pulled page says «تم التحديث» before it closes.
   static const Duration refreshDone = Duration(milliseconds: 600);
 
-  /// How long a refused permission's switch shows where it is going, once
-  /// the word is on screen, before the app leaves for the phone's Settings.
   static const Duration settingsLead = Duration(seconds: 2);
 
-  /// The card a tapped notification opens, as Telegram marks the message a
-  /// link opens: tinted for this long once in view, then fading out over
-  /// [tapHighlightFade].
   static const Duration tapHighlight = Duration(milliseconds: 1000);
   static const Duration tapHighlightFade = Duration(milliseconds: 600);
 
@@ -57,7 +47,6 @@ abstract class AppMotion {
   static const Curve branchEnter = Interval(0.3, 1, curve: Curves.easeOut);
 }
 
-/// Existing spring response shared by the custom glass menu.
 class _GlassSpring extends Curve {
   const _GlassSpring();
 
@@ -74,7 +63,6 @@ class _GlassSpring extends Curve {
   double transformInternal(double t) => _spring.x(t * _seconds);
 }
 
-/// Shared depth definitions for opaque content.
 abstract class AppEffects {
   AppEffects._();
 

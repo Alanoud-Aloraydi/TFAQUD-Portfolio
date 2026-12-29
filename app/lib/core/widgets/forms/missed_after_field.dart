@@ -7,12 +7,6 @@ import 'package:app/core/widgets/pickers/minutes_sheet.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The minutes after which a dose or reading counts as missed, chosen on
-/// the ruler of «ذكّرني لاحقًا» between [PlanLimits.minMissedAfterMinutes]
-/// and [PlanLimits.maxMissedAfterMinutes]: the row says it («ساعة»,
-/// «45 دقيقة») and opens the ruler. The same row serves every kind of
-/// plan. [focusNode] lets a form bring the row into view; [showError] says
-/// the range while nothing valid is chosen.
 class MissedAfterField extends StatelessWidget {
   const MissedAfterField({
     super.key,

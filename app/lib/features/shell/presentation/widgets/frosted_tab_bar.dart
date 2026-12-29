@@ -10,8 +10,6 @@ import 'package:crystal_navigation_bar/crystal_navigation_bar.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The bar for every device but an iPhone on iOS 26: transparent at rest, and
-/// dark only while a finger is on it.
 class FrostedTabBar extends StatelessWidget {
   const FrostedTabBar({
     super.key,
@@ -60,7 +58,6 @@ class FrostedTabBar extends StatelessWidget {
   }
 }
 
-/// The tab bar drawn in one colour state; the parent animates the state.
 class FrostedTabBarBody extends StatelessWidget {
   const FrostedTabBarBody({
     super.key,
@@ -103,7 +100,6 @@ class FrostedTabBarBody extends StatelessWidget {
   );
 }
 
-/// Fill and foreground colours of the tab bar for one press state.
 class FrostedTabBarColors {
   const FrostedTabBarColors({
     required this.fill,
@@ -111,8 +107,6 @@ class FrostedTabBarColors {
     required this.unselected,
   });
 
-  /// [opaque] keeps a solid surface at rest for Reduce Transparency and
-  /// Increase Contrast; the pressed look is the same either way.
   factory FrostedTabBarColors.of(
     ColorScheme scheme, {
     required bool pressed,
@@ -136,12 +130,10 @@ class FrostedTabBarColors {
   final Color selected;
   final Color unselected;
 
-  /// The shadow follows the fill, so a transparent bar casts none.
   List<BoxShadow> shadow(Color shadowColor) =>
       fill.a == 0 ? const <BoxShadow>[] : AppGlass.tabShadow(shadowColor);
 }
 
-/// Blends two colour states, so a press fades in and out.
 class FrostedTabBarColorsTween extends Tween<FrostedTabBarColors> {
   FrostedTabBarColorsTween({super.end});
 

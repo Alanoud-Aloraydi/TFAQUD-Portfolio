@@ -1,3 +1,5 @@
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/features/home/domain/usecases/export_record.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
@@ -8,27 +10,16 @@ import 'package:app/core/widgets/pickers/date_wheel_choice.dart';
 import 'package:app/features/home/domain/entities/earliest_planned_day.dart';
 import 'package:app/features/home/domain/entities/export_period.dart';
 import 'package:app/features/home/domain/entities/record_export_data.dart';
-import 'package:app/features/home/presentation/cubit/record_export_collecting.dart';
+import 'package:app/features/home/presentation/cubit/record_export_state.dart';
 import 'package:app/features/home/presentation/cubit/record_export_cubit.dart';
 import 'package:app/features/home/presentation/widgets/record_document.dart';
 import 'package:app/features/home/presentation/widgets/record_export_sheet_content.dart';
-import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
-import 'package:app/features/medications/domain/entities/medication_plan.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// What the export sheet holds while it is open: the period and the parts
-/// of the record chosen. Needs a [RecordExportCubit] above it.
 class RecordExportSheetBody extends StatefulWidget {
-  const RecordExportSheetBody({
-    super.key,
-    required this.plans,
-    required this.measurementPlans,
-  });
-
-  final List<MedicationPlan> plans;
-  final List<MeasurementPlan> measurementPlans;
+  const RecordExportSheetBody({super.key});
 
   @override
   State<RecordExportSheetBody> createState() => _RecordExportSheetBodyState();
@@ -40,7 +31,6 @@ class _RecordExportSheetBodyState extends State<RecordExportSheetBody> {
   ExportPeriod? custom;
 
   @override
-  // The glass sheet draws the title and the line under it, and scrolls.
   Widget build(BuildContext context) =>
       BlocBuilder<RecordExportCubit, RecordExportState>(
         builder: (context, state) => RecordExportSheetContent(
@@ -56,16 +46,21 @@ class _RecordExportSheetBodyState extends State<RecordExportSheetBody> {
 
   PatientClock get clock => PatientClockScope.of(context);
 
-  ExportPeriod get period => ExportPeriod.of(
-    range,
-    today: clock.today(),
-    earliest:
-        earliestPlannedDay(widget.plans, widget.measurementPlans) ??
-        clock.today(),
-    custom: custom,
-  );
+  ExportPeriod get period {
+    final RecordPlans? plans = context.read<RecordExportCubit>().state.plans;
+    return ExportPeriod.of(
+      range,
+      today: clock.today(),
+      earliest:
+          earliestPlannedDay(
+            plans?.medications ?? const [],
+            plans?.measurements ?? const [],
+          ) ??
+          clock.today(),
+      custom: custom,
+    );
+  }
 
-  /// Picks [value] as the range; a custom range asks for its two days.
   Future<void> choose(ExportRange value) async {
     if (value != ExportRange.custom) return setState(() => range = value);
     final ExportPeriod? picked = await pickCustomExportPeriod(
@@ -80,14 +75,12 @@ class _RecordExportSheetBodyState extends State<RecordExportSheetBody> {
     });
   }
 
-  /// Reads the record, asks to confirm, shares it, and closes the sheet.
   Future<void> share() async {
     final cubit = context.read<RecordExportCubit>();
     final RecordExportData? data = await cubit.collect(
       options: options,
       period: period,
       clock: clock,
-      plans: widget.plans,
     );
     if (data == null || !mounted) return;
     final bool shared = await confirmAndShareRecord(context, cubit, data);
@@ -95,9 +88,6 @@ class _RecordExportSheetBodyState extends State<RecordExportSheetBody> {
   }
 }
 
-/// A section as a row: a tap includes it or leaves it out, and a check at
-/// its end marks it included, as in the app's other lists of choices. Null
-/// [onChanged] greys it.
 class RecordExportCheckRow extends StatelessWidget {
   const RecordExportCheckRow({
     super.key,
@@ -119,7 +109,6 @@ class RecordExportCheckRow extends StatelessWidget {
       child: InsetRow(
         label: label,
         labelColor: enabled ? null : AppSemanticColors.borderControlBase,
-        // The words take the row; the check (or its room) sits at the end.
         leading: const SizedBox.shrink(),
         onTap: enabled ? () => onChanged!(!checked) : null,
         trailing: SizedBox.square(
@@ -137,8 +126,6 @@ class RecordExportCheckRow extends StatelessWidget {
   }
 }
 
-/// Asks to confirm what [data] holds, then shares it as a PDF. Returns
-/// whether the file was shared.
 Future<bool> confirmAndShareRecord(
   BuildContext context,
   RecordExportCubit cubit,
@@ -148,7 +135,6 @@ Future<bool> confirmAndShareRecord(
       !context.mounted) {
     return false;
   }
-  // Read now: the footer is written after the page has awaited.
   final String pageTemplate = context.tr('record_export.page');
   return cubit.share(
     document: buildRecordDocument(context, data),
@@ -158,8 +144,6 @@ Future<bool> confirmAndShareRecord(
   );
 }
 
-/// Shows what the file will hold before it is created. True when the person
-/// agrees.
 Future<bool?> showRecordExportConfirm(
   BuildContext context,
   RecordExportData data,
@@ -195,10 +179,7 @@ Future<bool?> showRecordExportConfirm(
   );
 }
 
-/// The app's own date wheel, twice: where the period starts, then where it
-/// ends (never before its start, never after [today]). [current] is the
-/// period chosen so far, which the wheels open on. Null when either wheel
-/// is closed without a choice.
+// The app's own date wheel twice: where the period starts then where it ends
 Future<ExportPeriod?> pickCustomExportPeriod(
   BuildContext context, {
   required ExportPeriod Function() current,

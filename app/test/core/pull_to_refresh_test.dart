@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// A main page too short to scroll, as «اليوم» is on a quiet day.
 Widget _page({Future<void> Function()? onRefresh}) {
   final Widget page = Scaffold(
     body: PullToRefresh(
@@ -23,7 +22,6 @@ Widget _page({Future<void> Function()? onRefresh}) {
 Future<void> _pullDown(WidgetTester tester) async {
   await tester.fling(find.text('جدول اليوم'), const Offset(0, 300), 1000);
   await tester.pump();
-  // The scroll settles, the loader turns, «تم التحديث», then it closes.
   await tester.pump(const Duration(seconds: 1));
   await tester.pump(const Duration(seconds: 1));
   await tester.pump(const Duration(seconds: 1));
@@ -99,7 +97,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('refresh.loading'.tr()), findsOneWidget);
-      // Still open over the loader while it reads.
       expect(tester.getTopLeft(row).dy, greaterThan(rest + 40));
 
       reading.complete();

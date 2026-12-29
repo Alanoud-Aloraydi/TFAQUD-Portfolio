@@ -1,7 +1,10 @@
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/core/errors/failure.dart';
+import 'package:app/core/media/photo_ref.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:app/core/network/medication_endpoints.dart';
 import 'package:app/features/medications/presentation/widgets/medication_photo_circle.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -9,19 +12,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// A 1×1 PNG, so the image decodes like a real photo.
 final Uint8List _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
   '60e6kgAAAABJRU5ErkJggg==',
 );
 
-/// Holds a photo for one medicine only.
 class _OnePhoto extends OfflinePhotoRepository {
   @override
-  Future<Uint8List?> load(String path) async =>
-      path == MedicationEndpoints.medicationPhoto('circle-1', 'with-photo')
-      ? _png
-      : null;
+  Future<Result<Uint8List?, Failure>> load(PhotoRef photo) async => Success(
+    photo == const MedicationPhoto('circle-1', 'with-photo') ? _png : null,
+  );
 }
 
 Future<void> _pump(WidgetTester tester, String planId) => pumpArabic(

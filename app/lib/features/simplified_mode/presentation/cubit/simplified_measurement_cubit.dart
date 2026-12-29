@@ -6,8 +6,6 @@ import 'package:app/features/simplified_mode/presentation/cubit/simplified_measu
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-/// Loads what «تسجيل قياس» needs and saves one reading: against [task]
-/// when the screen was opened for one, else as a free reading.
 class SimplifiedMeasurementCubit extends Cubit<SimplifiedMeasurementState> {
   SimplifiedMeasurementCubit(
     this._useCase,
@@ -21,10 +19,6 @@ class SimplifiedMeasurementCubit extends Cubit<SimplifiedMeasurementState> {
   final String _circleId;
   final DateTime Function() _clock;
 
-  /// Readies the form, then the last readings behind it: fixed normal
-  /// ranges judge every reading and a free one needs no target, so the
-  /// form is ready at once and the history never holds it up. A history
-  /// that cannot be read is simply not shown.
   Future<void> load() async {
     emit(
       SimplifiedMeasurementState(
@@ -32,17 +26,12 @@ class SimplifiedMeasurementCubit extends Cubit<SimplifiedMeasurementState> {
         status: SimplifiedMeasurementStatus.ready,
       ),
     );
-    List<MeasurementReading> recent;
-    try {
-      recent = await _useCase.recentReadings(_circleId, _clock());
-    } on Exception {
-      return;
-    }
-    if (isClosed) return;
+    final result = await _useCase.recentReadings(_circleId, _clock());
+    final List<MeasurementReading>? recent = result.tryGetSuccess();
+    if (isClosed || recent == null) return;
     emit(state.copyWith(recent: recent));
   }
 
-  /// Saves [reading]. Returns whether it was saved.
   Future<bool> save(SimplifiedReading reading) async {
     if (state.saving || !reading.isValid) return false;
     emit(state.copyWith(saving: true, clearMessage: true));
@@ -65,13 +54,11 @@ class SimplifiedMeasurementCubit extends Cubit<SimplifiedMeasurementState> {
   }
 }
 
-/// What a typed reading becomes when it is saved.
 extension SimplifiedReadingDraft on SimplifiedReading {
-  /// The reading as it was measured at [measuredAt].
   MeasurementReadingDraft toDraft(DateTime measuredAt) {
     return MeasurementReadingDraft(
       kind: kind,
-      outcome: 'read',
+      outcome: MeasurementOutcome.read,
       measuredAt: measuredAt,
       valueOne: valueOne,
       valueTwo: valueTwo,

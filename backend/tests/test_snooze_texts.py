@@ -1,10 +1,8 @@
-"""The Arabic count of a time put off, in the reminder of the circle."""
-
 from datetime import time
 
 import pytest
 
-from app.snoozes.due import clock_text, minutes_text
+from app.push.time_texts import clock_text, minutes_text
 
 
 @pytest.mark.parametrize(

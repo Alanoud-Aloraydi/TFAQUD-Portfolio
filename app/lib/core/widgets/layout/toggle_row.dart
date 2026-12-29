@@ -1,12 +1,9 @@
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
-import 'package:app/core/widgets/layout/settings_icon_tile.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// A row with a label, an optional hint below it, and a switch at the end;
-/// [leading] (a [SettingsIconTile]) before the label.
 class ToggleRow extends StatelessWidget {
   const ToggleRow({
     super.key,

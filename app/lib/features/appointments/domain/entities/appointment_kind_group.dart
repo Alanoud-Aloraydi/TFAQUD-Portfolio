@@ -1,6 +1,5 @@
 import 'package:app/features/appointments/domain/entities/appointment_series.dart';
 
-/// The rows of the form's type choice; [AppointmentKind.other] stands alone.
 enum AppointmentKindGroup {
   visit(<AppointmentKind>[
     AppointmentKind.followUp,

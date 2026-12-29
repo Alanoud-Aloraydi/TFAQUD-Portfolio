@@ -1,23 +1,20 @@
+import 'package:easy_localization/easy_localization.dart';
+
 import 'dart:async';
 
 import 'package:app/core/theme/foundations/app_motion.dart';
 import 'package:app/core/widgets/layout/inset_text.dart';
 import 'package:flutter/widgets.dart';
 
-/// A form row with its error under it ([InsetRowError]). When an error
-/// appears, the row scrolls into view, so it is seen where it belongs and
-/// not at the bottom of the page.
 class FieldWithError extends StatefulWidget {
   const FieldWithError({super.key, required this.child, this.error})
     : _draws = true;
 
-  /// Only scrolls: [child] shows [error] itself, inside its own card.
   const FieldWithError.reveal({super.key, required this.child, this.error})
     : _draws = false;
 
   final Widget child;
 
-  /// The translated error, or null.
   final String? error;
 
   final bool _draws;
@@ -47,7 +44,6 @@ class _FieldWithErrorState extends State<FieldWithError> {
   Widget build(BuildContext context) {
     final String? error = widget.error;
     if (!widget._draws) return widget.child;
-    // Always the column, so the field keeps its focus as the error goes.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -55,3 +51,7 @@ class _FieldWithErrorState extends State<FieldWithError> {
     );
   }
 }
+
+// The text of an error under the field it belongs to
+String? fieldError(BuildContext context, String? errorKey, String key) =>
+    errorKey == key ? context.tr(key) : null;

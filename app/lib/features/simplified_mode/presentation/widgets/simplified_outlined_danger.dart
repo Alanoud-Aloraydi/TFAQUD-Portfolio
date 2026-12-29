@@ -5,7 +5,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_tex
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_weather.dart';
 import 'package:flutter/material.dart';
 
-/// A red-worded capsule for leaving or deleting the account.
 class SimplifiedOutlinedDanger extends StatelessWidget {
   const SimplifiedOutlinedDanger({
     super.key,
@@ -18,7 +17,6 @@ class SimplifiedOutlinedDanger extends StatelessWidget {
   final String label;
   final bool busy;
 
-  /// White behind it with a light edge; else only a red edge.
   final bool filled;
   final VoidCallback onPressed;
 
@@ -54,7 +52,6 @@ class SimplifiedOutlinedDanger extends StatelessWidget {
   }
 }
 
-/// The greeting and the date of «اليوم», with the weather beside them.
 class SimplifiedHomeHeading extends StatelessWidget {
   const SimplifiedHomeHeading({
     super.key,
@@ -89,9 +86,6 @@ class SimplifiedHomeHeading extends StatelessWidget {
             ),
           ],
         ),
-        // The weather in the account's own city, beside the greeting as
-        // it is beside the date in «اليوم». It wraps under the
-        // greeting when the text is large.
         SimplifiedWeather(latitude: day.latitude, longitude: day.longitude),
       ],
     );

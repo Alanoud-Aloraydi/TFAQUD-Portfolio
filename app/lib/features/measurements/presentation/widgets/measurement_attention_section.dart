@@ -24,11 +24,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The measurements that need attention. On «اليوم» they sit inside the one
-/// «يحتاج انتباهك» box with the doses ([boxed] false: the cards only); on
-/// its own ([boxed] true) it has its own yellow box and title. With the
-/// [circleId], a missed task a tapped notification is about is brought
-/// into view and tinted.
 class MeasurementAttentionSection extends StatelessWidget {
   const MeasurementAttentionSection({
     super.key,
@@ -68,10 +63,6 @@ class MeasurementAttentionSection extends StatelessWidget {
   }
 }
 
-/// The cards of the attention box, drawn as readings are in «السجل»:
-/// «سجّل» and «تخطي» for a missed task (only «تخطي» once the next task of
-/// its kind is due at [now], a wall time), «تابعتها» for a reading outside
-/// its normal range, with its value, level and range.
 List<Widget> measurementAttentionCards(
   BuildContext context,
   List<MeasurementOccurrence> missed,
@@ -85,23 +76,19 @@ List<Widget> measurementAttentionCards(
     OutsideReadingCard(reading: reading),
 ];
 
-/// Which readings «السجل» shows: every kind, or one of them.
 enum MeasurementRecordFilter {
   all,
   glucose,
   bp;
 
-  /// The kind this filter keeps; null for [all].
   MeasurementKind? get kind => switch (this) {
     all => null,
     glucose => MeasurementKind.glucose,
     bp => MeasurementKind.bp,
   };
 
-  /// Whether a reading of [value] belongs in the list.
   bool keeps(MeasurementKind value) => kind == null || kind == value;
 
-  /// The key of its words: «الكل», «سكر الدم», «ضغط الدم».
   String get labelKey => switch (this) {
     all => 'measurements.all',
     glucose => 'measurements.glucose',
@@ -109,9 +96,6 @@ enum MeasurementRecordFilter {
   };
 }
 
-/// A missed task in the attention box, «سجّل» and «تخطي» under it (only
-/// «تخطي» once the next task of its kind is due at [now]); tinted when a
-/// tapped notification is about it.
 class MissedMeasurementCard extends StatelessWidget {
   const MissedMeasurementCard({
     super.key,
@@ -133,8 +117,6 @@ class MissedMeasurementCard extends StatelessWidget {
         text: context.tr('measurements.unrecorded'),
         tone: StatusTone.attention,
       ),
-      // Once the next task of its kind is due a reading would answer that
-      // one: only «تخطي» stays, and this line says why.
       lines: <Widget>[
         Text(
           context.tr(
@@ -166,8 +148,6 @@ class MissedMeasurementCard extends StatelessWidget {
   }
 }
 
-/// A reading outside its normal range in the attention box: its value,
-/// level and range, and «تابعتها».
 class OutsideReadingCard extends StatelessWidget {
   const OutsideReadingCard({super.key, required this.reading});
 
@@ -195,8 +175,6 @@ class OutsideReadingCard extends StatelessWidget {
   }
 }
 
-/// «تابعتها» under a reading outside its normal range, in the buttons every
-/// task shares (TaskButtonRole): it records that someone followed it up.
 class ReadingFollowUpButton extends StatelessWidget {
   const ReadingFollowUpButton({super.key, required this.reading});
 

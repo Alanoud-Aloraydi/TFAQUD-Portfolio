@@ -5,14 +5,6 @@ import 'package:app/features/measurements/domain/entities/measurement_reading.da
 import 'package:app/features/measurements/domain/entities/normal_range.dart';
 import 'package:equatable/equatable.dart';
 
-/// The normal bands of a month chart, from the ranges its readings were
-/// judged by (the latest reading's, if the medical file changed).
-///
-/// Glucose: one band, or two when the month has fasting and after-meal
-/// readings, whose ranges differ; each dot is still judged by its own.
-/// Blood pressure: the normal zone of the upper number and that of the
-/// lower one, so a normal reading's bar starts in the lower zone and ends
-/// in the upper one.
 class ChartTarget extends Equatable {
   const ChartTarget(this.bands);
 
@@ -23,7 +15,6 @@ class ChartTarget extends Equatable {
 
   bool get isSet => bands.isNotEmpty;
 
-  /// The lowest and highest value the bands cover, for the axis.
   int? get low => isSet ? bands.map((band) => band.low).reduce(math.min) : null;
   int? get high =>
       isSet ? bands.map((band) => band.high).reduce(math.max) : null;
@@ -81,9 +72,6 @@ class ChartTarget extends Equatable {
       ?.normal;
 }
 
-/// One normal band a month chart shades, and the legend's name for it.
-/// [inner] lies inside another band (fasting inside after a meal) and is
-/// shaded darker so both show.
 class ChartBand extends Equatable {
   const ChartBand(this.low, this.high, this.labelKey, {this.inner = false});
 

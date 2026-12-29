@@ -1,17 +1,16 @@
+import 'package:app/core/media/photo_ref.dart';
+
 import 'dart:async';
 
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/media/person_photo.dart';
 import 'package:app/core/media/photo_crop_page.dart';
-import 'package:app/core/network/account_endpoints.dart';
-import 'package:app/core/utils/saudi_mobile.dart';
 import 'package:app/core/widgets/feedback/app_toast.dart';
 import 'package:app/core/widgets/loading/loading_note.dart';
 import 'package:app/features/account/presentation/cubit/account_cubit.dart';
 import 'package:app/features/account/presentation/cubit/account_state.dart';
 import 'package:app/features/account/presentation/widgets/delete_dialogs.dart';
-import 'package:app/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_cubit.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_account_city.dart';
@@ -28,10 +27,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// «حسابي»: the patient's name and number, the names and the city to
-/// change, the text size and reading, the calendar copy of appointments,
-/// the medical file, signing out and deleting the account. Needs an
-/// [AccountCubit] and an [AuthCubit].
 class SimplifiedAccountScreen extends StatelessWidget {
   const SimplifiedAccountScreen({super.key});
 
@@ -53,8 +48,6 @@ class SimplifiedAccountScreen extends StatelessWidget {
   }
 }
 
-/// A change in «حسابي» the patient must be told about: the session
-/// ending, a sign-out, a failure, or the next question about deleting.
 bool simplifiedAccountNotable(AccountState before, AccountState after) =>
     (after.sessionEnded && !before.sessionEnded) ||
     (after.signedOut && !before.signedOut) ||
@@ -62,8 +55,6 @@ bool simplifiedAccountNotable(AccountState before, AccountState after) =>
     (after.deletePrompt != before.deletePrompt &&
         after.deletePrompt != DeletePrompt.none);
 
-/// Leaves for the sign-in screen, shows a failure once, and asks the next
-/// question of deleting.
 void simplifiedAccountNotice(BuildContext context, AccountState state) {
   final AccountCubit cubit = context.read<AccountCubit>();
   if (state.sessionEnded || state.signedOut) {
@@ -88,7 +79,6 @@ void simplifiedAccountNotice(BuildContext context, AccountState state) {
   }
 }
 
-/// The first question of deleting, asked as a big sheet.
 Future<bool?> confirmSimplifiedDelete(BuildContext context) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -106,10 +96,6 @@ Future<bool?> confirmSimplifiedDelete(BuildContext context) {
   );
 }
 
-/// Everything «حسابي» shows, in order: who the patient is, their names,
-/// their city, the text size and هجري or ميلادي, whether the phone's
-/// notifications are allowed, the calendar copy, the medical file, the
-/// privacy policy and terms, signing out and deleting.
 List<Widget> simplifiedAccountRows(
   BuildContext context,
   AccountState state,
@@ -159,7 +145,6 @@ class SimplifiedSectionTitle extends StatelessWidget {
       Text(text, style: SimplifiedStyle.head(SimplifiedStyle.body));
 }
 
-/// The top of «حسابي»: the photo beside the name and the number.
 Widget simplifiedAccountHeader(BuildContext context, AccountSummary account) =>
     Row(
       children: <Widget>[
@@ -169,8 +154,6 @@ Widget simplifiedAccountHeader(BuildContext context, AccountSummary account) =>
       ],
     );
 
-/// The patient's name, number and the hint that the photo can be changed,
-/// read out as one. The number reads left to right.
 Widget simplifiedAccountIdentity(
   BuildContext context,
   AccountSummary account,
@@ -186,7 +169,7 @@ Widget simplifiedAccountIdentity(
         Directionality(
           textDirection: TextDirection.ltr,
           child: Text(
-            SaudiMobile.display(account.phoneNumber),
+            account.login,
             style: SimplifiedStyle.text(SimplifiedStyle.caption),
           ),
         ),
@@ -199,8 +182,6 @@ Widget simplifiedAccountIdentity(
   ),
 );
 
-/// The patient's photo on «حسابي», tapped to change it, with the small
-/// edit badge on its corner.
 Widget simplifiedAccountPhoto(BuildContext context, AccountSummary account) =>
     MergeSemantics(
       child: Semantics(
@@ -213,8 +194,7 @@ Widget simplifiedAccountPhoto(BuildContext context, AccountSummary account) =>
               context,
               title: context.tr('photos.your_photo'),
               name: account.displayName,
-              photoPath: AccountEndpoints.accountPhoto,
-              avatarPath: AccountEndpoints.accountAvatar,
+              photo: const AccountPhoto(),
               avatarCode: account.avatarCode,
               frontCamera: true,
               onSaved: () => unawaited(context.read<AccountCubit>().load()),
@@ -225,7 +205,7 @@ Widget simplifiedAccountPhoto(BuildContext context, AccountSummary account) =>
             children: <Widget>[
               PersonPhoto(
                 name: account.displayName,
-                photoPath: AccountEndpoints.accountPhoto,
+                photo: const AccountPhoto(),
                 avatarCode: account.avatarCode,
                 size: 72,
               ),

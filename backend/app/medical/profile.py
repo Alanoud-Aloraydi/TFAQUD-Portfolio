@@ -1,10 +1,10 @@
-"""The medical profile: reading it, and changing only the parts a request
-names (the patient's conditions and allergies, each a row)."""
-
 from uuid import UUID
 
 from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
 
+from app.care.rules import CareRules
+from app.medical.contacts import emergency_contacts
 from app.medical.parts import (
     Allergies,
     Conditions,
@@ -16,7 +16,12 @@ from app.medical.parts import (
     invalid,
     ordered,
 )
-from app.models import CareCircle, PatientAllergy, PatientCondition
+from app.models import (
+    CareCircle,
+    EmergencyContact,
+    PatientAllergy,
+    PatientCondition,
+)
 from app.models.circle import BLOOD_TYPES
 from app.models.medical import (
     CONDITION_CODES,
@@ -25,16 +30,23 @@ from app.models.medical import (
 )
 
 
-class ProfileChanges:
-    """Reads the medical profile, and changes only the parts a request
-    names."""
+class MedicalProfileService:
+    """Reads the medical profile and changes only the parts a request names"""
+
+    def __init__(self, session: Session):
+        self.session = session
+        self.rules = CareRules(session)
+
+    def get_file(
+        self, actor_id: UUID, circle_id: UUID
+    ) -> tuple[CareCircle, MedicalProfile, list[EmergencyContact]]:
+        """Return the patient the health data and the contacts"""
+        patient = self.rules.open_for(actor_id, circle_id, lock=False)
+        contacts = emergency_contacts(self.session, patient.id)
+        return patient, self._read_profile(patient), contacts
 
     def _read_profile(self, patient: CareCircle) -> MedicalProfile:
-        """The patient's blood type, conditions and allergies, as saved."""
         profile = MedicalProfile(blood_type=patient.blood_type)
-        # Conditions: the circle's status says not answered yet (null),
-        # none, or listed; listed gives the codes in the app's order, with
-        # the words for «أخرى».
         conditions = self.session.scalars(
             select(PatientCondition).where(
                 PatientCondition.care_circle_id == patient.id
@@ -58,8 +70,6 @@ class ProfileChanges:
                     "codes": ordered(codes, CONDITION_CODES),
                     "other": other,
                 }
-        # Allergies: the same, with medication and food apart, each with its
-        # own words for «أخرى».
         allergies = self.session.scalars(
             select(PatientAllergy).where(
                 PatientAllergy.care_circle_id == patient.id
@@ -104,12 +114,10 @@ class ProfileChanges:
                 }
         return profile
 
-    # Changes the profile.
     def update_profile(
         self, actor_id: UUID, circle_id: UUID, update: MedicalUpdate
     ) -> MedicalProfile:
-        """Replace the parts named in `update`, all or nothing."""
-        # Validate first, so a bad request never touches the database.
+        """Replace the parts named in `update` all or nothing"""
         rows = self._rows_for(update)
         if (
             update.blood_type is not UNSET
@@ -119,9 +127,7 @@ class ProfileChanges:
             raise invalid(
                 "blood_type", "unknown_choice", "Unknown blood type."
             )
-        # Lock the patient, then replace only the parts the request named: a
-        # part's old rows go and its new rows come, in one transaction.
-        patient = self._open_for(actor_id, circle_id, lock=True)
+        patient = self.rules.open_for(actor_id, circle_id, lock=True)
         if update.blood_type is not UNSET:
             patient.blood_type = update.blood_type
         if "conditions" in rows:
@@ -157,8 +163,6 @@ class ProfileChanges:
         return self._read_profile(patient)
 
     def _rows_for(self, update: MedicalUpdate) -> dict:
-        """Turn the requested parts into (status, rows), or raise a field
-        error; a part cleared to unknown is (None, [])."""
         rows = {}
         if isinstance(update.conditions, Conditions):
             rows["conditions"] = (
@@ -176,13 +180,8 @@ class ProfileChanges:
             rows["allergies"] = (None, [])
         return rows
 
-    # Makes the condition and allergy rows.
     @staticmethod
     def _condition_rows(value: Conditions) -> list[tuple]:
-        """The rows to save for the conditions; «none» cannot come with any
-        condition.
-        """
-        # «None» is the status alone, with no rows.
         if value.status == "none":
             if value.codes or value.other:
                 raise invalid(
@@ -191,8 +190,6 @@ class ProfileChanges:
                     "'No conditions' cannot be combined with other choices.",
                 )
             return []
-        # A list needs one item at least, known codes each once, and words when
-        # «أخرى» is chosen; the rows in the app's order.
         if value.status != "listed":
             raise invalid("conditions", "unknown_choice", "Unknown status.")
         if not value.codes:
@@ -208,10 +205,6 @@ class ProfileChanges:
 
     @staticmethod
     def _allergy_rows(value: Allergies) -> list[tuple]:
-        """The rows to save for the allergies; «none» cannot come with any
-        allergy.
-        """
-        # «None» is one row, alone.
         if value.status == "none":
             if (
                 value.medication
@@ -225,8 +218,6 @@ class ProfileChanges:
                     "'No allergies' cannot be combined with other choices.",
                 )
             return []
-        # A list needs one item at least, known codes each once, and words for
-        # each «أخرى» chosen.
         if value.status != "listed":
             raise invalid("allergies", "unknown_choice", "Unknown status.")
         if not value.medication and not value.food:
@@ -245,7 +236,6 @@ class ProfileChanges:
         other_food = check_other(
             "allergies.other_food", value.food, value.other_food
         )
-        # The rows in the app's order: medication first, then food.
         rows = [
             ("medication", code, other_medication if code == "other" else None)
             for code in ordered(value.medication, MEDICATION_ALLERGY_CODES)

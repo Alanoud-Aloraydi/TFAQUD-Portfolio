@@ -1,10 +1,16 @@
+import 'package:app/features/measurements/data/models/measurement_names.dart';
+import 'package:app/core/utils/latest_moment.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/core/utils/schedule_day.dart';
+import 'package:app/features/measurements/data/models/measurement_occurrence_model.dart';
+import 'package:app/features/measurements/data/models/measurement_plan_draft_model.dart';
+import 'package:app/features/measurements/data/models/measurement_reading_draft_model.dart';
+import 'package:app/features/measurements/data/models/measurement_reading_model.dart';
+import 'package:app/features/measurements/data/models/measurement_version_model.dart';
 import 'package:app/features/measurements/domain/entities/measurement_conditions.dart';
 import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/features/measurements/domain/entities/measurement_occurrence.dart';
 import 'package:app/features/measurements/domain/entities/measurement_plan_draft.dart';
-import 'package:app/features/measurements/domain/entities/measurement_reading.dart';
 import 'package:app/features/measurements/domain/entities/measurement_reading_draft.dart';
 import 'package:app/features/measurements/domain/entities/measurement_version.dart';
 import 'package:app/features/measurements/domain/entities/normal_range.dart';
@@ -52,7 +58,7 @@ void main() {
     });
 
     test('computed occurrence maps a late reading and its level', () {
-      final occurrence = MeasurementOccurrence.fromJson({
+      final occurrence = MeasurementOccurrenceModel.fromJson({
         'plan_id': 'plan',
         'plan_version_id': 'version',
         'kind': 'glucose',
@@ -105,7 +111,7 @@ void main() {
         {'time_of_day': '14:00', 'measurement_state': 'after_meal'},
       ]);
 
-      final version = MeasurementVersion.fromJson({
+      final version = MeasurementVersionModel.fromJson({
         'id': 'v',
         'version_number': 1,
         'effective_from_on': '2026-11-03',
@@ -134,7 +140,7 @@ void main() {
     test('a reading sends its values and all its conditions', () {
       const draft = MeasurementReadingDraft(
         kind: MeasurementKind.glucose,
-        outcome: 'read',
+        outcome: MeasurementOutcome.read,
         valueOne: 150,
         conditions: ['after_meal', 'stress', 'exertion'],
       );
@@ -144,7 +150,7 @@ void main() {
 
       const pressure = MeasurementReadingDraft(
         kind: MeasurementKind.bp,
-        outcome: 'read',
+        outcome: MeasurementOutcome.read,
         valueOne: 130,
         valueTwo: 80,
         conditions: [],
@@ -167,7 +173,7 @@ void main() {
     test('«أخرى» sends its words, and only with «أخرى»', () {
       const other = MeasurementReadingDraft(
         kind: MeasurementKind.bp,
-        outcome: 'read',
+        outcome: MeasurementOutcome.read,
         conditions: ['other'],
         otherCondition: 'بعد القهوة',
       );
@@ -175,13 +181,13 @@ void main() {
 
       const without = MeasurementReadingDraft(
         kind: MeasurementKind.bp,
-        outcome: 'read',
+        outcome: MeasurementOutcome.read,
         conditions: ['stress'],
         otherCondition: 'بعد القهوة',
       );
       expect(without.toJson().containsKey('other_text'), isFalse);
 
-      final reading = MeasurementReading.fromJson({
+      final reading = MeasurementReadingModel.fromJson({
         'id': 'r',
         'kind': 'blood_pressure',
         'outcome': 'read',
@@ -199,7 +205,7 @@ void main() {
         _task(),
         _task(kind: 'weight'),
         _task(status: 'paused'),
-      ], MeasurementOccurrence.fromJson);
+      ], MeasurementOccurrenceModel.fromJson);
 
       expect(tasks, hasLength(1));
       expect(tasks.single.status, MeasurementStatus.readLate);
@@ -207,7 +213,7 @@ void main() {
 
     group('linkNextTasks', () {
       MeasurementOccurrence task(String kind, String day, String time) =>
-          MeasurementOccurrence.fromJson(<String, dynamic>{
+          MeasurementOccurrenceModel.fromJson(<String, dynamic>{
             ..._task(kind: kind, status: 'missed'),
             'scheduled_on': day,
             'time_of_day': time,
@@ -235,13 +241,11 @@ void main() {
 
         expect(tasks[0].supersededAt(before), isFalse);
         expect(tasks[0].supersededAt(at), isTrue);
-        // Another kind's task does not count.
         expect(tasks[1].supersededAt(at), isFalse);
       });
     });
 
     group('latestReadingMoment', () {
-      // 00:10 on 4 November in Riyadh (UTC+3).
       final PatientClock clock = PatientClock(
         'Asia/Riyadh',
         clock: () => DateTime.utc(2026, 11, 3, 21, 10),

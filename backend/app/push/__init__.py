@@ -1,11 +1,3 @@
-"""Push notifications to the phones of signed-in accounts, through OneSignal.
-
-`create_push_sender` picks the sender named by PUSH_BACKEND, and `notify`
-sends a message to the phones of some accounts. The app ties each phone to
-its account in OneSignal (its external id), so the server keeps no phone
-tokens.
-"""
-
 from app.config.values import ConfigError
 from app.push.onesignal import OneSignalPushSender
 from app.push.sender import (
@@ -19,7 +11,6 @@ _ONESIGNAL_SETTINGS = ("ONESIGNAL_APP_ID", "ONESIGNAL_API_KEY")
 
 
 def create_push_sender(config: dict) -> PushSender:
-    """"none" sends nothing; "onesignal" needs both ONESIGNAL_* settings."""
     backend = config.get("PUSH_BACKEND", "none")
     if backend == "none":
         return NoPushSender()

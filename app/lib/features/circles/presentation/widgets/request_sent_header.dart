@@ -3,16 +3,12 @@ import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
-import 'package:app/features/circles/presentation/widgets/request_sent_details_card.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The round mark at the top of the waiting page, and the two lines that
-/// say whether the request is still waiting or was answered.
 class RequestSentHeader extends StatelessWidget {
   const RequestSentHeader({super.key, required this.accepted});
 
-  /// The round mark, large enough to be the first thing on the page.
   static const double markSize = 72;
 
   final bool accepted;
@@ -65,7 +61,6 @@ class RequestSentHeader extends StatelessWidget {
   }
 }
 
-/// One row of [RequestSentDetailsCard]: its label and its value.
 class RequestSentDetailRow extends StatelessWidget {
   const RequestSentDetailRow({
     super.key,

@@ -1,3 +1,4 @@
+import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/domain/entities/visit_paper.dart';
@@ -9,8 +10,6 @@ import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 import 'package:app/features/medications/domain/entities/extra_dose.dart';
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
 
-/// Everything one export needs, read before the file is written. Days and
-/// clocks in it are the patient's ([clock]); instants stay UTC.
 class RecordExportData {
   const RecordExportData({
     required this.options,
@@ -33,7 +32,7 @@ class RecordExportData {
   final MedicalFile? medicalFile;
   final List<DoseOccurrence> doses;
 
-  /// «سجّل جرعة الآن»: on top of [doses], never one of them.
+  // «سجّل جرعة الآن»: on top of doses never one of them
   final List<ExtraDose> extraDoses;
   final List<MeasurementReading> readings;
   final List<MeasurementOccurrence> measurementTasks;
@@ -47,13 +46,12 @@ class RecordExportData {
   );
 
   Iterable<MeasurementReading> get takenReadings =>
-      readings.where((item) => item.outcome == 'read');
+      readings.where((item) => item.outcome == MeasurementOutcome.read);
 
   int get currentMedications =>
       plans.where((item) => !item.isPreviousOn(today)).length;
 }
 
-/// How much of the record the person chose to export.
 class RecordExportOptions {
   const RecordExportOptions({
     this.patient = true,
@@ -68,8 +66,6 @@ class RecordExportOptions {
   final bool measurements;
   final bool appointments;
 
-  /// «سجل الأدوية»: every dose of the period, one to a line, under the
-  /// plans. Only read when [medications] is on.
   final bool doseLog;
 
   bool get hasAnySection =>

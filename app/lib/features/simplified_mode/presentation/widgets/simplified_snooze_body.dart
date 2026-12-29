@@ -1,14 +1,12 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/duration_text.dart';
 import 'package:app/core/widgets/pickers/ruler_picker.dart';
-import 'package:app/features/medications/domain/entities/snooze_limit.dart';
+import 'package:app/features/snoozes/domain/entities/snooze_limit.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «متى أذكّرك؟» as the detailed mode asks it, larger and straight on the
-/// dark ground: how long, the clock time it means, the ruler with its «−»
-/// and «+», and how far the reminder can go.
 class SimplifiedSnoozeBody extends StatelessWidget {
   const SimplifiedSnoozeBody({
     super.key,
@@ -18,25 +16,20 @@ class SimplifiedSnoozeBody extends StatelessWidget {
     required this.onChanged,
   });
 
-  /// What is chosen now, and the most that can be; zero when the next dose
-  /// of the same medicine leaves no room.
   final int minutes;
   final int maxMinutes;
 
-  /// «الساعة 6:27 مساءً», the time [minutes] means.
   final String clock;
   final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) => Column(
-    // The ruler takes the whole width, as in the detailed sheet.
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
       SimplifiedSnoozeHeader(
         minutes: maxMinutes > 0 ? minutes : null,
         clock: clock,
       ),
-      // One mark alone is nothing to slide along.
       if (maxMinutes > snoozeStepMinutes) ...<Widget>[
         SimplifiedSnoozeRuler(
           maxMinutes: maxMinutes,
@@ -56,9 +49,6 @@ class SimplifiedSnoozeBody extends StatelessWidget {
   );
 }
 
-/// How far the reminder can be put off, in the detailed sheet's own
-/// words: the app's twelve hours, the shorter room before the medicine's
-/// next dose, or none at all.
 class SimplifiedSnoozeNote extends StatelessWidget {
   const SimplifiedSnoozeNote({super.key, required this.maxMinutes});
 
@@ -82,9 +72,6 @@ class SimplifiedSnoozeNote extends StatelessWidget {
   );
 }
 
-/// «−» and «+» under the ruler: one mark (5 minutes) less or more with a
-/// tap. Less on the start side and more on the end side, the way the
-/// ruler's own numbers grow.
 class SimplifiedSnoozeSteps extends StatelessWidget {
   const SimplifiedSnoozeSteps({
     super.key,
@@ -119,9 +106,6 @@ class SimplifiedSnoozeSteps extends StatelessWidget {
   );
 }
 
-/// A round «−» or «+» beside the ruler: five minutes less or more with
-/// one tap, for a hand that slides a ruler less easily. The ruler itself
-/// is the one slider a screen reader meets, so this is not read again.
 class SimplifiedSnoozeStep extends StatelessWidget {
   const SimplifiedSnoozeStep({
     super.key,
@@ -131,7 +115,6 @@ class SimplifiedSnoozeStep extends StatelessWidget {
 
   final IconData icon;
 
-  /// Null at the ruler's end: nothing less, or nothing more, to choose.
   final VoidCallback? onPressed;
 
   @override
@@ -157,8 +140,6 @@ class SimplifiedSnoozeStep extends StatelessWidget {
   );
 }
 
-/// «متى أذكّرك؟», then, as the detailed sheet, how long («بعد 15 دقيقة»)
-/// over the clock time it means, in this mode's largest type.
 class SimplifiedSnoozeHeader extends StatelessWidget {
   const SimplifiedSnoozeHeader({
     super.key,
@@ -166,10 +147,8 @@ class SimplifiedSnoozeHeader extends StatelessWidget {
     required this.clock,
   });
 
-  /// What is chosen now; null when there is no room to put the task off.
   final int? minutes;
 
-  /// «الساعة 6:27 مساءً», the time [minutes] means.
   final String clock;
 
   @override
@@ -204,9 +183,6 @@ class SimplifiedSnoozeHeader extends StatelessWidget {
   }
 }
 
-/// The detailed mode's snooze ruler, larger and in the dark screen's
-/// colours: 5 minutes a mark, a long mark every half hour, the hours under
-/// them.
 class SimplifiedSnoozeRuler extends StatelessWidget {
   const SimplifiedSnoozeRuler({
     super.key,

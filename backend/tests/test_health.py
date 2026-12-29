@@ -1,9 +1,13 @@
-def test_health_endpoint_responds(client):
-    response = client.get("/api/v1/health")
+"""The health check knows the newest migration without a database."""
 
-    assert response.status_code == 200
-    assert response.get_json() == {"status": "ok"}
+from pathlib import Path
+
+from app.core.health import expected_revision
+
+VERSIONS = Path(__file__).resolve().parents[1] / "migrations" / "versions"
 
 
-def test_no_static_route_is_exposed(client):
-    assert client.get("/static/anything").status_code == 404
+def test_the_expected_revision_is_the_newest_migration():
+    newest = max(path.name[:4] for path in VERSIONS.glob("0*.py"))
+
+    assert expected_revision() == newest

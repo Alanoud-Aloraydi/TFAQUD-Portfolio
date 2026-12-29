@@ -10,7 +10,6 @@ import 'package:app/features/measurements/domain/entities/normal_range.dart';
 import 'package:app/features/measurements/presentation/widgets/chart_scale.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// [year]'s Gregorian [month], as the chart reads it.
 CalendarMonth _month(int year, int month) =>
     CalendarMonth.of(DateTime(year, month), DateCalendar.gregorian);
 
@@ -23,7 +22,7 @@ MeasurementReading _glucose(
 }) => MeasurementReading(
   id: '$at',
   kind: MeasurementKind.glucose,
-  outcome: 'read',
+  outcome: MeasurementOutcome.read,
   recordedAt: recordedAt ?? at,
   measuredAt: at,
   valueOne: 100,
@@ -43,7 +42,7 @@ MeasurementReading _glucose(
 MeasurementReading _pressure(DateTime at) => MeasurementReading(
   id: '$at',
   kind: MeasurementKind.bp,
-  outcome: 'read',
+  outcome: MeasurementOutcome.read,
   recordedAt: at,
   measuredAt: at,
   valueOne: 118,
@@ -63,7 +62,6 @@ MeasurementReading _pressure(DateTime at) => MeasurementReading(
 void main() {
   group('readingsByDay', () {
     test('uses the patient day, not the UTC day', () {
-      // 22:30 UTC on 30 Nov is 01:30 on 1 Dec in Riyadh.
       final MeasurementReading late = _glucose(
         DateTime.utc(2026, 11, 30, 22, 30),
       );
@@ -80,8 +78,6 @@ void main() {
     test('keeps a day in the order it was measured, not recorded', () {
       final DateTime morning = DateTime.utc(2026, 11, 5, 5);
       final DateTime evening = DateTime.utc(2026, 11, 5, 15);
-      // The server sends the last recorded first: the morning reading was
-      // recorded after the evening one.
       final List<MeasurementReading> sent = <MeasurementReading>[
         _glucose(morning, recordedAt: DateTime.utc(2026, 11, 5, 18)),
         _glucose(evening),
@@ -122,7 +118,6 @@ void main() {
         null,
       );
 
-      // Morning, noon, evening of day 5, then day 6: always further left.
       final List<double> xs = <double>[
         for (int index = 0; index < 3; index++) scale.center(5, index, 3),
         scale.center(6, 0, 1),
@@ -146,7 +141,6 @@ void main() {
       expect(scale.bottomValue, lessThanOrEqualTo(60));
       expect(scale.topValue, greaterThanOrEqualTo(200));
       expect(scale.y(scale.bottomValue), scale.chartBottom);
-      // Two readings 20 apart are 20 apart on the chart.
       expect(scale.y(100) - scale.y(120), greaterThan(8));
     });
 

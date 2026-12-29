@@ -3,7 +3,6 @@ import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
-import 'package:app/core/utils/saudi_mobile.dart';
 import 'package:app/core/widgets/feedback/status_pill.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
@@ -11,9 +10,6 @@ import 'package:app/features/circles/domain/entities/request_age.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-/// One circle that waits for the patient: the number it was sent to, how
-/// long ago, and where it stands. The circle has no name yet: the patient
-/// names it when they complete the request.
 class AccountSentRequestRow extends StatelessWidget {
   const AccountSentRequestRow({
     super.key,
@@ -52,7 +48,7 @@ class AccountSentRequestRow extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sm),
                   SentRequestPill(accepted: accepted),
                   const SizedBox(width: AppSpacing.xs),
-                  // Mirrored on a right-to-left screen: it points to the end of the row.
+                  // Mirrored on a right-to-left screen so it points to the end of the row
                   Icon(ArrowIcons.forward, color: context.tokens.textSecondary),
                 ],
               ),
@@ -64,7 +60,6 @@ class AccountSentRequestRow extends StatelessWidget {
   }
 }
 
-/// The phone in a circle at the start of a sent request's row.
 class SentRequestIcon extends StatelessWidget {
   const SentRequestIcon({super.key});
 
@@ -79,7 +74,7 @@ class SentRequestIcon extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       child: const Icon(
-        PeopleIcons.phone,
+        PeopleIcons.user,
         size: AppSizes.iconSmall,
         color: AppSemanticColors.textPrimary,
       ),
@@ -87,8 +82,6 @@ class SentRequestIcon extends StatelessWidget {
   }
 }
 
-/// The number a request was sent to, and under it how long ago, when the
-/// age is known.
 class SentRequestTexts extends StatelessWidget {
   const SentRequestTexts({
     super.key,
@@ -107,7 +100,7 @@ class SentRequestTexts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          SaudiMobile.display(request.patientPhoneNumber),
+          request.addressee,
           textDirection: TextDirection.ltr,
           style: text.titleMedium,
         ),
@@ -122,7 +115,6 @@ class SentRequestTexts extends StatelessWidget {
     );
   }
 
-  /// "أُرسل الطلب اليوم", "قبل يومين", "قبل 5 أيام". The number is written 0-9.
   String _ageText(BuildContext context, int days) {
     if (days == 0) return context.tr('account.sent_today');
     if (days == 1) return context.tr('account.sent_yesterday');
@@ -134,8 +126,6 @@ class SentRequestTexts extends StatelessWidget {
   }
 }
 
-/// Where a sent request stands, short enough for its row: accepted or
-/// still pending.
 class SentRequestPill extends StatelessWidget {
   const SentRequestPill({super.key, required this.accepted});
 

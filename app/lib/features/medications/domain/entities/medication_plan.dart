@@ -1,5 +1,5 @@
+import 'package:app/core/constants/plan_status.dart';
 import 'package:app/core/constants/plan_limits.dart';
-import 'package:app/core/widgets/status/plan_status_badge.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:app/features/medications/domain/entities/medication_version.dart';
 import 'package:equatable/equatable.dart';
@@ -7,7 +7,6 @@ import 'package:equatable/equatable.dart';
 export 'package:app/features/medications/domain/entities/medication_schedule_draft.dart';
 export 'package:app/features/medications/domain/entities/medication_version.dart';
 
-/// Holds a medication treatment and its revisions.
 class MedicationPlan extends Equatable {
   const MedicationPlan({
     required this.id,
@@ -33,13 +32,10 @@ class MedicationPlan extends Equatable {
   final MedicationLastRecord? lastRecord;
   final List<MedicationVersion> history;
 
-  /// Who added this plan, for tracking; null when it predates this field.
   final String? createdByAccountId;
   final String? createdByName;
   final String? createdByAvatarCode;
 
-  /// Who made the version in effect now; same person as [createdByName]
-  /// unless the plan was revised since, or null when it predates this field.
   final String? lastEditedByName;
   final String? lastEditedByAccountId;
   final String? lastEditedByAvatarCode;
@@ -68,7 +64,6 @@ class MedicationPlan extends Equatable {
   ];
 }
 
-/// Reads a medication plan's [PlanStatus] for a given day.
 extension MedicationPlanStatus on MedicationPlan {
   PlanStatus statusOn(DateTime day) {
     if (discontinuedAt != null) return PlanStatus.stopped;
@@ -78,7 +73,6 @@ extension MedicationPlanStatus on MedicationPlan {
   }
 }
 
-/// Holds editable medication plan values before saving.
 class MedicationPlanDraft extends Equatable {
   MedicationPlanDraft({
     required this.name,
@@ -105,27 +99,6 @@ class MedicationPlanDraft extends Equatable {
   final DateTime? effectiveFromOn;
   final List<MedicationScheduleDraft> schedules;
   final int missedAfterMinutes;
-
-  Map<String, Object?> toJson({int? expectedVersion}) => {
-    'name': name,
-    'strength_value': strengthValue,
-    'strength_unit': strengthUnit.apiValue,
-    'dosage_form': dosageForm.name,
-    'reason_for_use': reason,
-    'instructions': instructions,
-    'missed_after_minutes': missedAfterMinutes,
-    'treatment_starts_on': _date(startsOn),
-    'treatment_ends_on': endsOn == null ? null : _date(endsOn!),
-    'schedules': schedules.map((item) => item.toJson()).toList(),
-    'expected_version_number': ?expectedVersion,
-    if (effectiveFromOn != null) 'effective_from_on': _date(effectiveFromOn!),
-  };
-
-  static String _date(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-'
-      '${value.month.toString().padLeft(2, '0')}-'
-      '${value.day.toString().padLeft(2, '0')}';
-
   @override
   List<Object?> get props => [
     name,

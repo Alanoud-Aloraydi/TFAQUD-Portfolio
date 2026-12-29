@@ -11,8 +11,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Opens «تعديل ورقة الزيارة» over the visit page, on the page's
-/// [VisitCubit], filled with [paper] as it is so far.
 Future<void> showVisitEditSheet(BuildContext context, VisitPaper? paper) =>
     showGlassSheet<void>(
       context,
@@ -23,8 +21,6 @@ Future<void> showVisitEditSheet(BuildContext context, VisitPaper? paper) =>
       ),
     );
 
-/// What the «تعديل ورقة الزيارة» sheet holds: the three texts and «حفظ».
-/// The glass sheet draws the title, scrolls, and stays above the keyboard.
 class VisitEditSheet extends StatefulWidget {
   const VisitEditSheet({super.key, required this.paper});
 
@@ -76,10 +72,6 @@ class _VisitEditSheetState extends State<VisitEditSheet> {
   }
 }
 
-/// One text of «ورقة الزيارة» to fill in, in the design system's form row
-/// as every text field of the app: its name ([titleKey]), then up to four
-/// lines that a tap anywhere on the row starts typing, holding at most
-/// [limit] characters.
 class VisitPaperField extends StatelessWidget {
   const VisitPaperField({
     super.key,

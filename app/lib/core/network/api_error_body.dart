@@ -1,6 +1,5 @@
 export 'package:app/core/network/api_endpoints.dart';
 
-/// Error codes the Flask API returns (backend/app/errors.py and services).
 abstract class ApiErrorCodes {
   ApiErrorCodes._();
 
@@ -38,7 +37,7 @@ abstract class ApiErrorCodes {
   static const String appointmentVisitFilled = 'appointment_visit_filled';
   static const String appointmentOutcomeClosed = 'appointment_outcome_closed';
 
-  // Measurements (backend/app/measurements/service.py).
+  // Measurements (backend/app/measurements/service.py)
   static const String measurementActivePlanExists =
       'measurement_active_plan_exists';
   static const String measurementStartInPast = 'measurement_start_in_past';
@@ -49,7 +48,7 @@ abstract class ApiErrorCodes {
   static const String futureMeasurementTask = 'future_measurement_task';
   static const String measurementWithinTarget = 'measurement_within_target';
 
-  // Sign-in (backend/app/auth/sign_in.py) and the profile.
+  // Sign-in (backend/app/auth/sign_in.py) and the profile
   static const String verificationNotFound = 'verification_not_found';
   static const String invalidCode = 'invalid_code';
   static const String codeExpired = 'code_expired';
@@ -57,35 +56,39 @@ abstract class ApiErrorCodes {
   static const String tooManyAttempts = 'too_many_attempts';
   static const String tooManyCodes = 'too_many_codes';
   static const String resendWait = 'resend_wait';
-  static const String smsUnavailable = 'sms_unavailable';
+  static const String emailUnavailable = 'email_unavailable';
+  static const String usernameNotFound = 'username_not_found';
+  static const String identityUnavailable = 'identity_unavailable';
+  static const String identityRejected = 'identity_rejected';
+  static const String emailCodeNeeded = 'email_code_needed';
+  static const String emailTaken = 'email_taken';
+  static const String usernameTaken = 'username_taken';
+  static const String policyChanged = 'policy_changed';
 
-  // Circle creation (backend/app/care.py); an account holder is 15 or older.
+  // Circle creation (backend/app/care.py) needs an account holder of 15 or older
   static const String alreadyHasCircle = 'already_has_circle';
   static const String profileIncomplete = 'profile_incomplete';
   static const String invalidBirthDate = 'invalid_birth_date';
   static const String tooYoung = 'too_young';
   static const String modeConflict = 'mode_conflict';
-  // Six circles per person, open requests included (backend/app/care).
   static const String tooManyCircles = 'too_many_circles';
-  // Circle requests (backend/app/care.py).
+  // Circle requests (backend/app/care.py)
   static const String selfRequest = 'self_request';
   static const String requestNotPending = 'request_not_pending';
   static const String requestNotCancelable = 'request_not_cancelable';
   static const String acceptedRequestExists = 'accepted_request_exists';
   static const String consentRequired = 'consent_required';
 
-  // Invitations to manage a circle (backend/app/care.py).
+  // Invitations to manage a circle (backend/app/care.py)
   static const String invitationNotPending = 'invitation_not_pending';
   static const String invitationNotCancelable = 'invitation_not_cancelable';
   static const String alreadyManager = 'already_manager';
   static const String selfInvitation = 'self_invitation';
 
-  // Leaving a circle that the leave would delete (backend/app/care.py),
-  // deleting the account (backend/app/users), and the emergency contacts
-  // (backend/app/medical.py).
   static const String confirmationRequired = 'confirmation_required';
   static const String patientChoiceRequired = 'patient_choice_required';
   static const String lastManager = 'last_manager';
+  static const String prayerCityUnknown = 'prayer_city_unknown';
   static const String tooManyContacts = 'too_many_contacts';
   static const String duplicateContact = 'duplicate_contact';
 }

@@ -6,9 +6,12 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.demo import DEMO_PHONES
-from app.demo_data import rebuild_demo
-from app.demo_data.story import INVITED_PHONE, REQUEST_PHONE
+from app.demo_data.people import (
+    DEMO_EMAILS,
+    INVITED_EMAIL,
+    REQUEST_DEMO_EMAIL,
+)
+from app.demo_data.command import rebuild_demo
 from app.models import (
     Account,
     Appointment,
@@ -21,6 +24,7 @@ from app.models import (
     MeasurementPlan,
     MeasurementReading,
 )
+from tests.conftest import code_sent_to
 
 
 RIYADH = ZoneInfo("Asia/Riyadh")
@@ -35,11 +39,11 @@ def _run(app, *args):
     return app.test_cli_runner().invoke(args=["demo-data", *args])
 
 
-def _sign_in(app, client, phone):
+def _sign_in(app, client, email):
     verification = client.post(
-        "/api/v1/auth/request-code", json={"phone_number": phone}
+        "/api/v1/auth/request-code", json={"login": email}
     ).get_json()["verification_id"]
-    code = app.extensions["sms_sender"].last_message_to(phone).code
+    code = code_sent_to(app.extensions["email_sender"], email)
     token = client.post(
         "/api/v1/auth/verify-code",
         json={"verification_id": verification, "code": code},
@@ -92,7 +96,7 @@ def test_it_is_made_in_the_last_minutes_before_midnight(
 def test_the_demo_account_reads_it_like_the_app(database_app, database):
     _run(database_app)
     client = database_app.test_client()
-    headers = _sign_in(database_app, client, DEMO_PHONES[0])
+    headers = _sign_in(database_app, client, DEMO_EMAILS[0])
 
     circles = client.get("/api/v1/home", headers=headers).get_json()[
         "care_circles"
@@ -118,7 +122,7 @@ def test_the_demo_account_reads_it_like_the_app(database_app, database):
         f"/api/v1/circles/{mother}", headers=headers
     ).get_json()["circle"]
     [waiting] = circle["pending_invitations"]
-    assert waiting["invitee_phone_number"] == INVITED_PHONE
+    assert waiting["addressee"] == INVITED_EMAIL
     sent = datetime.fromisoformat(waiting["created_at"])
     assert timedelta(days=1) < datetime.now(UTC) - sent < timedelta(days=3)
     assert [m["is_patient"] for m in circle["members"]] == [False]
@@ -130,7 +134,7 @@ def test_the_demo_account_reads_it_like_the_app(database_app, database):
     sent = client.get("/api/v1/circle-requests", headers=headers).get_json()[
         "sent"
     ]
-    assert [item["patient_phone_number"] for item in sent] == [REQUEST_PHONE]
+    assert [item["addressee"] for item in sent] == [REQUEST_DEMO_EMAIL]
 
 
 def test_it_runs_once_and_resets_on_request(database_app, database):
@@ -166,7 +170,7 @@ def test_a_reset_works_after_lina_joined_saras_circle(database_app, database):
     # the end on the doses of that circle; it must delete it whole.
     _run(database_app)
     client = database_app.test_client()
-    headers = _sign_in(database_app, client, DEMO_PHONES[0])
+    headers = _sign_in(database_app, client, DEMO_EMAILS[0])
     [invitation] = client.get(
         "/api/v1/invitations", headers=headers
     ).get_json()["invitations"]
@@ -227,7 +231,7 @@ def test_a_reset_leaves_other_accounts_alone(database_app, database):
     with Session(database, expire_on_commit=False) as session:
         with session.begin():
             other = Account(
-                phone_number="+966511111111",
+                email="huda@example.org",
                 first_name="هدى",
                 last_name="الشمري",
                 display_name="هدى",
@@ -241,26 +245,26 @@ def test_a_reset_leaves_other_accounts_alone(database_app, database):
     assert _count(database, Account) == 4
 
 
-def test_it_needs_the_fake_sms(database_app, database):
-    database_app.config["SMS_BACKEND"] = "authentica"
+def test_it_needs_the_fake_email(database_app, database):
+    database_app.config["EMAIL_BACKEND"] = "brevo"
     try:
         result = _run(database_app)
     finally:
-        database_app.config["SMS_BACKEND"] = "fake"
+        database_app.config["EMAIL_BACKEND"] = "fake"
 
     assert result.exit_code != 0
-    assert "SMS_BACKEND=fake" in result.output
+    assert "EMAIL_BACKEND=fake" in result.output
     assert _count(database, Account) == 0
 
 
-def test_the_start_skips_it_with_real_sms(database_app, database):
+def test_the_start_skips_it_with_real_email(database_app, database):
     # On Render, DEMO_DATA=true runs --if-missing at every start: with real
-    # SMS it must say so and let the server start, making nothing.
-    database_app.config["SMS_BACKEND"] = "authentica"
+    # email it must say so and let the server start, making nothing.
+    database_app.config["EMAIL_BACKEND"] = "brevo"
     try:
         result = _run(database_app, "--if-missing")
     finally:
-        database_app.config["SMS_BACKEND"] = "fake"
+        database_app.config["EMAIL_BACKEND"] = "fake"
 
     assert result.exit_code == 0, result.output
     assert "skipped" in result.output
@@ -268,18 +272,18 @@ def test_the_start_skips_it_with_real_sms(database_app, database):
 
 
 def _with_demo_code(app, code="246810"):
-    """Real SMS, and the demo accounts signing in with `code`: the shared
+    """Real email, and the demo accounts signing in with `code`: the shared
     test server on Render."""
-    app.config["SMS_BACKEND"] = "authentica"
+    app.config["EMAIL_BACKEND"] = "brevo"
     app.config["DEMO_SIGN_IN_CODE"] = code
 
 
 def _without_demo_code(app):
-    app.config["SMS_BACKEND"] = "fake"
+    app.config["EMAIL_BACKEND"] = "fake"
     app.config["DEMO_SIGN_IN_CODE"] = None
 
 
-def test_with_the_demo_code_it_runs_beside_real_sms(database_app, database):
+def test_with_the_demo_code_it_runs_beside_real_email(database_app, database):
     _with_demo_code(database_app)
     try:
         result = _run(database_app, "--if-missing")
@@ -294,7 +298,7 @@ def test_with_the_demo_code_it_runs_beside_real_sms(database_app, database):
 def test_khaled_reads_his_simplified_day(database_app, database):
     assert _run(database_app).exit_code == 0
     client = database_app.test_client()
-    headers = _sign_in(database_app, client, DEMO_PHONES[2])
+    headers = _sign_in(database_app, client, DEMO_EMAILS[2])
 
     account = client.get(
         "/api/v1/accounts/me", headers=headers
@@ -351,14 +355,14 @@ def test_the_refresh_endpoint_needs_a_safe_server(database_app, database):
     # Real SMS and no demo code: the made-up numbers could get an SMS.
     client = database_app.test_client()
     database_app.config["TICK_SECRET"] = "tick"
-    database_app.config["SMS_BACKEND"] = "authentica"
+    database_app.config["EMAIL_BACKEND"] = "brevo"
     try:
         refused = client.post(
             "/internal/demo-data", headers={"X-Tick-Secret": "tick"}
         )
     finally:
         database_app.config["TICK_SECRET"] = None
-        database_app.config["SMS_BACKEND"] = "fake"
+        database_app.config["EMAIL_BACKEND"] = "fake"
 
     assert refused.status_code == 404
     assert _count(database, Account) == 0

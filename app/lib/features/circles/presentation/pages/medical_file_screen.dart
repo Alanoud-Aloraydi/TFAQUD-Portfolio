@@ -1,4 +1,4 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
@@ -22,17 +22,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The medical file of a circle (CIRCLE-05): the patient's basic data and
-/// health answers, and the emergency contacts, which are added, changed and
-/// removed here. «تعديل» opens the edit page of the rest, and the page
-/// needs a [MedicalFileCubit] above it.
 class MedicalFileScreen extends StatelessWidget {
   const MedicalFileScreen({super.key, required this.circleId});
 
   final String circleId;
 
-  /// Opens the edit page with the file this page already has, so it opens
-  /// at once; «حفظ» there goes on to the circle tab.
   void _edit(BuildContext context, MedicalFileCubit cubit) {
     context.push(Routes.medicalFileEdit(circleId), extra: cubit.state.file);
   }
@@ -58,7 +52,6 @@ class MedicalFileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Expanded(
-                  // Loading, error and content fade into each other.
                   child: ContentSwitcher(
                     stateKey: state.status,
                     child: medicalFileBody(
@@ -78,9 +71,6 @@ class MedicalFileScreen extends StatelessWidget {
   }
 }
 
-/// What the medical file shows under its heading: the skeleton while it
-/// loads, the reason it could not be loaded, else the answers and the
-/// emergency contacts. [onEdit] opens the edit page.
 Widget medicalFileBody(
   BuildContext context, {
   required MedicalFileCubit cubit,
@@ -105,8 +95,6 @@ Widget _ready(
   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
   padding: const EdgeInsets.only(bottom: AppSpacing.xl),
   children: <Widget>[
-    // A new circle has no medical answers yet: the yellow «!» says what is
-    // missing and opens the edit page.
     if (file.needsFilling) ...<Widget>[
       MedicalFileAlert(gaps: file.gaps, onFill: onEdit),
       const SizedBox(height: AppSpacing.lg),
@@ -117,7 +105,6 @@ Widget _ready(
   ],
 );
 
-/// The saved answers of the medical file, one to a row.
 class MedicalFileFacts extends StatelessWidget {
   const MedicalFileFacts({super.key, required this.file});
 
@@ -148,15 +135,11 @@ class MedicalFileFacts extends StatelessWidget {
   );
 }
 
-/// The box at the top of the medical file while answers are missing: the
-/// yellow «!», «أكمل الملف الطبي», what is missing, and «أكمل الآن» that
-/// opens the edit page.
 class MedicalFileAlert extends StatelessWidget {
   const MedicalFileAlert({super.key, required this.gaps, this.onFill});
 
   final List<MedicalGap> gaps;
 
-  /// Opens the edit page. Null hides the button (a reader who cannot edit).
   final VoidCallback? onFill;
 
   @override
@@ -199,12 +182,10 @@ class MedicalFileAlert extends StatelessWidget {
   }
 }
 
-/// The words of the missing answers, joined: «فصيلة الدم، الأمراض المزمنة».
 String medicalGapsText(BuildContext context, List<MedicalGap> gaps) => gaps
     .map((MedicalGap gap) => context.tr('medical_alert.gap.${gap.name}'))
     .join(context.tr('medical_alert.separator'));
 
-/// The yellow «!» and «أكمل الملف الطبي» beside it.
 class MedicalAlertTitle extends StatelessWidget {
   const MedicalAlertTitle({super.key});
 

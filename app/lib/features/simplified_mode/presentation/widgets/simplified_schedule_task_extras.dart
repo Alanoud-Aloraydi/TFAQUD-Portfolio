@@ -8,8 +8,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_tas
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_task_mark.dart';
 import 'package:flutter/material.dart';
 
-/// What a schedule row adds under its name and time: how to take it, and
-/// who comes along to a visit.
 class SimplifiedScheduleTaskExtras extends StatelessWidget {
   const SimplifiedScheduleTaskExtras({
     super.key,
@@ -54,7 +52,6 @@ class SimplifiedScheduleTaskExtras extends StatelessWidget {
   }
 }
 
-/// A schedule row as drawn: a rule above, the task's mark, then its words.
 class SimplifiedScheduleTaskLine extends StatelessWidget {
   const SimplifiedScheduleTaskLine({
     super.key,
@@ -67,10 +64,8 @@ class SimplifiedScheduleTaskLine extends StatelessWidget {
   final TodayTask task;
   final SimplifiedDay day;
 
-  /// The patient's moment, for how long a task has been late.
   final DateTime now;
 
-  /// «سأذكّرك 2:09 مساءً» in place of the status while the task is put off.
   final String? snoozed;
 
   @override

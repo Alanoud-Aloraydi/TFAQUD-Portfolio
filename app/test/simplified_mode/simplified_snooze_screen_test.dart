@@ -1,4 +1,7 @@
-import 'package:app/app/services/reminders/dose_reminders.dart';
+import 'package:app/features/simplified_mode/domain/usecases/simplified_settings.dart';
+import 'package:app/core/utils/shown_circle_clock.dart';
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
+import 'package:app/core/utils/watched.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/theme/app_theme.dart';
@@ -13,7 +16,6 @@ import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_settings_cubit.dart';
 import 'package:app/features/simplified_mode/presentation/pages/simplified_schedule_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,9 +24,9 @@ import 'package:go_router/go_router.dart';
 import 'package:multiple_result/multiple_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/phone_fakes.dart';
 import '../support/widget_harness.dart';
 
-/// 12:00 in Riyadh on 9 November 2026.
 final DateTime _noon = DateTime.utc(2026, 11, 9, 9);
 
 DoseOccurrence _dose(String time) => DoseOccurrence(
@@ -40,11 +42,10 @@ DoseOccurrence _dose(String time) => DoseOccurrence(
   doseUnit: DoseUnit.tablet,
 );
 
-/// A day of two doses due, and what was put off.
 class _UseCase implements SimplifiedModeUseCase {
   final List<(TodayTask, Duration)> snoozed = <(TodayTask, Duration)>[];
-  final ValueNotifier<Map<String, TaskSnooze>> _snoozes =
-      ValueNotifier<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
+  final WatchedValue<Map<String, TaskSnooze>> _snoozes =
+      WatchedValue<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
 
   @override
   Future<Result<SimplifiedDay, Failure>> loadDay(DateTime now) async => Success(
@@ -64,10 +65,7 @@ class _UseCase implements SimplifiedModeUseCase {
   );
 
   @override
-  Future<void> keepReminding(SimplifiedDay day) async {}
-
-  @override
-  ValueListenable<Map<String, TaskSnooze>> get snoozes => _snoozes;
+  Watched<Map<String, TaskSnooze>> get snoozes => _snoozes;
 
   @override
   Future<void> snooze(String circleId, TodayTask task, Duration after) async =>
@@ -77,10 +75,8 @@ class _UseCase implements SimplifiedModeUseCase {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// «ذكّرني», the detailed sheet's own button.
 String _remind() => 'reminders.snooze_confirm'.tr();
 
-/// «رجوع» as the app says it.
 String _back() => 'simplified_mode.back'.tr();
 
 void main() {
@@ -90,9 +86,6 @@ void main() {
       await EasyLocalization.ensureInitialized();
     });
 
-    /// The snooze screen for the 08:00 dose (not the most recent one due,
-    /// 11:30), on a small phone at text size [scale]. Each test closes the
-    /// cubit, whose minute ticker would otherwise outlive it.
     Future<(_UseCase, TodayTask, SimplifiedModeCubit)> open(
       WidgetTester tester,
       double scale,
@@ -103,6 +96,9 @@ void main() {
       final _UseCase useCase = _UseCase();
       final SimplifiedModeCubit cubit = SimplifiedModeCubit(
         useCase,
+        phone: FakeSignedInPhone(),
+        photos: FakePhotoCache(),
+        shownClock: ShownCircleClock(),
         clock: () => _noon,
       );
       await cubit.load();
@@ -132,8 +128,9 @@ void main() {
               providers: [
                 BlocProvider<SimplifiedModeCubit>.value(value: cubit),
                 BlocProvider<SimplifiedSettingsCubit>(
-                  create: (_) =>
-                      SimplifiedSettingsCubit(SimplifiedPreferences())..load(),
+                  create: (_) => SimplifiedSettingsCubit(
+                    SimplifiedSettings(SimplifiedPreferences()),
+                  )..load(),
                 ),
               ],
               child: MaterialApp.router(
@@ -180,8 +177,6 @@ void main() {
 
       await tester.ensureVisible(find.byKey(const Key('snooze-more')));
       await tester.pumpAndSettle();
-      // A screen redraws between two taps of a hand; each tap starts from
-      // the value the last one left.
       for (final String key in <String>[
         'snooze-more',
         'snooze-more',
@@ -238,7 +233,6 @@ void main() {
           .getSemantics(find.byType(RulerPicker))
           .getSemanticsData();
       expect(ruler.label, spoken('simplified_mode.when_remind'.tr()));
-      // A slider is moved by swiping up or down: it can go more and less.
       expect(ruler.hasAction(SemanticsAction.increase), isTrue);
       expect(ruler.hasAction(SemanticsAction.decrease), isTrue);
       semantics.dispose();

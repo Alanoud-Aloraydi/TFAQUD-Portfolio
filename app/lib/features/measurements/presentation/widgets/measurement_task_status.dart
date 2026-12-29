@@ -6,11 +6,6 @@ import 'package:app/features/measurements/presentation/widgets/measurement_task_
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// What a measurement row says about its task: the badge text and colour,
-/// and the row tone. A reading taken after its time says how long after on
-/// a line of its own («بعد 5 ساعات من الموعد»). Red is for an older task
-/// that is truly missed; a recent one is still yellow because it can be
-/// recorded.
 class MeasurementTaskStatus {
   const MeasurementTaskStatus({
     required this.label,
@@ -52,13 +47,9 @@ class MeasurementTaskStatus {
   final StatusTone badge;
   final TodayRowTone row;
 
-  /// How long after its time a late reading was taken, a line under the
-  /// title: the badge stays the short «تم تسجيلها».
   final String? lateBy;
 }
 
-/// The badge text of [task]'s status; [truly] says a missed task is older
-/// and truly missed, not just not recorded yet.
 String measurementTaskLabel(
   BuildContext context,
   MeasurementOccurrence task, {
@@ -74,7 +65,6 @@ String measurementTaskLabel(
   MeasurementStatus.upcoming => context.tr('today_dashboard.status.upcoming'),
 };
 
-/// The switch of a chart card between the chart and the calendar.
 class MeasurementChartSwitch extends StatelessWidget {
   const MeasurementChartSwitch({
     super.key,

@@ -1,19 +1,18 @@
-import 'package:app/app/router/care_item_routes.dart';
-import 'package:app/app/router/page_builders.dart';
-import 'package:app/features/appointments/domain/repositories/visit_audio.dart';
+import 'package:app/features/appointments/domain/usecases/visit_voice_note.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
+import 'package:app/core/navigation/page_builders.dart';
 import 'package:app/features/appointments/domain/usecases/appointments_use_case.dart';
 import 'package:app/features/appointments/domain/usecases/visits_use_case.dart';
 import 'package:app/features/appointments/presentation/cubit/appointment_companions_cubit.dart';
 import 'package:app/features/appointments/presentation/cubit/appointments_cubit.dart';
 import 'package:app/features/appointments/presentation/cubit/visit_cubit.dart';
-import 'package:app/features/appointments/presentation/pages/appointment_form_page.dart';
-import 'package:app/features/appointments/presentation/pages/visit_page.dart';
+import 'package:app/features/appointments/presentation/pages/appointment_form_screen.dart';
+import 'package:app/features/appointments/presentation/pages/visit_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
-/// A circle's appointment: its form (new or edit) and its visit page.
 List<RouteBase> appointmentRoutes() => <RouteBase>[
   GoRoute(
     path: CareItemRoutes.appointmentNewPath,
@@ -45,13 +44,13 @@ List<RouteBase> appointmentRoutes() => <RouteBase>[
           BlocProvider(
             create: (_) => VisitCubit(
               GetIt.I<VisitsUseCase>(),
-              GetIt.I<VisitAudio>(),
+              GetIt.I<VisitVoiceNote>(),
               circleId,
               appointmentId,
             )..load(),
           ),
         ],
-        child: VisitPage(
+        child: VisitScreen(
           appointmentId: appointmentId,
           canManage: state.extra == true,
         ),
@@ -60,8 +59,6 @@ List<RouteBase> appointmentRoutes() => <RouteBase>[
   ),
 ];
 
-/// The appointment form of [circleId]: a new appointment, or the one of
-/// [appointmentId]. Its companions are the circle's members to choose from.
 Widget _appointmentForm(String circleId, {String? appointmentId}) {
   return MultiBlocProvider(
     providers: [
@@ -75,7 +72,7 @@ Widget _appointmentForm(String circleId, {String? appointmentId}) {
               ..load(circleId),
       ),
     ],
-    child: AppointmentFormPage(
+    child: AppointmentFormScreen(
       circleId: circleId,
       appointmentId: appointmentId,
     ),

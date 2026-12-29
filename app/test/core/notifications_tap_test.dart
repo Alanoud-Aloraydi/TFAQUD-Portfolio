@@ -1,24 +1,43 @@
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
+import 'package:app/core/utils/watched.dart';
+import 'package:app/core/utils/app_settings_page.dart';
+
 import 'dart:async';
 
-import 'package:app/app/services/permissions/app_permission.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart';
-import 'package:app/app/services/reminders/reminders_enabled.dart';
-import 'package:app/app/widgets/notifications_tap.dart';
+import 'package:app/core/storage/shared_preferences_store.dart';
 import 'package:app/core/theme/foundations/app_motion.dart';
+import 'package:app/features/reminders/domain/entities/app_permission.dart';
+import 'package:app/features/reminders/domain/usecases/dose_reminders.dart';
+import 'package:app/features/reminders/domain/usecases/reminders_enabled.dart';
+import 'package:app/features/reminders/presentation/cubit/reminders_cubit.dart';
+import 'package:app/features/reminders/presentation/widgets/notifications_tap.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/widget_harness.dart';
 
-/// The reminders, counting the phone's questions.
 class _Reminders extends Fake implements DoseReminders {
   int asks = 0;
 
   @override
-  final RemindersEnabled enabled = RemindersEnabled();
+  final RemindersEnabled enabled = RemindersEnabled(
+    const SharedPreferencesStore(),
+  );
+
+  @override
+  final WatchedValue<AppPermission?> allowed = WatchedValue<AppPermission?>(
+    null,
+  );
+
+  @override
+  final WatchedValue<Map<String, TaskSnooze>> snoozes =
+      WatchedValue<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
+
+  @override
+  final WatchedValue<bool> onTime = WatchedValue<bool>(true);
 
   @override
   Future<AppPermission> requestPermission() async {
@@ -36,8 +55,6 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     reminders = _Reminders();
-    GetIt.I.registerSingleton<DoseReminders>(reminders);
-    // No Settings page in a test: count the leaving, and say it failed.
     settingsOpened = 0;
     final Future<bool> Function() opener = appSettingsOpener;
     appSettingsOpener = () async {
@@ -47,10 +64,6 @@ void main() {
     addTearDown(() => appSettingsOpener = opener);
   });
 
-  tearDown(GetIt.I.reset);
-
-  /// Turns the notifications switch on (or off, [wanted] false) while the
-  /// phone answers [allowed].
   Future<void> switchOn(
     WidgetTester tester,
     AppPermission allowed, {
@@ -58,12 +71,15 @@ void main() {
   }) async {
     await pumpArabic(
       tester,
-      home: Scaffold(
-        body: Builder(
-          builder: (BuildContext context) => TextButton(
-            onPressed: () =>
-                unawaited(tapNotifications(context, allowed, wanted: wanted)),
-            child: const Text('on'),
+      home: BlocProvider<RemindersCubit>(
+        create: (_) => RemindersCubit(reminders),
+        child: Scaffold(
+          body: Builder(
+            builder: (BuildContext context) => TextButton(
+              onPressed: () =>
+                  unawaited(tapNotifications(context, allowed, wanted: wanted)),
+              child: const Text('on'),
+            ),
           ),
         ),
       ),
@@ -104,15 +120,12 @@ void main() {
 
       expect(title(), findsNothing);
       expect(find.text('account.notifications_opening'.tr()), findsOneWidget);
-      // The word comes in; the wait starts once it is fully on screen, so
-      // it is read before Settings opens.
       await tester.pumpAndSettle();
       await tester.pump(AppMotion.settingsLead - const Duration(seconds: 1));
       expect(settingsOpened, 0);
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(settingsOpened, 1);
-      // Settings did not open, so it says so.
       expect(
         find.text('account.notifications_settings_failed'.tr()),
         findsOneWidget,

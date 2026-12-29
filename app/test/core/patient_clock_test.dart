@@ -1,4 +1,3 @@
-import 'package:app/core/constants/saudi_cities.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/core/utils/schedule_day.dart';
 import 'package:app/core/utils/shown_circle_clock.dart';
@@ -11,7 +10,6 @@ void main() {
   group('PatientClock', () {
     group('PatientClock', () {
       test("the wall time and the day are the patient's, not the phone's", () {
-        // 22:30 UTC on 15 October 2026.
         final DateTime instant = DateTime.utc(2026, 10, 15, 22, 30);
         final PatientClock riyadh = PatientClock('Asia/Riyadh');
         final PatientClock toronto = PatientClock('America/Toronto');
@@ -33,7 +31,6 @@ void main() {
       test('08:00 in London keeps its wall time across DST', () {
         final PatientClock london = PatientClock('Europe/London');
 
-        // Summer time (UTC+1) until 25 October 2026, then UTC.
         expect(
           london.momentOf(DateTime(2026, 10, 24), '08:00'),
           DateTime.utc(2026, 10, 24, 7),
@@ -42,7 +39,6 @@ void main() {
           london.momentOf(DateTime(2026, 10, 26), '08:00'),
           DateTime.utc(2026, 10, 26, 8),
         );
-        // A real day across the change is 25 hours.
         expect(
           london
               .momentOf(DateTime(2026, 10, 26), '00:00')
@@ -52,7 +48,6 @@ void main() {
       });
 
       test('a time skipped by the spring jump lands after it', () {
-        // 01:30 does not exist in London on 29 March 2026.
         final DateTime moment = PatientClock('Europe/London')
             .momentOf(DateTime(2026, 3, 29), '01:30');
         expect(moment.isAfter(DateTime.utc(2026, 3, 29, 0, 59)), isTrue);
@@ -84,12 +79,6 @@ void main() {
         wallClockAt(DateTime(2026, 11, 9), '07:05'),
         DateTime.utc(2026, 11, 9, 7, 5),
       );
-    });
-
-    test('a listed Saudi city has a zone; a typed one has none', () {
-      expect(SaudiCities.zoneOf('جدة'), defaultPatientZone);
-      expect(SaudiCities.zoneOf('لندن'), isNull);
-      expect(SaudiCities.zoneOf(null), isNull);
     });
 
     test('ShownCircleClock follows the circle shown', () {

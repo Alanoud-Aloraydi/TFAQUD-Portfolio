@@ -11,7 +11,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// In-memory TokenStorage used instead of the real secure storage.
 class _FakeTokenStorage implements TokenStorage {
   @override
   int revision = 0;
@@ -30,12 +29,14 @@ class _FakeTokenStorage implements TokenStorage {
   }
 
   @override
-  Future<void> saveAccessToken(
+  Future<void> renewTokens(
     String accessToken, {
+    String? refreshToken,
     int? expectedRevision,
   }) async {
     if (expectedRevision != null && revision != expectedRevision) return;
     access = accessToken;
+    refresh = refreshToken ?? refresh;
   }
 
   @override
@@ -56,7 +57,6 @@ class _FakeTokenStorage implements TokenStorage {
   }
 }
 
-/// A request as the fake server received it.
 class _Seen {
   _Seen(RequestOptions options)
     : path = options.path,
@@ -72,7 +72,6 @@ class _Seen {
 
 typedef _Responder = FutureOr<ResponseBody> Function(_Seen seen);
 
-/// Stands in for the network: records requests and answers from a function.
 class _FakeServer implements HttpClientAdapter {
   _FakeServer(this._respond);
 
@@ -109,7 +108,6 @@ ResponseBody _apiError(int status, String code) =>
       'error': <String, Object>{'code': code, 'message': 'test'},
     });
 
-/// Answers 401 `access_token_expired` until the request carries the new token.
 _Responder _expiringServer() => (_Seen s) {
   if (s.path == '/auth/refresh') {
     return _json(200, <String, Object>{
@@ -208,6 +206,26 @@ void main() {
       expect(c.server.seen[1].authorization, isNull);
       expect(c.server.seen[1].data, <String, String>{'refresh_token': 'r'});
       expect(c.server.seen[2].authorization, 'Bearer new');
+      expect(c.sessionEnded, 0);
+    });
+
+    test('the refresh token of the answer takes the place of the used '
+        'one', () async {
+      final _FakeTokenStorage tokens = _FakeTokenStorage()
+        ..access = 'old'
+        ..refresh = 'r';
+      final _Client c = _Client(tokens, (_Seen s) {
+        if (s.path != '/auth/refresh') return _expiringServer()(s);
+        return _json(200, <String, Object>{
+          'access_token': 'new',
+          'refresh_token': 'r-2',
+        });
+      });
+
+      await c.dio.get<dynamic>('/ping');
+
+      expect(tokens.refresh, 'r-2');
+      expect(tokens.revision, 0);
       expect(c.sessionEnded, 0);
     });
 
@@ -509,11 +527,24 @@ void main() {
       expect(await tokens.readRefreshToken(), 'r');
     });
 
-    test('saveAccessToken keeps the refresh token', () async {
+    test('renewTokens keeps the refresh token', () async {
       await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
-      await tokens.saveAccessToken('b');
+      await tokens.renewTokens('b');
       expect(await tokens.readAccessToken(), 'b');
       expect(await tokens.readRefreshToken(), 'r');
+    });
+
+    test('a renewed pair is the same sign-in', () async {
+      await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
+      final int revision = tokens.revision;
+      await tokens.renewTokens(
+        'b',
+        refreshToken: 'r-2',
+        expectedRevision: revision,
+      );
+      expect(await tokens.readAccessToken(), 'b');
+      expect(await tokens.readRefreshToken(), 'r-2');
+      expect(tokens.revision, revision);
     });
 
     test('clear removes only the two token keys', () async {
@@ -529,7 +560,7 @@ void main() {
       await storage.write(key: 'access_token', value: 'legacy-access');
       await storage.write(key: 'refresh_token', value: 'legacy-refresh');
       expect(await tokens.readAccessToken(), 'legacy-access');
-      await tokens.saveAccessToken('new-access');
+      await tokens.renewTokens('new-access');
       final pair = jsonDecode((await storage.read(key: 'session_tokens'))!);
       expect(pair, {
         'access_token': 'new-access',
@@ -553,7 +584,7 @@ void main() {
       await tokens.saveTokens(accessToken: 'old', refreshToken: 'old-r');
       final revision = tokens.revision;
       await tokens.saveTokens(accessToken: 'new', refreshToken: 'new-r');
-      await tokens.saveAccessToken('stale', expectedRevision: revision);
+      await tokens.renewTokens('stale', expectedRevision: revision);
       await tokens.clear(expectedRevision: revision);
       expect(await tokens.readAccessToken(), 'new');
       expect(await tokens.readRefreshToken(), 'new-r');

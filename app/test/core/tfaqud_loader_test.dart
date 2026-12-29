@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// How far the loader's logo has turned, in rounds.
 double _turns(WidgetTester tester) => tester
     .widget<RotationTransition>(
       find.descendant(
@@ -17,7 +16,6 @@ double _turns(WidgetTester tester) => tester
     .turns
     .value;
 
-/// [child] with motion reduced, as the phone's setting does.
 Widget _calm(Widget child) => Builder(
   builder: (BuildContext context) => MediaQuery(
     data: MediaQuery.of(context).copyWith(disableAnimations: true),
@@ -32,8 +30,6 @@ void main() {
     testWidgets('turns the logo a round every 1.6 seconds, as the design', (
       tester,
     ) async {
-      // Still at first: the page settles (as a pulled page's loader rests
-      // before it is let go), then it turns.
       final ValueNotifier<bool> turning = ValueNotifier<bool>(false);
       addTearDown(turning.dispose);
       await pumpArabic(
@@ -55,7 +51,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(_turns(tester), closeTo(0.25, 0.01));
 
-      // Stopped again before the test ends, so nothing is left turning.
       turning.value = false;
       await tester.pump();
     });

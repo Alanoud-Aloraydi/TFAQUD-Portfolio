@@ -1,5 +1,6 @@
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
+import 'package:app/features/prayer_times/domain/entities/prayer_city_failure.dart';
 import 'package:app/features/prayer_times/domain/entities/prayer_day.dart';
 import 'package:app/features/prayer_times/domain/repositories/prayer_times_repository.dart';
 import 'package:app/features/prayer_times/domain/usecases/prayer_times_use_case.dart';
@@ -8,11 +9,10 @@ import 'package:app/features/prayer_times/presentation/cubit/prayer_times_midnig
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-/// Counts the reads and answers with the day it was given, or with
-/// [failure] when it is set.
 class _FakeRepository implements PrayerTimesRepository {
   int reads = 0;
   Failure? failure;
+  String timeZone = 'Asia/Riyadh';
 
   @override
   Future<Result<PrayerDay, Failure>> getToday(String circleId) async {
@@ -22,6 +22,7 @@ class _FakeRepository implements PrayerTimesRepository {
       PrayerDay(
         date: DateTime(2026, 11, 10),
         city: 'الرياض',
+        timeZone: timeZone,
         times: const <Prayer, String>{
           Prayer.fajr: '04:30',
           Prayer.dhuhr: '11:40',
@@ -36,8 +37,6 @@ class _FakeRepository implements PrayerTimesRepository {
 
 void main() {
   group('PrayerTimesCubit', () {
-    // 10:00 UTC is 13:00 in Riyadh on 10 November 2026. Tests move it, so
-    // each one starts from it again.
     late DateTime clock;
     setUp(() => clock = DateTime.utc(2026, 11, 10, 10));
 
@@ -54,22 +53,20 @@ void main() {
       expect(repository.reads, 1);
       expect(cubit.state.status, PrayerTimesStatus.ready);
 
-      // 22:00 UTC is already 11 November in Riyadh.
       clock = DateTime.utc(2026, 11, 10, 22);
       await cubit.load('circle-1', 'Asia/Riyadh');
       expect(repository.reads, 2);
     });
 
     test('a patient in another zone keeps their own day', () async {
-      final _FakeRepository repository = _FakeRepository();
+      final _FakeRepository repository = _FakeRepository()
+        ..timeZone = 'America/Toronto';
       final PrayerTimesCubit cubit = PrayerTimesCubit(
         PrayerTimesUseCase(repository),
         clock: () => clock,
       );
       addTearDown(cubit.close);
 
-      // 22:00 UTC on the 10th is 17:00 on the 10th in Toronto: the day the
-      // fake answers with, so it is not read again.
       clock = DateTime.utc(2026, 11, 10, 22);
       await cubit.load('circle-1', 'America/Toronto');
       await cubit.load('circle-1', 'America/Toronto');
@@ -84,16 +81,46 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      // 20:59 UTC on the 10th is 23:59 in Riyadh.
       clock = DateTime.utc(2026, 11, 10, 20, 59);
       await cubit.load('circle-1', 'Asia/Riyadh');
       await cubit.load('circle-1', 'Asia/Riyadh');
       expect(repository.reads, 1);
 
-      // One minute later it is 00:00 of the 11th there.
       clock = DateTime.utc(2026, 11, 10, 21);
       await cubit.load('circle-1', 'Asia/Riyadh');
       expect(repository.reads, 2);
+    });
+
+    test('a new zone on the same day reads the times again', () async {
+      final _FakeRepository repository = _FakeRepository();
+      final PrayerTimesCubit cubit = PrayerTimesCubit(
+        PrayerTimesUseCase(repository),
+        clock: () => clock,
+      );
+      addTearDown(cubit.close);
+      await cubit.load('circle-1', 'Asia/Riyadh');
+
+      repository.timeZone = 'Africa/Cairo';
+      await cubit.load('circle-1', 'Africa/Cairo');
+
+      expect(repository.reads, 2);
+      expect(cubit.state.day!.timeZone, 'Africa/Cairo');
+    });
+
+    test('a city typed by hand drops the times of the city before', () async {
+      final _FakeRepository repository = _FakeRepository();
+      final PrayerTimesCubit cubit = PrayerTimesCubit(
+        PrayerTimesUseCase(repository),
+        clock: () => clock,
+      );
+      addTearDown(cubit.close);
+      await cubit.load('circle-1', 'Asia/Riyadh');
+
+      repository.failure = const PrayerCityUnknownFailure();
+      await cubit.reload();
+
+      expect(cubit.state.status, PrayerTimesStatus.cityUnknown);
+      expect(cubit.state.day, isNull);
     });
 
     test('a failed first read can be tried again', () async {
@@ -143,7 +170,6 @@ void main() {
         addTearDown(cubit.close);
         await cubit.load('circle-1', 'Asia/Riyadh');
 
-        // 22:00 UTC is already 11 November in Riyadh.
         clock = DateTime.utc(2026, 11, 10, 22);
         repository.failure = const ServerFailure('error.unknown');
         await cubit.reload();

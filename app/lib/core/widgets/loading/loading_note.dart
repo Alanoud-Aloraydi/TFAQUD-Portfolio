@@ -4,8 +4,6 @@ import 'package:app/core/widgets/loading/tfaqud_loader.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// A page or a part of one that is loading, said the way a pulled page
-/// says it: the loader, and «جارٍ التحميل» under it.
 class LoadingNote extends StatelessWidget {
   const LoadingNote({super.key});
 

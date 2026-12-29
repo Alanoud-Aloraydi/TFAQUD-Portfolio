@@ -1,4 +1,4 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/feedback/app_toast.dart';
 import 'package:app/core/widgets/layout/content_switcher.dart';
@@ -22,8 +22,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The notifications page, in two tabs: what needs an answer, and what was
-/// answered in the last 30 days. Needs an [InboxCubit] above it.
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
 
@@ -61,8 +59,6 @@ class NotificationsScreen extends StatelessWidget {
   }
 }
 
-/// The header, the two tabs, and the content that fits the load [state].
-/// The page opens on the tab [NotificationsTab.startFor] picks.
 class NotificationsBody extends StatefulWidget {
   const NotificationsBody({
     super.key,
@@ -88,7 +84,6 @@ class _NotificationsBodyState extends State<NotificationsBody> {
       children: <Widget>[
         StepHeader(
           title: context.tr('topbar.notifications'),
-          // The page is a modal: the close button takes it down.
           onClose: context.canPop()
               ? () => context.pop()
               : () => context.go(Routes.today),
@@ -115,7 +110,6 @@ class _NotificationsBodyState extends State<NotificationsBody> {
   }
 }
 
-/// The two tabs of the notifications page, «الحالية» and «السابقة».
 class NotificationsTabs extends StatelessWidget {
   const NotificationsTabs({
     super.key,
@@ -135,7 +129,6 @@ class NotificationsTabs extends StatelessWidget {
         NotificationsTab.current: context.tr('circles.tab_current'),
         NotificationsTab.previous: context.tr('circles.tab_previous'),
       },
-      // How many wait for an answer, beside «الحالية».
       counts: needsReply == 0
           ? null
           : <NotificationsTab, int>{NotificationsTab.current: needsReply},
@@ -145,13 +138,6 @@ class NotificationsTabs extends StatelessWidget {
   }
 }
 
-/// The page after the patient agreed to a request (PROFILE-01C): the name
-/// comes from the account, and the patient names the circle for themself
-/// with the same chips as their own circle («رعايتي», «صحتي», «دائرتي» or a
-/// typed name). Only they see that name; the others see «دائرة» and the
-/// patient's name. The birth date and city come from the account; an account
-/// made before onboarding asked for them is asked here.
-/// Needs a [CreateCircleCubit] of the approved flow above it.
 class ApprovedCircleBasicsScreen extends StatefulWidget {
   const ApprovedCircleBasicsScreen({super.key});
 
@@ -186,8 +172,6 @@ class _ApprovedBasicsState extends State<ApprovedCircleBasicsScreen>
   }
 }
 
-/// The patient's name, read from the account and not editable ("من حسابك").
-/// It shows a spinner while the names load, and a retry link when they fail.
 class AccountNameField extends StatelessWidget {
   const AccountNameField({
     super.key,

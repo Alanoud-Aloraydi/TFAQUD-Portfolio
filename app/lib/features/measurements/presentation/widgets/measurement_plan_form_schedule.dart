@@ -1,3 +1,4 @@
+import 'package:app/features/measurements/presentation/cubit/measurement_plan_form_data.dart';
 import 'package:app/core/localization/calendar_texts.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/forms/field_with_error.dart';
@@ -9,73 +10,59 @@ import 'package:app/core/widgets/layout/inset_row.dart';
 import 'package:app/core/widgets/layout/plan_fact_group.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/core/widgets/pickers/date_wheel_choice.dart';
-import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/features/measurements/domain/entities/measurement_version.dart';
 import 'package:app/features/measurements/presentation/cubit/plan_schedule_draft.dart';
 import 'package:app/features/measurements/presentation/widgets/plan_reading_rows.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «الجدولة» of the plan form: the reading times, the days, the start, and
-/// how long a missed reading waits.
-///
-/// [onChanged] runs a change of the schedule and draws it again; [onEdit]
-/// does that and also clears the error shown, as a change of a reading does.
 class MeasurementPlanFormSchedule extends StatelessWidget {
   const MeasurementPlanFormSchedule({
     super.key,
-    required this.schedule,
-    required this.kind,
+    required this.form,
     required this.isNew,
-    required this.missedAfterChecked,
-    required this.errorKey,
-    required this.onChanged,
-    required this.onEdit,
-    required this.onAdd,
   });
 
-  final PlanScheduleDraft schedule;
-  final MeasurementKind kind;
+  final MeasurementPlanFormData form;
   final bool isNew;
-  final bool missedAfterChecked;
-
-  /// A refusal of the days or of two same times, said under its row.
-  final String? errorKey;
-  final void Function(VoidCallback change) onChanged;
-  final void Function(VoidCallback change) onEdit;
-  final VoidCallback onAdd;
 
   @override
-  Widget build(BuildContext context) => InsetGroup(
-    header: context.tr('measurements.schedule'),
-    children: [
-      ...planReadingRows(
-        readings: schedule.readings,
-        kind: kind,
-        errorKey: errorKey,
-        onEdit: onEdit,
-        onAdd: onAdd,
-      ),
-      PlanDaysBlock(days: schedule.days, errorKey: errorKey, onEdit: onEdit),
-      PlanStartRow(
-        start: schedule.start,
-        isNew: isNew,
-        onPicked: (DateTime value) => onChanged(() => schedule.start = value),
-      ),
-      MissedAfterField(
-        key: ValueKey<String>('missed-after-${kind.name}'),
-        label: context.tr('measurements.missed_after'),
-        minutes: schedule.missedAfter,
-        showError: missedAfterChecked,
-        onChanged: (int? minutes) =>
-            onChanged(() => schedule.missedAfter = minutes),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final PlanScheduleDraft schedule = form.schedule;
+    return InsetGroup(
+      header: context.tr('measurements.schedule'),
+      children: [
+        ...planReadingRows(
+          readings: schedule.readings,
+          kind: form.kind,
+          errorKey: form.errorKey,
+          onEdit: form.answer,
+          onAdd: form.addReading,
+        ),
+        PlanDaysBlock(
+          days: schedule.days,
+          errorKey: form.errorKey,
+          onEdit: form.answer,
+        ),
+        PlanStartRow(
+          start: schedule.start,
+          isNew: isNew,
+          onPicked: (DateTime value) =>
+              form.update(() => schedule.start = value),
+        ),
+        MissedAfterField(
+          key: ValueKey<String>('missed-after-${form.kind.name}'),
+          label: context.tr('measurements.missed_after'),
+          minutes: schedule.missedAfter,
+          showError: form.missedAfterChecked,
+          onChanged: (int? minutes) =>
+              form.update(() => schedule.missedAfter = minutes),
+        ),
+      ],
+    );
+  }
 }
 
-/// «يسري التعديل من 9 نوفمبر 2026» (or Hijri, as chosen in «حسابي»): the
-/// change of a plan that waits for its day.
 class MeasurementPlanPendingNote extends StatelessWidget {
   const MeasurementPlanPendingNote({super.key, required this.pending});
 
@@ -93,7 +80,6 @@ class MeasurementPlanPendingNote extends StatelessWidget {
   );
 }
 
-/// «الأيام» of a plan: the weekdays its readings are taken on.
 class PlanDaysBlock extends StatelessWidget {
   const PlanDaysBlock({
     super.key,
@@ -104,10 +90,8 @@ class PlanDaysBlock extends StatelessWidget {
 
   final Set<int> days;
 
-  /// The form's refusal; «days_required» is said under the days.
   final String? errorKey;
 
-  /// Runs a change of [days], clears the error and draws the form again.
   final void Function(VoidCallback change) onEdit;
 
   @override
@@ -136,8 +120,6 @@ class PlanDaysBlock extends StatelessWidget {
   );
 }
 
-/// «يبدأ» (a new plan) or «يسري من» (an edit): the first day, chosen on the
-/// patient's calendar, never before the patient's today.
 class PlanStartRow extends StatelessWidget {
   const PlanStartRow({
     super.key,

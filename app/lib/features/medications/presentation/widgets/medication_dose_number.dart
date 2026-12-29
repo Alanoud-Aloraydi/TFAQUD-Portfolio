@@ -1,3 +1,6 @@
+import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
+import 'package:app/core/media/photo_ref.dart';
+import 'package:app/core/media/photo_builder.dart';
 import 'package:app/core/constants/icons/tafaqod_phosphor_icons.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
@@ -7,15 +10,11 @@ import 'package:app/core/widgets/layout/inset_choice_button.dart';
 import 'package:app/core/widgets/layout/inset_field_row.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:app/features/medications/presentation/cubit/medication_schedule_form_data.dart';
-import 'package:app/features/medications/presentation/widgets/medication_photo_border.dart';
 import 'package:app/features/medications/presentation/widgets/medication_photo_circle.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Between the stepper's buttons: the dose, typed in western digits
-/// whatever the keyboard sends and centred in a narrow field, then its
-/// unit.
 class MedicationDoseNumber extends StatelessWidget {
   const MedicationDoseNumber({
     super.key,
@@ -30,7 +29,6 @@ class MedicationDoseNumber extends StatelessWidget {
   final VoidCallback onChanged;
   final FocusNode focusNode;
 
-  /// Room for «0.5» or «10» at the title size.
   static const double _width = 48;
 
   @override
@@ -61,8 +59,6 @@ class MedicationDoseNumber extends StatelessWidget {
   }
 }
 
-/// The start of a medicine's plan or record card: its photo, or a pill when
-/// it has none, at the size every kind of card uses for its leading visual.
 class MedicationLeading extends StatelessWidget {
   const MedicationLeading({
     super.key,
@@ -74,9 +70,8 @@ class MedicationLeading extends StatelessWidget {
   final String planId;
 
   @override
-  Widget build(BuildContext context) => MedicationPhotoBuilder(
-    circleId: circleId,
-    planId: planId,
+  Widget build(BuildContext context) => PhotoBuilder(
+    photo: MedicationPhoto(circleId, planId),
     builder: (BuildContext context, bytes) => bytes == null
         ? Container(
             width: AppItemCard.leading,
@@ -99,8 +94,6 @@ class MedicationLeading extends StatelessWidget {
   );
 }
 
-/// The dose's unit after its number: one unit is a word; an injection
-/// chooses between mL and units.
 class MedicationDoseUnit extends StatelessWidget {
   const MedicationDoseUnit({
     super.key,
@@ -138,8 +131,6 @@ class MedicationDoseUnit extends StatelessWidget {
   }
 }
 
-/// «وحدة الجرعة»: the unit an injection or a syrup is measured in, when the
-/// medicine has more than one.
 Future<DoseUnit?> chooseDoseUnit(
   BuildContext context, {
   required List<DoseUnit> units,

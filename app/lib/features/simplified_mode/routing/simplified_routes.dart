@@ -1,8 +1,15 @@
-import 'package:app/app/router/medical_file_paths.dart';
-import 'package:app/app/router/page_builders.dart';
-import 'package:app/app/router/require_extra.dart';
-import 'package:app/app/router/routers.dart';
-import 'package:app/core/media/private_photo_repository.dart';
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/core/media/photo_repository.dart';
+import 'package:app/features/simplified_mode/domain/usecases/simplified_settings.dart';
+import 'package:app/features/account/domain/usecases/signed_in_phone.dart';
+import 'package:app/features/simplified_mode/presentation/pages/simplified_home_screen.dart';
+import 'package:app/features/reminders/domain/usecases/dose_reminders.dart';
+import 'package:app/features/reminders/presentation/cubit/notification_taps_cubit.dart';
+import 'package:app/features/account/routing/account_routes.dart';
+import 'package:app/core/navigation/medical_file_paths.dart';
+import 'package:app/core/navigation/page_builders.dart';
+import 'package:app/core/navigation/require_extra.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/utils/shown_circle_clock.dart';
 import 'package:app/features/auth/domain/usecases/auth_use_case.dart';
 import 'package:app/features/auth/presentation/cubit/auth_cubit.dart';
@@ -10,11 +17,9 @@ import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
 import 'package:app/features/circles/presentation/cubit/medical_file_cubit.dart';
 import 'package:app/features/circles/presentation/pages/medical_file_edit_screen.dart';
 import 'package:app/features/circles/routing/circle_care_pages.dart';
-import 'package:app/features/home/routing/loaded_account_cubit.dart';
 import 'package:app/features/measurements/domain/entities/measurement_occurrence.dart';
 import 'package:app/features/simplified_mode/domain/entities/reminder_payload.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_task.dart';
-import 'package:app/features/simplified_mode/domain/repositories/simplified_settings_store.dart';
 import 'package:app/features/simplified_mode/domain/usecases/simplified_mode_use_case.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_measurement_cubit.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_cubit.dart';
@@ -34,11 +39,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
-/// The simplified mode's screens share one day ([SimplifiedModeCubit]),
-/// so a reminder, the day's list and the home always agree, and one text
-/// size. The medical file's edit page and the emergency card are the
-/// detailed mode's pages, routed inside this shell so the size holds and
-/// leaving them returns here, never to the detailed mode.
 ShellRoute simplifiedShell() {
   return ShellRoute(
     pageBuilder: iosShellPage(
@@ -48,7 +48,11 @@ ShellRoute simplifiedShell() {
       GoRoute(
         path: Routes.simplifiedMode,
         pageBuilder: iosPage(
-          (context, state) => const SimplifiedModeFeatureScreen(),
+          (context, state) => BlocProvider(
+            create: (context) =>
+                NotificationTapsCubit(GetIt.I<DoseReminders>()),
+            child: const SimplifiedHomeScreen(),
+          ),
         ),
       ),
       GoRoute(
@@ -101,9 +105,6 @@ ShellRoute simplifiedShell() {
   );
 }
 
-/// The simplified mode's screens about one task: its reminder, snoozing or
-/// skipping it, and the word after it is done. The task travels as the
-/// navigation's `extra`; without it the phone goes back to the home.
 List<RouteBase> simplifiedTaskRoutes() => <RouteBase>[
   GoRoute(
     path: Routes.simplifiedReminder,
@@ -138,11 +139,7 @@ List<RouteBase> simplifiedTaskRoutes() => <RouteBase>[
   ),
 ];
 
-/// A circle's emergency card and medical file inside the simplified shell.
 List<RouteBase> simplifiedCareRoutes() => <RouteBase>[
-  // The same card as the detailed mode's, but inside this shell and at
-  // this mode's size, like the edit page below it: «رجوع» never lands
-  // in the detailed mode.
   GoRoute(
     path: MedicalFilePaths.simplifiedEmergencyCardPath,
     pageBuilder: iosPage(
@@ -159,14 +156,15 @@ List<RouteBase> simplifiedCareRoutes() => <RouteBase>[
     pageBuilder: iosPage((context, state) {
       final String circleId = state.pathParameters['circleId']!;
       return BlocProvider(
-        create: (context) =>
-            MedicalFileCubit(GetIt.I<CirclesUseCase>(), circleId)..load(),
+        create: (context) => MedicalFileCubit(
+          GetIt.I<MedicalFileUseCase>(),
+          GetIt.I<CirclesUseCase>(),
+          circleId,
+        )..load(),
         child: SimplifiedMedicalFileScreen(circleId: circleId),
       );
     }),
   ),
-  // The detailed mode's edit page inside this shell, at this mode's
-  // size: «حفظ» and «رجوع» return to the simplified medical file.
   GoRoute(
     path: MedicalFilePaths.simplifiedMedicalFileEditPath,
     pageBuilder: iosPage(
@@ -185,20 +183,19 @@ List<RouteBase> simplifiedCareRoutes() => <RouteBase>[
   ),
 ];
 
-/// The one day ([SimplifiedModeCubit]) and the one text size every
-/// simplified screen shares, above [child].
 Widget simplifiedShellCubits({required Widget child}) => MultiBlocProvider(
   providers: [
     BlocProvider(
       create: (context) => SimplifiedModeCubit(
         GetIt.I<SimplifiedModeUseCase>(),
-        photoChanges: GetIt.I<PrivatePhotoRepository>().changes,
+        phone: GetIt.I<SignedInPhone>(),
+        photos: GetIt.I<PhotoRepository>(),
         shownClock: GetIt.I<ShownCircleClock>(),
       )..load(),
     ),
     BlocProvider(
       create: (context) =>
-          SimplifiedSettingsCubit(GetIt.I<SimplifiedSettingsStore>())..load(),
+          SimplifiedSettingsCubit(GetIt.I<SimplifiedSettings>())..load(),
     ),
   ],
   child: SimplifiedTextScale(child: child),

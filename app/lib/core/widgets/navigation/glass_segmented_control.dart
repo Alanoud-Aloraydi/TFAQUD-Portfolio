@@ -11,13 +11,6 @@ import 'package:app/core/widgets/navigation/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// iOS segmented control on Liquid Glass (design system "TFAQUD",
-/// SegmentedControl): a glass capsule, at least 44 high, with the chosen
-/// segment on a neutral translucent capsule that slides to it.
-///
-/// The thumb sits 4 inside the track and is a capsule too, so the two are
-/// concentric. The chosen segment is also bolder and in ink. In a
-/// right-to-left language the first segment is on the right.
 class GlassSegmentedControl<T extends Object> extends StatelessWidget {
   const GlassSegmentedControl({
     super.key,
@@ -28,15 +21,12 @@ class GlassSegmentedControl<T extends Object> extends StatelessWidget {
     this.counts,
   });
 
-  /// The segments in reading order: value and label.
   final Map<T, String> segments;
   final T selected;
   final ValueChanged<T>? onChanged;
 
-  /// Null enables every segment. Unavailable sections remain visible but inert.
   final Set<T>? enabledValues;
 
-  /// Optional live count displayed beside each segment label.
   final Map<T, int>? counts;
 
   @override
@@ -68,8 +58,6 @@ class GlassSegmentedControl<T extends Object> extends StatelessWidget {
   }
 }
 
-/// The capsule that slides under the chosen segment of a segmented control:
-/// the [index]th of segments [width] wide each.
 class GlassSegmentThumb extends StatelessWidget {
   const GlassSegmentThumb({
     super.key,
@@ -101,10 +89,6 @@ class GlassSegmentThumb extends StatelessWidget {
   }
 }
 
-/// The inside of a segmented control: the thumb that slides under the
-/// chosen segment and the row of segments. A tap or a horizontal drag asks
-/// [onPick] for another segment, by index, unless it is the chosen one or an
-/// unavailable one; a null [onPick] makes the control inert.
 class GlassSegmentTrack extends StatelessWidget {
   const GlassSegmentTrack({
     super.key,
@@ -170,10 +154,6 @@ class GlassSegmentTrack extends StatelessWidget {
   }
 }
 
-/// The segment a horizontal drag at [dx] reaches in a control [maxWidth]
-/// wide with [count] equal segments, or null when it is the [current] one or
-/// an unavailable one ([isEnabled] says which). In a right-to-left language
-/// the first segment is on the right, so the position is counted from there.
 int? glassSegmentDragTarget({
   required double dx,
   required double maxWidth,
@@ -189,8 +169,6 @@ int? glassSegmentDragTarget({
   return next;
 }
 
-/// One segment of a [GlassSegmentedControl]: its label, the optional live
-/// count beside it and the tap that chooses it.
 class GlassSegment extends StatelessWidget {
   const GlassSegment({
     super.key,

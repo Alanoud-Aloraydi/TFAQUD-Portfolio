@@ -2,7 +2,6 @@ import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
-/// Tokens of the normal appearance.
 const AppTokens appTokensLight = AppTokens(
   textSecondary: AppSemanticColors.textSupporting,
   focus: AppSemanticColors.textSupporting,
@@ -17,7 +16,6 @@ const AppTokens appTokensLight = AppTokens(
   glassBorder: AppSemanticColors.surfaceContent,
 );
 
-/// Tokens with iOS Increase Contrast on.
 const AppTokens appTokensContrast = AppTokens(
   textSecondary: AppSemanticColors.textPrimary,
   focus: AppSemanticColors.textSupporting,
@@ -32,7 +30,6 @@ const AppTokens appTokensContrast = AppTokens(
   glassBorder: AppSemanticColors.textSupporting,
 );
 
-/// Blends two token sets, as ThemeExtension.lerp does.
 AppTokens lerpAppTokens(AppTokens a, AppTokens b, double t) {
   return AppTokens(
     textSecondary: Color.lerp(a.textSecondary, b.textSecondary, t)!,
@@ -64,7 +61,6 @@ ColorScheme buildAppColorScheme(AppTokens tokens) {
     onTertiary: AppSemanticColors.textPrimary,
     error: AppSemanticColors.statusError,
     onError: AppSemanticColors.surfaceContent,
-    // No tinted status backgrounds: a status is its icon and its word.
     errorContainer: AppSemanticColors.background,
     onErrorContainer: tokens.errorText,
     surface: AppSemanticColors.surfaceContent,

@@ -1,3 +1,4 @@
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/circles/domain/entities/circle_member.dart';
@@ -7,9 +8,6 @@ import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 import 'package:app/features/prayer_times/domain/entities/prayer_day.dart';
 import 'package:equatable/equatable.dart';
 
-/// Everything the simplified mode shows for the patient's circle, as read
-/// from the server. Statuses are not kept here: they depend on the time,
-/// so they are worked out when shown (TodaySchedule).
 class SimplifiedDay extends Equatable {
   SimplifiedDay({
     required this.circleId,
@@ -35,43 +33,36 @@ class SimplifiedDay extends Equatable {
 
   final String circleId;
 
-  /// The name reminders show for the circle.
   final String circleName;
 
-  /// The signed-in account, and whether it is the circle's patient: who an
-  /// appointment reminder is for.
   final String accountId;
   final bool isPatient;
   final String? displayName;
   final String? avatarCode;
 
-  /// The IANA zone where the patient lives: every day and time shown is
-  /// wall clock there ([clock]).
   final String timeZone;
 
-  /// The patient's clock.
   PatientClock get clock => PatientClock(timeZone);
 
-  /// Today's and tomorrow's doses.
+  CareCircleSummary get circle => CareCircleSummary(
+    id: circleId,
+    name: circleName,
+    isPatient: isPatient,
+    timeZone: timeZone,
+  );
+
   final List<DoseOccurrence> doses;
 
-  /// Today's measurement tasks.
   final List<MeasurementOccurrence> measurements;
 
-  /// Every appointment of the circle.
   final List<CareAppointment> appointments;
 
-  /// The other members of the circle who can be called.
   final List<CircleMember> family;
 
-  /// Each medicine's reason for use («للسكر»), by plan id.
   final Map<String, String> reasons;
 
-  /// Today's prayer times; null when they could not be read.
   final PrayerDay? prayers;
 
-  /// Where the account's own city is, for the weather there; null without
-  /// a city or for one typed by hand, and then no weather is shown.
   final double? latitude;
   final double? longitude;
 
@@ -79,8 +70,6 @@ class SimplifiedDay extends Equatable {
   List<Object?> get props => simplifiedDayProps(this);
 }
 
-/// What makes two [SimplifiedDay]s equal: every field, in the order the
-/// class declares them.
 List<Object?> simplifiedDayProps(SimplifiedDay day) => <Object?>[
   day.circleId,
   day.circleName,

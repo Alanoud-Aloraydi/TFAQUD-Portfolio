@@ -1,3 +1,4 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
@@ -14,8 +15,6 @@ import 'package:app/features/measurements/presentation/widgets/measurement_paint
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// What the colours of a month chart mean, in the colours it draws with
-/// ([ChartColors]): a reading, one outside its range, and each band.
 class ChartLegend extends StatelessWidget {
   const ChartLegend({super.key, required this.target});
 
@@ -23,7 +22,6 @@ class ChartLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Blood pressure's two zones share one name.
     final Map<String, ChartBand> bands = <String, ChartBand>{
       for (final ChartBand band in target.bands) band.labelKey: band,
     };
@@ -59,7 +57,6 @@ class ChartKey extends StatelessWidget {
       DecoratedBox(
         decoration: BoxDecoration(
           color: color,
-          // A pale band still shows its edge.
           border: Border.all(color: AppSemanticColors.borderSubtle),
           borderRadius: BorderRadius.circular(AppRadius.s),
         ),
@@ -71,7 +68,6 @@ class ChartKey extends StatelessWidget {
   );
 }
 
-/// The drawing of a [chart], [height] high, spread and scrolled by [view].
 class MeasurementChartCanvas extends StatelessWidget {
   const MeasurementChartCanvas({
     super.key,
@@ -102,10 +98,6 @@ class MeasurementChartCanvas extends StatelessWidget {
   }
 }
 
-/// The touches of a month chart [width] wide: a tap ([onTap], where), and a
-/// pinch or a drag ([onView], the new view). What was under the fingers
-/// when they went down stays under them. A drag up or down still scrolls
-/// the page: it claims the touch first.
 class ChartGestures extends StatefulWidget {
   const ChartGestures({
     super.key,
@@ -127,7 +119,6 @@ class ChartGestures extends StatefulWidget {
 }
 
 class _ChartGesturesState extends State<ChartGestures> {
-  /// The view, and the focal point left of the right edge, at the start.
   ChartZoom _start = ChartZoom.none;
   double _from = 0;
 
@@ -153,14 +144,11 @@ class _ChartGesturesState extends State<ChartGestures> {
   );
 }
 
-/// «−» and «+» beside the chart's legend: the same zoom as a pinch, for
-/// one finger or a screen reader (WCAG 2.5.1). Each turns off at its end.
 class ChartZoomButtons extends StatelessWidget {
   const ChartZoomButtons({super.key, required this.zoom, required this.onZoom});
 
   final double zoom;
 
-  /// Called with how many times wider: [ChartZoom.step], or its inverse.
   final ValueChanged<double> onZoom;
 
   @override
@@ -181,8 +169,6 @@ class ChartZoomButtons extends StatelessWidget {
   );
 }
 
-/// The reading a tap [at] selects on [chart], drawn [size] big and spread
-/// by [view]; null when no reading is within reach.
 MeasurementReading? chartReadingTapped(
   Offset at, {
   required MeasurementChart chart,
@@ -207,9 +193,6 @@ MeasurementReading? chartReadingTapped(
   return chartReadingAt(scale, byDay, chart.kind, at);
 }
 
-/// The reading a tap at [at] means on a month chart drawn with [scale]: the
-/// nearest dot or capsule within a finger's reach, among those in view;
-/// null when none is that close. [byDay] is the month's readingsByDay.
 MeasurementReading? chartReadingAt(
   ChartScale scale,
   Map<int, List<MeasurementReading>> byDay,
@@ -224,7 +207,7 @@ MeasurementReading? chartReadingAt(
     for (int index = 0; index < entry.value.length; index++) {
       final MeasurementReading reading = entry.value[index];
       final double x = scale.center(entry.key, index, entry.value.length);
-      // Zoomed in, a reading scrolled out of view cannot be tapped.
+      // Zoomed in a reading scrolled out of view cannot be tapped
       if (x < ChartScale.chartLeft || x > scale.right) continue;
       final double dx = (x - at.dx).abs();
       final double dy = _verticalMiss(scale, reading, kind, at.dy);
@@ -237,8 +220,6 @@ MeasurementReading? chartReadingAt(
   return nearest;
 }
 
-/// How far [dy] is above or below [reading]: a glucose reading is a dot, a
-/// pressure reading the capsule between its two numbers.
 double _verticalMiss(
   ChartScale scale,
   MeasurementReading reading,

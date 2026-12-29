@@ -1,5 +1,6 @@
+import 'package:app/core/media/photo_builder.dart';
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/localization/arabic_names.dart';
-import 'package:app/core/media/person_photo_editor.dart';
 import 'package:app/core/theme/care_visuals.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/utils/recordable_now.dart';
@@ -14,13 +15,11 @@ import 'package:app/features/medications/presentation/widgets/dose_record_contro
 import 'package:app/features/medications/presentation/widgets/dose_row_status.dart';
 import 'package:app/features/medications/presentation/widgets/dose_strength_line.dart';
 import 'package:app/features/medications/presentation/widgets/dose_text.dart';
-import 'package:app/features/medications/presentation/widgets/medication_photo_border.dart';
 import 'package:app/features/medications/presentation/widgets/medication_photo_circle.dart';
 import 'package:app/features/medications/presentation/widgets/navigate_to_medication.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// A dose in «اليوم»: a [CareItemRow] whose tap opens the medicine.
 class TodayDoseRow extends StatelessWidget {
   const TodayDoseRow({
     super.key,
@@ -33,7 +32,6 @@ class TodayDoseRow extends StatelessWidget {
   final DoseOccurrence occurrence;
   final String circleId;
 
-  /// Passed on to the medicine's page.
   final bool canManage;
   final DateTime now;
 
@@ -66,8 +64,6 @@ class TodayDoseRow extends StatelessWidget {
   }
 }
 
-/// What a dose row says under its two first lines: how late it was, who
-/// recorded it, and the reason a skipped dose was not taken.
 List<Widget> doseRowDetails(
   BuildContext context,
   DoseOccurrence occurrence,
@@ -81,11 +77,10 @@ List<Widget> doseRowDetails(
     if (record?.recordedByName case final String name)
       RecorderLine(
         name: name,
-        photoPath: personPhotoPath(circleId, record!.recordedByAccountId),
+        photo: PhotoRef.person(circleId, record!.recordedByAccountId),
         avatarCode: record.recordedByAvatarCode,
       ),
-    if (record?.outcome == DoseOutcome.skipped &&
-        record?.skipReasonCode != null)
+    if (record?.outcome == DoseOutcome.skipped && record?.skipReason != null)
       Text(
         context.tr(
           'medications.skip_reason_line',
@@ -96,11 +91,9 @@ List<Widget> doseRowDetails(
   ];
 }
 
-/// The medicine and its strength, «ميتفورمين 500 ملغ».
 String doseRowTitle(BuildContext context, DoseOccurrence occurrence) =>
     '${occurrence.name} ${doseStrengthText(context, occurrence)}';
 
-/// How much is taken, and how, «قرص واحد، بعد الأكل».
 String doseRowSubtitle(BuildContext context, DoseOccurrence occurrence) {
   final String dose = formatMedicationDose(
     context,
@@ -112,8 +105,6 @@ String doseRowSubtitle(BuildContext context, DoseOccurrence occurrence) {
       : '$dose، ${occurrence.instructions}';
 }
 
-/// The whole row in one sentence. The name first, then the clock: a day of
-/// four doses otherwise opens every row with a number.
 String doseRowSpokenLabel(
   BuildContext context,
   DoseOccurrence occurrence,
@@ -129,8 +120,6 @@ String doseRowSpokenLabel(
   ].join('، ');
 }
 
-/// The start of a dose row: the medicine's photo when it has one, otherwise
-/// the shared medicine icon. Both are the same size, so the rows line up.
 class DoseRowLeading extends StatelessWidget {
   const DoseRowLeading({
     super.key,
@@ -147,9 +136,8 @@ class DoseRowLeading extends StatelessWidget {
       icon: CareVisuals.medicationIcon,
       background: CareVisuals.medicationTile,
     );
-    return MedicationPhotoBuilder(
-      circleId: circleId,
-      planId: planId,
+    return PhotoBuilder(
+      photo: MedicationPhoto(circleId, planId),
       builder: (BuildContext context, bytes) => bytes == null
           ? icon
           : MedicationPhotoImage(

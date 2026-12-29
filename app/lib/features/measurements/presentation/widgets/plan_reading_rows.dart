@@ -1,3 +1,4 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
@@ -11,10 +12,6 @@ import 'package:app/features/measurements/presentation/cubit/plan_schedule_draft
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The rows of every reading of a plan: its time, then its «حالة القياس»,
-/// and «إضافة قراءة» ([onAdd]) while more may be added. [onEdit] runs a
-/// change and clears the error shown; [errorKey] «times_repeat» is said
-/// under each of the same times.
 List<Widget> planReadingRows({
   required List<PlanReadingDraft> readings,
   required MeasurementKind kind,
@@ -40,7 +37,6 @@ List<Widget> planReadingRows({
     PlanAddReadingRow(onAdd: onAdd),
 ];
 
-/// «إضافة قراءة»: one more reading time in the plan.
 class PlanAddReadingRow extends StatelessWidget {
   const PlanAddReadingRow({super.key, required this.onAdd});
 
@@ -54,8 +50,6 @@ class PlanAddReadingRow extends StatelessWidget {
   );
 }
 
-/// «حالة القياس» of reading [index] of a plan: the chips of its kind.
-/// [onEdit] runs a change and clears the error shown.
 class PlanReadingStateBlock extends StatelessWidget {
   const PlanReadingStateBlock({
     super.key,
@@ -98,14 +92,11 @@ class PlanReadingStateBlock extends StatelessWidget {
   }
 }
 
-/// «القراءة 2» when there are several readings, «الوقت» for a single one.
 String planReadingLabel(BuildContext context, int count, int index) =>
     count == 1
     ? context.tr('measurements.time')
     : context.tr('measurements.reading_number', args: ['${index + 1}']);
 
-/// The time of reading [index] of a plan, and «حذف» for all but a single
-/// reading. [onEdit] runs a change and clears the error shown.
 class PlanReadingTimeRow extends StatelessWidget {
   const PlanReadingTimeRow({
     super.key,
@@ -118,7 +109,6 @@ class PlanReadingTimeRow extends StatelessWidget {
   final List<PlanReadingDraft> readings;
   final int index;
 
-  /// The form was refused for two same times: said under each of them.
   final bool repeated;
   final void Function(VoidCallback change) onEdit;
 

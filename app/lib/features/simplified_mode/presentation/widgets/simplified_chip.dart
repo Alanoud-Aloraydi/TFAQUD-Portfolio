@@ -2,8 +2,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_sty
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_task_mark.dart';
 import 'package:flutter/material.dart';
 
-/// A small grey label («مع الأكل»), or a tappable choice when [onTap] is
-/// set.
 class SimplifiedChip extends StatelessWidget {
   const SimplifiedChip(
     this.text, {
@@ -21,15 +19,11 @@ class SimplifiedChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool choice = onTap != null;
-    // A choice says whether it is the chosen one; a plain label says nothing
-    // beyond its text.
     final Color fill = simplifiedChipFill(
       onDark: onDark,
       selected: selected,
       choice: choice,
     );
-    // A choice is at least [SimplifiedStyle.touch] high, and grows with a
-    // large text.
     final Widget body = Container(
       constraints: choice
           ? const BoxConstraints(minHeight: SimplifiedStyle.touch)
@@ -58,8 +52,6 @@ class SimplifiedChip extends StatelessWidget {
   }
 }
 
-/// The fill of a chip: faint on a dark ground, tinted when chosen, clear
-/// for an unchosen choice, grey for a plain label.
 Color simplifiedChipFill({
   required bool onDark,
   required bool selected,

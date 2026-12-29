@@ -1,46 +1,36 @@
-"""Shared test setup.
-
-Every test gets:
-  - an app in the "testing" environment (fake SMS only, fixed secret key);
-  - a clock that the test can move forward;
-  - no network access at all, so no real SMS can leave the machine.
-"""
-
+import re
 import socket
 
 import pytest
 
-from app import create_app, metrics, resilience
+from app import create_app
+from app.core import metrics, resilience
 from app.auth.otp_memory import InMemoryOtpStore
-from app.authz import InMemoryCircleAccess
-from app.clock import ManualClock
+from app.care.authz import InMemoryCircleAccess
+from app.core.clock import ManualClock
 from app.users.store import InMemoryUserStore
 
 
 @pytest.fixture(autouse=True)
 def isolate_database_environment(monkeypatch):
-    """Unit tests never inherit a developer or container database target."""
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.delenv("DATABASE_HOST", raising=False)
 
 
 @pytest.fixture(autouse=True)
-def isolate_sms_environment(monkeypatch):
-    """Unit tests never inherit the real SMS settings of a developer's .env."""
-    monkeypatch.delenv("SMS_BACKEND", raising=False)
-    monkeypatch.delenv("AUTHENTICA_API_KEY", raising=False)
+def isolate_email_environment(monkeypatch):
+    monkeypatch.delenv("EMAIL_BACKEND", raising=False)
+    monkeypatch.delenv("BREVO_API_KEY", raising=False)
 
 
 @pytest.fixture(autouse=True)
 def closed_breakers_and_no_counts():
-    """Each test starts with every circuit breaker closed and no counts."""
     resilience.reset_all()
     metrics.reset()
 
 
 @pytest.fixture(autouse=True)
 def block_network(monkeypatch):
-    """Fail any test that tries to open a network connection."""
 
     def refuse(*args, **kwargs):
         raise AssertionError("A test tried to open a network connection.")
@@ -51,7 +41,6 @@ def block_network(monkeypatch):
 
 @pytest.fixture
 def clock():
-    """Start at 2026-10-15 12:00 UTC; advance only when requested by a test."""
     return ManualClock()
 
 
@@ -62,7 +51,6 @@ def circle_access():
 
 @pytest.fixture
 def otp_store():
-    """Where the sign-in code requests are kept, so a test can look inside."""
     return InMemoryOtpStore()
 
 
@@ -88,9 +76,8 @@ def client(app):
 
 
 @pytest.fixture
-def sms(app):
-    """The fake SMS sender the app is using."""
-    return app.extensions["sms_sender"]
+def mail(app):
+    return app.extensions["email_sender"]
 
 
 @pytest.fixture
@@ -100,15 +87,22 @@ def sessions(app):
 
 @pytest.fixture
 def signed_in_account(user_store, clock):
-    """A stored test identity for session and authorization tests."""
-    return user_store.get_or_create_by_phone("+966501234567", clock.now())[0]
+    user, _ = user_store.get_or_create_by_email(
+        "noura@example.com", clock.now()
+    )
+    return user
 
 
 @pytest.fixture
 def signed_in(sessions, signed_in_account):
-    """A user with a fresh session, as if F01 had just verified their OTP."""
     return sessions.create_session(signed_in_account.id)
 
 
 def bearer(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
+
+
+def code_sent_to(sender, email: str) -> str:
+    """The code in the last email the fake sender kept for this address"""
+    subject = [sent.subject for sent in sender.outbox if sent.to == email][-1]
+    return re.search(r"[0-9]{6}$", subject).group()

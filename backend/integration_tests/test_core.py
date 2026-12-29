@@ -8,10 +8,10 @@ from sqlalchemy import delete, inspect, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database import db
-from app.authz import PostgresCircleAccess
-from app.authz import CircleRole
-from app.errors import Forbidden, ValidationFailed
+from app.core.database import db
+from app.care.authz import PostgresCircleAccess
+from app.care.authz import CircleRole
+from app.core.errors import Forbidden, ValidationFailed
 from app.models import Account, CareCircle, CareCircleRequest
 from app.models import CareCircleManager, CareCircleInvitation
 from app.users.postgres import PostgresUserStore
@@ -53,6 +53,7 @@ def test_migrations_create_care_authentication_and_medical_tables(database):
         "medication_schedule_month_day",
         "medication_dose_record",
         "medication_extra_dose",
+        "account_identity",
         "account_photo",
         "care_circle_photo",
         "medication_plan_photo",
@@ -65,6 +66,8 @@ def test_migrations_create_care_authentication_and_medical_tables(database):
         "appointment_companion",
         "appointment_visit",
         "notification_log",
+        "push_outbox",
+        "stored_file",
         "task_snooze",
     }
 
@@ -193,7 +196,7 @@ def test_creation_requires_consent_and_completion(database, account):
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "simplified",
     )
     assert count(database, CareCircle) == 0
@@ -241,7 +244,7 @@ def test_completion_supersedes_competing_requests(database, account):
             database,
             "request_creation",
             owner.id,
-            patient.phone_number,
+            patient.email,
             "detailed",
         )
         for owner in (first, second)
@@ -270,7 +273,7 @@ def test_self_creation_supersedes_pending_request(database, account):
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "detailed",
     )
     run(database, "create_self", patient.id, "My care", BIRTH, "Riyadh")
@@ -286,10 +289,10 @@ def test_invitation_resend_and_acceptance_are_idempotent(database, account):
     owner, target = account(), account()
     circle = offline_circle(database, owner)
     first = run(
-        database, "invite_manager", owner.id, circle.id, target.phone_number
+        database, "invite_manager", owner.id, circle.id, target.email
     )
     resent = run(
-        database, "invite_manager", owner.id, circle.id, target.phone_number
+        database, "invite_manager", owner.id, circle.id, target.email
     )
     assert first.id == resent.id
     for _ in range(2):
@@ -308,7 +311,7 @@ def test_simplified_account_cannot_accept_management(database, account):
     owner, target = account(), account("simplified")
     circle = offline_circle(database, owner)
     invitation = run(
-        database, "invite_manager", owner.id, circle.id, target.phone_number
+        database, "invite_manager", owner.id, circle.id, target.email
     )
     with pytest.raises(ValidationFailed, match="cannot change"):
         run(database, "respond_invitation", target.id, invitation.id, True)
@@ -316,20 +319,20 @@ def test_simplified_account_cannot_accept_management(database, account):
 
 
 def test_wrong_account_cannot_respond(database, account):
-    """Caller identity is matched against the verified target phone."""
+    """Caller identity is matched against the invited account."""
     owner, target, stranger = account(), account(), account()
     request = run(
         database,
         "request_creation",
         owner.id,
-        target.phone_number,
+        target.email,
         "detailed",
     )
     with pytest.raises(Forbidden):
         run(database, "respond_creation", stranger.id, request.id, True)
     circle = offline_circle(database, owner)
     invitation = run(
-        database, "invite_manager", owner.id, circle.id, target.phone_number
+        database, "invite_manager", owner.id, circle.id, target.email
     )
     with pytest.raises(Forbidden):
         run(database, "respond_invitation", stranger.id, invitation.id, True)
@@ -381,7 +384,7 @@ def test_invitation_survives_sender_account_deletion(database, account):
     circle = offline_circle(database, owner)
     add_manager(database, owner, circle, other)
     invitation = run(
-        database, "invite_manager", owner.id, circle.id, target.phone_number
+        database, "invite_manager", owner.id, circle.id, target.email
     )
     run(database, "delete_account", owner.id)
     with Session(database) as session:
@@ -419,7 +422,7 @@ def test_parallel_self_and_request_creation_make_one_circle(database, account):
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "detailed",
     )
     run(database, "respond_creation", patient.id, request.id, True)
@@ -459,12 +462,14 @@ def test_parallel_self_and_request_creation_make_one_circle(database, account):
 def test_postgres_adapter_preserves_user_contract(database, database_app):
     """The account survives a fresh app context and keeps API fields."""
     store = PostgresUserStore()
-    first, created = store.get_or_create_by_phone("+966501234567", NOW)
+    first, created = store.get_or_create_by_email("nora@example.com", NOW)
     assert created and not first.profile_complete
-    saved = store.update_profile(first.id, "Nora", "Family", "Nora")
+    saved = store.update_profile(
+        first.id, first_name="Nora", last_name="Family", display_name="Nora"
+    )
     with database_app.app_context():
-        second, created = PostgresUserStore().get_or_create_by_phone(
-            first.phone, NOW
+        second, created = PostgresUserStore().get_or_create_by_email(
+            first.email, NOW
         )
         assert not created
         assert second.id == first.id
@@ -480,9 +485,9 @@ def test_schema_rejects_completed_request_without_circle(database, account):
             connection.execute(
                 text(
                     "INSERT INTO care_circle_request "
-                    "(requested_by_account_id, patient_phone_number, "
+                    "(requested_by_account_id, addressee, "
                     "proposed_app_mode, status) "
-                    "VALUES (:owner, '+966501234568', "
+                    "VALUES (:owner, 'later@example.com', "
                     "'detailed', 'completed')"
                 ),
                 {"owner": owner.id},

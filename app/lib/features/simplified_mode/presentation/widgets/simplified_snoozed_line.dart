@@ -1,7 +1,6 @@
-import 'package:app/app/services/reminders/dose_reminders.dart'
-    show SharedSnooze;
+import 'package:app/core/reminders/shared_snooze.dart';
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/media/person_photo.dart';
-import 'package:app/core/media/person_photo_editor.dart';
 import 'package:app/features/simplified_mode/domain/entities/prayer_period.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_day.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_task.dart';
@@ -11,9 +10,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_tex
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The line of a task put off ([text], from [simplifiedSnoozed]). When
-/// someone of the family put it off, their photo comes before their name:
-/// «التذكير مؤجّل إلى 2:09 مساءً، [photo] لين».
 class SimplifiedSnoozedLine extends StatelessWidget {
   const SimplifiedSnoozedLine({
     super.key,
@@ -38,8 +34,6 @@ class SimplifiedSnoozedLine extends StatelessWidget {
       'simplified_mode.snoozed_by',
       args: <String>[at, name],
     );
-    // This phone's own snooze, or one without a name, says it in words.
-    // The comma of «…، لين» is the photo's place.
     if (text != by) return Text(text, style: style);
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -52,7 +46,7 @@ class SimplifiedSnoozedLine extends StatelessWidget {
         ),
         PersonPhoto(
           name: name,
-          photoPath: personPhotoPath(day.circleId, shared.byAccountId),
+          photo: PhotoRef.person(day.circleId, shared.byAccountId),
           avatarCode: shared.byAvatarCode,
           size: 26,
         ),
@@ -62,7 +56,6 @@ class SimplifiedSnoozedLine extends StatelessWidget {
   }
 }
 
-/// What the next card says, in its order.
 List<String> simplifiedNextLines(
   BuildContext context,
   TodayTask task,
@@ -76,9 +69,6 @@ List<String> simplifiedNextLines(
     simplifiedTime(context, task.time),
     if (period != null) simplifiedPeriod(context, period),
     simplifiedTaskTitle(context, task),
-    // The amount, not the strength. «حبة واحدة» is what the patient
-    // acts on; «81 ملغ» is for whoever manages the plan, and spoken it
-    // is a whole clause between them and the next thing they need.
     if (task.dose case final dose?) ...<String>[
       simplifiedDoseAmount(context, dose),
     ],
@@ -86,11 +76,9 @@ List<String> simplifiedNextLines(
   ];
 }
 
-/// The part of the day [task] falls in, or null without today's prayers.
 PrayerPeriod? simplifiedNextPeriod(TodayTask task, SimplifiedDay day) =>
     day.prayers == null ? null : prayerPeriodOf(task.time, day.prayers!);
 
-/// «التالي، بعد ساعتين», or «فات موعده» («تأكيد الحضور» for a visit).
 String simplifiedNextWhen(BuildContext context, TodayTask task, DateTime now) =>
     task.status == TodayTaskStatus.late
     ? simplifiedLate(context, task)

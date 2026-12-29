@@ -7,8 +7,7 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The plans offered in the add sheet, in order. A plan whose callback is
-/// null is left out, because the account may not edit that area.
+// A plan whose callback is null is left out because the account may not edit that area
 List<Widget> homeAddPlanOptions(
   BuildContext context, {
   required String circleId,
@@ -39,7 +38,6 @@ List<Widget> homeAddPlanOptions(
     ),
 ];
 
-/// The [plans] with a line between each two of them.
 List<Widget> homeAddPlanRows(List<Widget> plans) => <Widget>[
   for (int i = 0; i < plans.length; i++) ...<Widget>[
     if (i > 0) const HomeAddRowDivider(),
@@ -47,7 +45,6 @@ List<Widget> homeAddPlanRows(List<Widget> plans) => <Widget>[
   ],
 ];
 
-/// The line between two plans, from the start of their text.
 class HomeAddRowDivider extends StatelessWidget {
   const HomeAddRowDivider({super.key});
 
@@ -59,7 +56,6 @@ class HomeAddRowDivider extends StatelessWidget {
   );
 }
 
-/// One plan: an icon tile, the name and what it does, and a chevron.
 class HomeAddPlanOption extends StatelessWidget {
   const HomeAddPlanOption({
     required this.icon,
@@ -102,11 +98,8 @@ class HomeAddPlanOption extends StatelessWidget {
   );
 }
 
-/// The icon tile of a plan option.
 const double _tile = AppSizes.avatar;
 
-/// The row of one plan: the icon tile, the name and what it does, and a
-/// chevron at the end.
 List<Widget> homeAddPlanOptionRow(
   BuildContext context, {
   required IconData icon,

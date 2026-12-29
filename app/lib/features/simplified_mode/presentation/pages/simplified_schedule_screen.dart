@@ -1,18 +1,21 @@
+import 'package:app/features/simplified_mode/presentation/widgets/simplified_contact_lines.dart';
+import 'package:app/features/medications/domain/entities/dose_snooze.dart';
+
 import 'dart:math' as math;
 
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/theme/app_text_theme.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/core/widgets/loading/loading_note.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
-import 'package:app/features/medications/domain/entities/snooze_limit.dart';
+import 'package:app/features/snoozes/domain/entities/snooze_limit.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_day.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_schedule.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_task.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_cubit.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_state.dart';
-import 'package:app/features/simplified_mode/presentation/pages/simplified_schedule_task_rows.dart';
+import 'package:app/features/simplified_mode/presentation/widgets/simplified_schedule_task_rows.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_dark_choice.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_page.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_segmented.dart';
@@ -25,7 +28,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// «جدول اليوم»: today's tasks in time order, under the prayer they follow.
 class SimplifiedScheduleScreen extends StatefulWidget {
   const SimplifiedScheduleScreen({super.key});
 
@@ -35,7 +37,6 @@ class SimplifiedScheduleScreen extends StatefulWidget {
 }
 
 class _SimplifiedScheduleScreenState extends State<SimplifiedScheduleScreen> {
-  /// Null shows every kind («الكل»).
   TodayTaskKind? _filter;
 
   @override
@@ -62,8 +63,6 @@ class _SimplifiedScheduleScreenState extends State<SimplifiedScheduleScreen> {
   }
 }
 
-/// The day's progress, the kind filter and the tasks of [day] in time
-/// order, under the prayer they follow.
 class SimplifiedScheduleCard extends StatelessWidget {
   const SimplifiedScheduleCard({
     super.key,
@@ -76,7 +75,6 @@ class SimplifiedScheduleCard extends StatelessWidget {
   final SimplifiedDay day;
   final SimplifiedModeState state;
 
-  /// Null shows every kind («الكل»).
   final TodayTaskKind? filter;
   final ValueChanged<TodayTaskKind?> onFilterChanged;
 
@@ -117,7 +115,6 @@ class SimplifiedScheduleCard extends StatelessWidget {
   }
 }
 
-/// How many of the day's tasks are done.
 class SimplifiedScheduleSummary extends StatelessWidget {
   const SimplifiedScheduleSummary({super.key, required this.schedule});
 
@@ -175,8 +172,6 @@ class SimplifiedScheduleFilters extends StatelessWidget {
   }
 }
 
-/// One kind to filter the schedule by: a pill, dark while it is the one
-/// chosen.
 class SimplifiedScheduleFilter extends StatelessWidget {
   const SimplifiedScheduleFilter({
     super.key,
@@ -219,13 +214,9 @@ class SimplifiedScheduleFilter extends StatelessWidget {
   }
 }
 
-/// «متى أذكّرك؟»: the detailed mode's ruler, larger, on this mode's dark
-/// ground. It scrolls when the text is large, so nothing is cut off.
 class SimplifiedSnoozeScreen extends StatefulWidget {
   const SimplifiedSnoozeScreen({super.key, required this.task});
 
-  /// The dose or measurement the patient chose to put off; appointments
-  /// are not put off.
   final TodayTask task;
 
   @override
@@ -233,7 +224,6 @@ class SimplifiedSnoozeScreen extends StatefulWidget {
 }
 
 class _SimplifiedSnoozeScreenState extends State<SimplifiedSnoozeScreen> {
-  /// 15 minutes to start with, as the detailed sheet, when there is room.
   int _minutes = 15;
 
   Future<void> _confirm(int minutes) async {
@@ -274,9 +264,6 @@ class _SimplifiedSnoozeScreenState extends State<SimplifiedSnoozeScreen> {
   }
 }
 
-/// How long [task] may be put off from [now]. A dose is never pushed past
-/// halfway to the next dose of the same medicine, the same rule the
-/// detailed mode's ruler follows; anything else has the plain limit.
 Duration simplifiedSnoozeLimit(
   BuildContext context,
   TodayTask task,

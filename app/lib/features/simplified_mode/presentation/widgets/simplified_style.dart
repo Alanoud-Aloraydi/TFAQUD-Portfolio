@@ -4,27 +4,18 @@ import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// The simplified mode's own scale over the app's tokens: larger type
-/// (nothing below 18), bigger touch targets and one big action height, for
-/// a patient who reads and taps less easily. Its colors are
-/// [SimplifiedColors].
 abstract final class SimplifiedStyle {
-  // Layout.
   static const double page = AppSpacing.space5;
   static const double gap = AppSpacing.lg;
   static const double pad = AppSpacing.space5;
   static const double radius = AppRadius.l;
 
-  /// The smallest tap target of the mode.
   static const double touch = 56;
 
-  /// The height of a main action («أخذته الآن»).
   static const double action = 72;
 
-  /// A round answer of a full-screen reminder.
   static const double answer = 104;
 
-  // Type sizes.
   static const double caption = 18;
   static const double body = 20;
   static const double title = 22;
@@ -62,8 +53,6 @@ abstract final class SimplifiedStyle {
       TextStyle(fontSize: size, fontWeight: weight, color: color, height: 1.5);
 }
 
-/// The simplified mode's color roles over the app's semantic colors; only
-/// their roles here are named.
 abstract final class SimplifiedColors {
   static const Color ink = AppSemanticColors.textPrimary;
   static const Color muted = AppSemanticColors.textSupporting;
@@ -73,8 +62,6 @@ abstract final class SimplifiedColors {
   static const Color control = AppSemanticColors.borderControlBase;
   static const Color accent = AppSemanticColors.actionPrimary;
 
-  /// The fill of the one action a screen asks for, deep enough to carry
-  /// over the mode's tinted cards.
   static const Color accentStrong = AppSemanticColors.actionStrong;
   static const Color accentTint = AppSemanticColors.selectedSurface;
   static const Color success = AppSemanticColors.statusSuccess;
@@ -88,13 +75,9 @@ abstract final class SimplifiedColors {
   static const Color onDarkMuted = AppSemanticColors.onInkSupporting;
   static const Color clear = AppSemanticColors.transparent;
 
-  /// The calm dark ground of a full-screen reminder, like a call: one
-  /// colour, never a gradient.
   static const Color reminderGround = AppSemanticColors.textPrimary;
 
-  /// The ground of «تم، يعطيك العافية»: one colour, the light lavender.
   static const Color doneGround = AppSemanticColors.selectedSurface;
 
-  /// Something done, in the detailed mode's «تم أخذها»: the pale green.
   static const Color successTint = AppSemanticColors.surfaceSuccess;
 }

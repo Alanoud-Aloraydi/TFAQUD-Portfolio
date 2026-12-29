@@ -14,8 +14,6 @@ import 'package:app/features/medications/presentation/widgets/medication_photo_c
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// What the next task is and when: its kind and name, the day and time, the
-/// time left when it is within two days, and who goes with a visit.
 class NextTaskSummary extends StatelessWidget {
   const NextTaskSummary({
     super.key,
@@ -36,8 +34,6 @@ class NextTaskSummary extends StatelessWidget {
     final relative = afterDuration(context, minutes);
     final time =
         task.medication?.time ?? measurement?.time ?? appointment!.time;
-    // What the task is reads as one sentence; the answer below stays
-    // a button of its own.
     return MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,8 +60,6 @@ class NextTaskSummary extends StatelessWidget {
   }
 }
 
-/// The name of [task]: the medicine's, the measurement's kind, or the
-/// visit's title.
 String nextTaskTitle(BuildContext context, NextTask task) {
   final measurement = task.measurement;
   return task.medication?.name ??
@@ -78,8 +72,6 @@ String nextTaskTitle(BuildContext context, NextTask task) {
             ));
 }
 
-/// How the card of [task] shows its kind: the words over the name, the
-/// icon, and the color of the circle behind the icon.
 (String headerKey, IconData icon, Color iconBackground) nextTaskLook(
   NextTask task,
 ) => task.medication != null
@@ -100,9 +92,6 @@ String nextTaskTitle(BuildContext context, NextTask task) {
         CareVisuals.appointmentTile,
       );
 
-/// The top of the next task's card: the round icon of its kind (a dose's
-/// medicine photo when it has one), then which kind of task it is over its
-/// name.
 class NextTaskHeader extends StatelessWidget {
   const NextTaskHeader({super.key, required this.task, required this.circleId});
 

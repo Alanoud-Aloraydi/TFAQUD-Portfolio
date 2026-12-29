@@ -63,7 +63,7 @@ void main() {
           record: MeasurementReading(
             id: 'r-1',
             kind: MeasurementKind.glucose,
-            outcome: 'read',
+            outcome: MeasurementOutcome.read,
             recordedAt: DateTime.utc(2026, 11, 11, 8),
             valueOne: 100,
           ),
@@ -116,7 +116,6 @@ void main() {
         next(DateTime.utc(2026, 11, 20, 12, 40), visits, later)?.appointment,
         isNotNull,
       );
-      // At 13:00 the reading comes after it: the visit leaves the card.
       expect(
         next(DateTime.utc(2026, 11, 20, 13), visits, later)?.appointment,
         isNull,

@@ -1,4 +1,4 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
@@ -10,13 +10,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The waiting state after a request is sent (CREAT-05): the circle does not
-/// exist yet, and the page says who has to answer. The button goes back to
-/// the home page.
 class RequestSentView extends StatelessWidget {
   const RequestSentView({super.key, required this.request});
 
-  /// The gap above the round mark, which stands in for a page heading.
   static const double topGap = 48;
 
   final SentCircleRequest request;
@@ -59,8 +55,6 @@ class RequestSentView extends StatelessWidget {
   }
 }
 
-/// The avatar with the sender's first letter, their name and a short line
-/// saying what they asked, at the top of the request card.
 Widget requestSenderRow(BuildContext context, String name) {
   final TextTheme text = Theme.of(context).textTheme;
   return Row(

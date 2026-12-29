@@ -1,4 +1,4 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/buttons/edit_action.dart';
 import 'package:app/core/widgets/layout/content_switcher.dart';
@@ -13,8 +13,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// What «حسابي» puts on the screen: the page header with its close and edit
-/// buttons, and whatever the status asks for below it.
 Widget accountContent(
   BuildContext context,
   AccountCubit cubit,
@@ -25,12 +23,9 @@ Widget accountContent(
     children: <Widget>[
       StepHeader(
         title: context.tr('account.title'),
-        // The page is a modal: the close button takes it down.
         onClose: context.canPop()
             ? () => context.pop()
             : () => context.go(Routes.today),
-        // The app's one edit affordance, as «الملف الصحي» shows it: the
-        // header has room, so the pencil keeps its word.
         trailing: state.status == AccountStatus.ready
             ? EditAction(
                 tooltip: context.tr('account.edit'),
@@ -40,7 +35,6 @@ Widget accountContent(
       ),
       const SizedBox(height: AppSpacing.lg),
       Expanded(
-        // Loading, error and content fade into each other.
         child: ContentSwitcher(
           stateKey: state.status,
           child: accountBody(context, cubit, state),
@@ -50,18 +44,14 @@ Widget accountContent(
   );
 }
 
-/// Opens the edit page and reads the account again when it saved.
 Future<void> _edit(BuildContext context, AccountCubit cubit) async {
   final saved = await context.push<bool>(Routes.accountEdit);
   if (saved == true && !cubit.isClosed) await cubit.load();
 }
 
-/// The top of the name editor: cancel, the title, and save, which waits
-/// until the account is read and no save is running.
 class AccountEditBar extends StatelessWidget {
   const AccountEditBar({super.key, required this.onSave});
 
-  /// Null while saving is not possible.
   final VoidCallback? onSave;
 
   @override
@@ -88,8 +78,6 @@ class AccountEditBar extends StatelessWidget {
   }
 }
 
-/// What «حسابي» shows for each status: the skeleton while it loads, the
-/// reason and a retry when the read failed, and the account itself.
 Widget accountBody(
   BuildContext context,
   AccountCubit cubit,
@@ -105,7 +93,6 @@ Widget accountBody(
   }
 }
 
-/// Why the read failed, and a button that tries it again.
 Widget _failure(BuildContext context, AccountCubit cubit, AccountState state) {
   return Center(
     child: Column(
@@ -125,7 +112,6 @@ Widget _failure(BuildContext context, AccountCubit cubit, AccountState state) {
   );
 }
 
-/// The account itself: the page's sections in a list that pulls to refresh.
 Widget accountReadyView(
   BuildContext context,
   AccountCubit cubit,

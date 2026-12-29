@@ -4,9 +4,6 @@ import 'package:app/core/widgets/layout/inset_group.dart';
 import 'package:app/core/widgets/layout/inset_row.dart';
 import 'package:flutter/material.dart';
 
-/// A field that opens a picker when tapped (the birth date and the city), in
-/// the design system's form row: the small label on the right, the value (or
-/// [hint] until the user picks) right after it, and [icon] at the end.
 class PickerField extends StatelessWidget {
   const PickerField({
     super.key,
@@ -26,7 +23,6 @@ class PickerField extends StatelessWidget {
   final String? value;
   final String? errorText;
 
-  /// A line under the field, such as a birth date in the other calendar.
   final String? note;
 
   @override

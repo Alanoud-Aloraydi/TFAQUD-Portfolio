@@ -2,8 +2,6 @@ import 'package:app/features/home/domain/entities/export_period.dart';
 import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
 
-/// The first day anything was planned: where «السجل كاملًا» starts. Null
-/// when nothing was.
 DateTime? earliestPlannedDay(
   List<MedicationPlan> plans,
   List<MeasurementPlan> measurementPlans,
@@ -16,8 +14,6 @@ DateTime? earliestPlannedDay(
   return dates.firstOrNull;
 }
 
-/// The name of the exported file: «`tafaqod-<patient>-<from>-<to>.pdf`», with
-/// only letters and digits (Arabic or Latin) so every share target accepts it.
 String exportFilename(String? patientName, ExportPeriod period) {
   final String safe = (patientName ?? 'record').trim().replaceAll(
     RegExp(r'[^A-Za-z0-9؀-ۿ]+'),

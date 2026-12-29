@@ -12,7 +12,6 @@ void main() {
     addTearDown(lower.dispose);
     await tester.pumpWidget(
       MaterialApp(
-        // The rows read the app's colours, as on every page.
         theme: AppTheme.lightTheme,
         home: Directionality(
           textDirection: TextDirection.rtl,
@@ -43,7 +42,6 @@ void main() {
     final Rect top = tester.getRect(boxes.at(0));
     final Rect bottom = tester.getRect(boxes.at(1));
     expect(top.bottom, lessThanOrEqualTo(bottom.top));
-    // On an Arabic page the name is on the right, the box on the left.
     final Rect name = tester.getRect(find.text('الانقباضي'));
     expect(name.left, greaterThan(top.right));
 

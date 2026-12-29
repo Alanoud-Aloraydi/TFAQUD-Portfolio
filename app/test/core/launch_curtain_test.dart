@@ -4,7 +4,6 @@ import 'package:app/core/widgets/loading/pulsing_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The app under the launch curtain, as main.dart puts it.
 Future<void> _start(WidgetTester tester) => tester.pumpWidget(
   const MediaQuery(
     data: MediaQueryData(size: Size(400, 800)),
@@ -15,7 +14,6 @@ Future<void> _start(WidgetTester tester) => tester.pumpWidget(
   ),
 );
 
-/// A frame past the fade: an animation ends only after its last moment.
 final Duration _pastFade =
     AppMotion.launchFade + const Duration(milliseconds: 50);
 
@@ -66,7 +64,6 @@ void main() {
         find.descendant(of: logo, matching: find.byType(RotationTransition)),
         findsNothing,
       );
-      // Let the curtain go, so no timer is left.
       LaunchCurtain.ready.value = true;
       await tester.pump(AppMotion.launchHold);
       await tester.pump(_pastFade);

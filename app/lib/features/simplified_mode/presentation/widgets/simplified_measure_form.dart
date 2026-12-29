@@ -4,13 +4,9 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_mea
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:flutter/material.dart';
 
-/// What the patient has typed on «تسجيل قياس»: the numbers, the chosen
-/// circumstances, the note and the message under the number. The screen
-/// keeps one of these and redraws after every change.
 class SimplifiedMeasureForm {
   MeasurementKind? kind;
 
-  /// Whether the first load chose the kind and its starting conditions.
   bool started = false;
   final Map<SimplifiedMeasureField, String> values =
       <SimplifiedMeasureField, String>{
@@ -20,8 +16,6 @@ class SimplifiedMeasureForm {
       };
   SimplifiedMeasureField upperOrLower = SimplifiedMeasureField.upper;
 
-  /// «ظروف القياس» chosen; a task's start as its plan gives them, the same
-  /// as the detailed mode's reading sheet.
   List<String> conditions = const <String>[];
   final TextEditingController note = TextEditingController();
   String? errorKey;
@@ -44,7 +38,6 @@ class SimplifiedMeasureForm {
     errorKey = null;
   }
 
-  /// Shows [next], starting its conditions from the task when there is one.
   void show(SimplifiedMeasurementState state, MeasurementKind? next) {
     kind = next;
     conditions = state.task?.measurementState == null
@@ -54,9 +47,6 @@ class SimplifiedMeasureForm {
   }
 }
 
-/// The frame of a typed measurement: a thick ink border on the field being
-/// filled in and a thin grey one on the other. A [small] frame holds one of
-/// a blood pressure's two numbers.
 class SimplifiedMeasureFrame extends StatelessWidget {
   const SimplifiedMeasureFrame({
     super.key,

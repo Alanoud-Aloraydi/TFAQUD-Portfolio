@@ -36,7 +36,6 @@ MedicationVersion _version(int number, DateTime from, String time) =>
 
 final MedicationVersion _first = _version(1, DateTime(2026, 11, 9), '08:00');
 
-/// Aspirin since 9 November, with a change to 9:00 waiting for the 18th.
 final MedicationPlan _plan = MedicationPlan(
   id: 'p-1',
   createdAt: DateTime.utc(2026, 11, 9),
@@ -57,7 +56,6 @@ void main() {
         ),
       );
 
-      // «8:00 ص»، «1 حبة»، «كل يومين».
       final Finder pills = find.byType(FactPill);
       expect(pills, findsNWidgets(3));
       for (int i = 1; i < 3; i++) {
@@ -98,7 +96,6 @@ void main() {
       ]) {
         expect(find.text(label.tr()), findsNWidgets(2));
       }
-      // The waiting change shows the time of now crossed out above its own.
       final Text crossed = tester.widget(find.textContaining('8:00').last);
       expect(crossed.style?.decoration, TextDecoration.lineThrough);
       expect(find.text('medications.cancel_pending'.tr()), findsOneWidget);

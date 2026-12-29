@@ -7,8 +7,8 @@ from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy.orm import Session
 
-from app.clock import ManualClock
-from app.database import db
+from app.core.clock import ManualClock
+from app.core.database import db
 from app.models import CareCircle
 from integration_tests.helpers import NOW, Api, add_manager, error_code
 from integration_tests.helpers import offline_circle, run
@@ -202,7 +202,7 @@ def test_the_bell_lists_what_was_answered_for_30_days(
     made = offline_circle(database, reem)
     add_manager(database, reem, made, khaled)
     declined = run(
-        database, "invite_manager", reem.id, made.id, sara.phone_number
+        database, "invite_manager", reem.id, made.id, sara.email
     )
     run(database, "respond_invitation", sara.id, declined.id, False)
 

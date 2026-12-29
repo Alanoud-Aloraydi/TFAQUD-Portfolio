@@ -8,9 +8,6 @@ import 'package:app/core/widgets/pickers/city_sheet.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The person's own birth date and city, each a row that opens its sheet.
-/// Used by onboarding and by the circle pages of the person's own care when
-/// the account has not saved them.
 class BirthDateCityFields extends StatelessWidget {
   const BirthDateCityFields({
     super.key,
@@ -27,14 +24,11 @@ class BirthDateCityFields extends StatelessWidget {
   final ValueChanged<DateTime> onBirthDate;
   final ValueChanged<String> onCity;
 
-  /// After a tap on the main button with a field still empty.
   final bool showErrors;
 
-  /// The server's refusal of the picked date, translated, shown under it.
   final String? birthDateError;
 
   Future<void> _pickBirthDate(BuildContext context) async {
-    // One's own birth date: an account holder is 15 or older.
     final DateTime? picked = await showBirthDateSheet(
       context,
       selected: birthDate,

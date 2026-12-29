@@ -3,7 +3,6 @@ import 'package:app/core/localization/duration_text.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/utils/patient_clock.dart';
-import 'package:app/core/utils/saudi_mobile.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/core/widgets/status/status_badge.dart';
 import 'package:app/features/circles/domain/entities/previous_notification.dart';
@@ -12,9 +11,6 @@ import 'package:app/features/circles/presentation/widgets/inbox_card.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// An invitation or a request that was already answered (the bell's
-/// «السابقة»): what it was, how it ended, who it was with, and how long ago
-/// where a waiting one says «بانتظار ردّك».
 class PreviousNotificationCard extends StatelessWidget {
   const PreviousNotificationCard({super.key, required this.item});
 
@@ -23,7 +19,7 @@ class PreviousNotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final PatientClock clock = PatientClockScope.of(context);
-    // Days on the patient's calendar, never the phone's zone.
+    // Days on the patient's calendar and never the phone's zone
     final int days = clock
         .today()
         .difference(clock.today(item.answeredAt))
@@ -56,13 +52,11 @@ class PreviousNotificationCard extends StatelessWidget {
     );
   }
 
-  /// The other person: their name, else their number (read left to right
-  /// inside the Arabic sentence), else «شخص».
   String _who(BuildContext context) {
     final String name = item.otherName?.trim() ?? '';
     if (name.isNotEmpty) return name;
-    final String? phone = item.otherPhoneNumber;
-    if (phone == null) return context.tr('circles.previous.someone');
-    return '\u2066${SaudiMobile.display(phone)}\u2069';
+    final String? addressee = item.otherAddressee;
+    if (addressee == null) return context.tr('circles.previous.someone');
+    return '\u2066$addressee\u2069';
   }
 }

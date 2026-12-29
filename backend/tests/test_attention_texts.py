@@ -1,6 +1,3 @@
-"""The words of «يحتاج انتباهك» pushes: a reading outside its range, a
-skipped dose with its reason, a cancelled visit."""
-
 import pytest
 
 from app.push.texts import for_visit, with_article

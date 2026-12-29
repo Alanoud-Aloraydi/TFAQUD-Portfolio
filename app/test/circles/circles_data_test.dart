@@ -1,20 +1,22 @@
+import 'package:app/features/circles/data/datasources/circle_requests_remote_data_source.dart';
+import 'package:app/features/circles/data/repositories/circle_requests_repository_impl.dart';
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/app/bootstrap.dart';
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/data_failures.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/errors/invalid_birth_date_failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/core/utils/api_date.dart';
+import 'package:app/core/utils/device_zone.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/features/circles/data/datasources/circles_remote_data_source.dart';
-import 'package:app/core/utils/device_zone.dart';
 import 'package:app/features/circles/data/models/circle_overview_model.dart';
 import 'package:app/features/circles/data/models/circle_request_model.dart';
 import 'package:app/features/circles/data/models/complete_circle_request_model.dart';
 import 'package:app/features/circles/data/models/new_patient_circle_model.dart';
 import 'package:app/features/circles/data/repositories/circles_repository_impl.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/complete_circle_request.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
@@ -29,7 +31,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-/// A phone set to [zone].
 class _Zone implements DeviceZone {
   const _Zone(this.zone);
 
@@ -39,7 +40,8 @@ class _Zone implements DeviceZone {
   Future<String> current() async => zone;
 }
 
-class _Remote extends Fake implements BaseCirclesRemoteDataSource {
+class _Remote extends Fake
+    implements BaseCirclesRemoteDataSource, BaseCircleRequestsRemoteDataSource {
   Object? error;
   Map<String, dynamic>? sentBody;
   Map<String, dynamic>? sentPatientBody;
@@ -169,7 +171,7 @@ class _Remote extends Fake implements BaseCirclesRemoteDataSource {
   }
 
   @override
-  Future<void> inviteManager(String circleId, String phoneNumber) async {
+  Future<void> inviteManager(String circleId, String addressee) async {
     if (error != null) throw error!;
   }
 
@@ -204,7 +206,7 @@ Map<String, dynamic> _requestAnswer({
 }) => <String, dynamic>{
   'request': <String, dynamic>{
     'id': '7c054a73-e522-4d1d-ae65-8fac8cf01e85',
-    'patient_phone_number': '+966501234567',
+    'addressee': 'noura@example.com',
     'proposed_app_mode': mode,
     'status': status,
     'created_at': '2026-10-26T08:03:19.816997+00:00',
@@ -242,7 +244,7 @@ NewPatientCircle _patientCircle({String city = 'بريدة'}) => NewPatientCircl
 );
 
 const NewCircleRequest _request = NewCircleRequest(
-  patientPhoneNumber: '+966501234567',
+  addressee: 'noura@example.com',
   proposedAppMode: CircleAppMode.simplified,
 );
 
@@ -289,7 +291,7 @@ void main() {
     group('circle request models', () {
       test('the request body has the number, the label and the mode', () {
         expect(NewCircleRequestModel(_request).toJson(), <String, dynamic>{
-          'patient_phone_number': '+966501234567',
+          'addressee': 'noura@example.com',
           'proposed_app_mode': 'simplified',
         });
       });
@@ -298,11 +300,11 @@ void main() {
         'a request of this app has no label: the patient names the circle',
         () {
           const NewCircleRequest unnamed = NewCircleRequest(
-            patientPhoneNumber: '+966501234567',
+            addressee: 'noura@example.com',
             proposedAppMode: CircleAppMode.simplified,
           );
           expect(NewCircleRequestModel(unnamed).toJson(), <String, dynamic>{
-            'patient_phone_number': '+966501234567',
+            'addressee': 'noura@example.com',
             'proposed_app_mode': 'simplified',
           });
         },
@@ -310,7 +312,7 @@ void main() {
 
       test('the detailed mode is written as the API names it', () {
         const NewCircleRequest detailed = NewCircleRequest(
-          patientPhoneNumber: '+966501234567',
+          addressee: 'noura@example.com',
           proposedAppMode: CircleAppMode.detailed,
         );
         expect(
@@ -324,7 +326,7 @@ void main() {
           _requestAnswer(mode: 'detailed'),
         ).toEntity();
         expect(sent.id, '7c054a73-e522-4d1d-ae65-8fac8cf01e85');
-        expect(sent.patientPhoneNumber, '+966501234567');
+        expect(sent.addressee, 'noura@example.com');
         expect(sent.proposedAppMode, CircleAppMode.detailed);
         expect(sent.status, CircleRequestStatus.pending);
       });
@@ -349,7 +351,6 @@ void main() {
     });
 
     group('requests the signed-in person received', () {
-      // The shape of GET /api/v1/circle-requests in docs/api-contracts.md.
       final Map<String, dynamic> listed = <String, dynamic>{
         'sent': <dynamic>[_requestAnswer(status: 'declined')['request']],
         'received': <dynamic>[
@@ -431,7 +432,6 @@ void main() {
           },
         );
         expect(model.received.single.circleName, isEmpty);
-        // A list that is left out is an empty list, not a crash.
         expect(model.sent, isEmpty);
       });
 
@@ -457,7 +457,6 @@ void main() {
           invitations.first.createdAt,
           DateTime.utc(2026, 10, 26, 8, 3, 19),
         );
-        // An invitation with no sender name and no time is still shown.
         expect(invitations.last.invitedByName, isNull);
         expect(invitations.last.createdAt, isNull);
       });
@@ -477,7 +476,7 @@ void main() {
                   'answered_at': '2026-11-08T22:30:00+00:00',
                   'circle_name': 'أمي نورة',
                   'other_name': 'خالد',
-                  'other_phone_number': null,
+                  'addressee': null,
                 },
                 <String, dynamic>{
                   'id': 'req-1',
@@ -486,9 +485,8 @@ void main() {
                   'answered_at': '2026-11-07T10:00:00+00:00',
                   'circle_name': null,
                   'other_name': null,
-                  'other_phone_number': '+966501234567',
+                  'addressee': 'noura@example.com',
                 },
-                // Closed: the patient got a circle another way.
                 <String, dynamic>{
                   'id': 'req-2',
                   'kind': 'request_sent',
@@ -497,7 +495,6 @@ void main() {
                   'circle_name': null,
                   'other_name': 'سامي',
                 },
-                // A kind from a newer server, and an item with no time.
                 <String, dynamic>{
                   'id': 'x',
                   'kind': 'something_new',
@@ -526,7 +523,7 @@ void main() {
             kind: PreviousKind.requestSent,
             accepted: false,
             answeredAt: DateTime.utc(2026, 11, 7, 10),
-            otherPhoneNumber: '+966501234567',
+            otherAddressee: 'noura@example.com',
           ),
           PreviousNotification(
             id: 'req-2',
@@ -552,7 +549,6 @@ void main() {
             ReceivedInvitation(id: 'inv-1', circleName: 'أمي نورة'),
           ],
         );
-        // A declined request that this person sent needs no answer.
         expect(inbox.needsReply, 2);
         expect(const CircleInbox.empty().needsReply, 0);
       });
@@ -591,7 +587,6 @@ void main() {
           'Asia/Riyadh',
           clock: () => DateTime.utc(2026, 10, 26, 21, 1),
         );
-        // 20:59 UTC is 23:59 on the 26th in Riyadh; now is 00:01 on the 27th.
         expect(
           RequestAge.days(DateTime.utc(2026, 10, 26, 20, 59), afterMidnight),
           1,
@@ -625,17 +620,22 @@ void main() {
         expect(account.hasOwnCircle, isFalse);
       });
 
-      test('the account keeps the display name and the phone number', () {
+      test('the account keeps how the person is shown and reached', () {
         final account = AccountModel.fromJson(<String, dynamic>{
           'account': <String, dynamic>{
             'id': 'abc',
             'first_name': 'Reem',
             'last_name': 'Alahmadi',
             'display_name': 'Ree',
+            'email': 'reem@example.com',
+            'username': 'reem_90',
             'phone_number': '+966501234567',
           },
         }).toEntity();
         expect(account.displayName, 'Ree');
+        expect(account.email, 'reem@example.com');
+        expect(account.username, 'reem_90');
+        expect(account.login, 'reem@example.com');
         expect(account.phoneNumber, '+966501234567');
       });
 
@@ -688,24 +688,23 @@ void main() {
     group('CirclesRepositoryImpl', () {
       late _Remote remote;
       late CirclesRepositoryImpl repository;
+      late CircleRequestsRepositoryImpl requests;
 
       setUp(() {
         remote = _Remote();
-        repository = CirclesRepositoryImpl(
-          remote,
-          const _Zone('Europe/London'),
-        );
+        const _Zone zone = _Zone('Europe/London');
+        repository = CirclesRepositoryImpl(remote, zone);
+        requests = CircleRequestsRepositoryImpl(remote, zone);
       });
 
-      test(
-        "a Saudi city sends Saudi Arabia's zone, whatever the phone's",
-        () async {
-          await repository.createSelfCircle(_circle());
-          expect(remote.sentBody!['time_zone'], 'Asia/Riyadh');
-          await repository.createPatientCircle(_patientCircle());
-          expect(remote.sentPatientBody!['time_zone'], 'Asia/Riyadh');
-        },
-      );
+      test("a listed city sends its own zone, whatever the phone's", () async {
+        await repository.createSelfCircle(_circle());
+        expect(remote.sentBody!['time_zone'], 'Asia/Riyadh');
+        await repository.createPatientCircle(_patientCircle());
+        expect(remote.sentPatientBody!['time_zone'], 'Asia/Riyadh');
+        await repository.createPatientCircle(_patientCircle(city: 'دبي'));
+        expect(remote.sentPatientBody!['time_zone'], 'Asia/Dubai');
+      });
 
       test("a city typed by hand sends the phone's zone", () async {
         await repository.createPatientCircle(_patientCircle(city: 'لندن'));
@@ -769,19 +768,15 @@ void main() {
       );
 
       test('a request is sent and its answer is kept', () async {
-        final result = await repository.sendCircleRequest(_request);
+        final result = await requests.sendCircleRequest(_request);
         result.when(
           (sent) => expect(sent.status, CircleRequestStatus.pending),
           (failure) => fail('Expected a request, got $failure'),
         );
-        expect(
-          remote.sentRequestBody!['patient_phone_number'],
-          '+966501234567',
-        );
+        expect(remote.sentRequestBody!['addressee'], 'noura@example.com');
       });
 
       final Map<String, Failure> requestCodes = <String, Failure>{
-        // For a request this code is about the patient, not the signed-in account.
         'already_has_circle': const PatientHasCircleFailure(),
         'self_request': const SelfRequestFailure(),
         'profile_incomplete': const ProfileIncompleteFailure(),
@@ -793,7 +788,7 @@ void main() {
           'a request refused with ${entry.key} has its own failure',
           () async {
             remote.error = _api(422, entry.key);
-            final result = await repository.sendCircleRequest(_request);
+            final result = await requests.sendCircleRequest(_request);
             result.when(
               (_) => fail('Expected a failure'),
               (failure) => expect(failure, entry.value),
@@ -821,7 +816,7 @@ void main() {
             remote.invitations = const <ReceivedInvitation>[
               ReceivedInvitation(id: 'inv-1', circleName: 'أبي'),
             ];
-            final result = await repository.getInbox();
+            final result = await requests.getInbox();
             result.when((CircleInbox inbox) {
               expect(inbox.sent, hasLength(1));
               expect(inbox.received.single.id, 'in-1');
@@ -841,7 +836,7 @@ void main() {
             ),
           ];
 
-          final result = await repository.getInbox();
+          final result = await requests.getInbox();
 
           expect(result.tryGetSuccess()!.previous.single.id, 'inv-9');
         });
@@ -850,13 +845,12 @@ void main() {
           remote.invitations = const <ReceivedInvitation>[
             ReceivedInvitation(id: 'inv-1', circleName: 'أبي'),
           ];
-          // A server from before «السابقة» answers 404.
           remote.previousError = DioException(
             requestOptions: RequestOptions(path: '/notifications/previous'),
             type: DioExceptionType.badResponse,
           );
 
-          final result = await repository.getInbox();
+          final result = await requests.getInbox();
 
           final CircleInbox inbox = result.tryGetSuccess()!;
           expect(inbox.invitations.single.id, 'inv-1');
@@ -868,7 +862,7 @@ void main() {
             requestOptions: RequestOptions(path: '/circle-requests'),
             type: DioExceptionType.connectionError,
           );
-          final result = await repository.getInbox();
+          final result = await requests.getInbox();
           result.when(
             (_) => fail('Expected a failure'),
             (failure) => expect(failure, const NetworkFailure()),
@@ -878,10 +872,7 @@ void main() {
 
       group('answering a request', () {
         test('agreeing gives back the status the server saved', () async {
-          final result = await repository.respondToRequest(
-            'in-1',
-            accept: true,
-          );
+          final result = await requests.respondToRequest('in-1', accept: true);
           expect(remote.answeredAccept, isTrue);
           result.when(
             (status) => expect(status, CircleRequestStatus.accepted),
@@ -890,10 +881,7 @@ void main() {
         });
 
         test('declining gives back "declined"', () async {
-          final result = await repository.respondToRequest(
-            'in-1',
-            accept: false,
-          );
+          final result = await requests.respondToRequest('in-1', accept: false);
           expect(remote.answeredAccept, isFalse);
           result.when(
             (status) => expect(status, CircleRequestStatus.declined),
@@ -904,7 +892,7 @@ void main() {
 
       group('answering an invitation', () {
         test('accepting gives back the circle that was joined', () async {
-          final result = await repository.respondToInvitation(
+          final result = await requests.respondToInvitation(
             'inv-1',
             accept: true,
           );
@@ -915,7 +903,7 @@ void main() {
         });
 
         test('declining gives back no circle', () async {
-          final result = await repository.respondToInvitation(
+          final result = await requests.respondToInvitation(
             'inv-1',
             accept: false,
           );
@@ -927,8 +915,6 @@ void main() {
       });
 
       group('refused answers', () {
-        // Every code that means "this request or invitation can no longer be
-        // used" shows the same text.
         for (final String code in <String>[
           'request_not_pending',
           'request_not_cancelable',
@@ -938,7 +924,7 @@ void main() {
         ]) {
           test('$code is "no longer available"', () async {
             remote.error = _api(422, code);
-            final result = await repository.respondToRequest(
+            final result = await requests.respondToRequest(
               'in-1',
               accept: true,
             );
@@ -950,7 +936,6 @@ void main() {
         }
 
         final Map<String, Failure> replyCodes = <String, Failure>{
-          // Here the code is about the signed-in person, not the patient.
           'already_has_circle': const AlreadyHasCircleFailure(),
           'accepted_request_exists': const AcceptedRequestExistsFailure(),
           'mode_conflict': const ReplyModeConflictFailure(),
@@ -960,7 +945,7 @@ void main() {
         for (final MapEntry<String, Failure> entry in replyCodes.entries) {
           test('${entry.key} has its own failure', () async {
             remote.error = _api(422, entry.key);
-            final result = await repository.respondToRequest(
+            final result = await requests.respondToRequest(
               'in-1',
               accept: true,
             );
@@ -973,7 +958,7 @@ void main() {
 
         test('the same codes are read for an invitation', () async {
           remote.error = _api(422, 'invitation_not_pending');
-          final result = await repository.respondToInvitation(
+          final result = await requests.respondToInvitation(
             'inv-1',
             accept: true,
           );
@@ -985,10 +970,7 @@ void main() {
 
         test('an ended session stays an ended session', () async {
           remote.error = _api(401, 'access_token_expired');
-          final result = await repository.respondToRequest(
-            'in-1',
-            accept: true,
-          );
+          final result = await requests.respondToRequest('in-1', accept: true);
           result.when(
             (_) => fail('Expected a failure'),
             (failure) => expect(failure, const SessionExpiredFailure()),
@@ -1003,23 +985,25 @@ void main() {
           city: 'بريدة',
         );
 
-        test('creates the circle and sends the data for this request', () async {
-          final result = await repository.completeRequest('in-1', basics);
-          result.when((data) {
-            final (circle, mode) = data;
-            // An answer without `account_app_mode` leaves the account detailed.
-            expect(mode, CircleAppMode.detailed);
-            expect(circle.id, 'circle-9');
-            expect(circle.name, 'أمي نورة');
-          }, (failure) => fail('Expected a circle, got $failure'));
-          expect(remote.completedId, 'in-1');
-          expect(remote.completedBody!['birth_date'], '1954-06-05');
-          expect(remote.completedBody!['city'], 'بريدة');
-        });
+        test(
+          'creates the circle and sends the data for this request',
+          () async {
+            final result = await requests.completeRequest('in-1', basics);
+            result.when((data) {
+              final (circle, mode) = data;
+              expect(mode, CircleAppMode.detailed);
+              expect(circle.id, 'circle-9');
+              expect(circle.name, 'أمي نورة');
+            }, (failure) => fail('Expected a circle, got $failure'));
+            expect(remote.completedId, 'in-1');
+            expect(remote.completedBody!['birth_date'], '1954-06-05');
+            expect(remote.completedBody!['city'], 'بريدة');
+          },
+        );
 
         test('a request that is gone is "no longer available"', () async {
           remote.error = _api(422, 'request_not_pending');
-          final result = await repository.completeRequest('in-1', basics);
+          final result = await requests.completeRequest('in-1', basics);
           result.when(
             (_) => fail('Expected a failure'),
             (failure) => expect(failure, const RequestUnavailableFailure()),
@@ -1028,7 +1012,7 @@ void main() {
 
         test('a person who got a circle meanwhile is told so', () async {
           remote.error = _api(422, 'already_has_circle');
-          final result = await repository.completeRequest('in-1', basics);
+          final result = await requests.completeRequest('in-1', basics);
           result.when(
             (_) => fail('Expected a failure'),
             (failure) => expect(failure, const AlreadyHasCircleFailure()),
@@ -1038,7 +1022,7 @@ void main() {
 
       group('canceling a request', () {
         test('cancels this request', () async {
-          final result = await repository.cancelRequest('request-1');
+          final result = await requests.cancelRequest('request-1');
           expect(result.isSuccess(), isTrue);
           expect(remote.canceledId, 'request-1');
         });
@@ -1047,7 +1031,7 @@ void main() {
           'a request that cannot be canceled is "no longer available"',
           () async {
             remote.error = _api(422, 'request_not_cancelable');
-            final result = await repository.cancelRequest('request-1');
+            final result = await requests.cancelRequest('request-1');
             result.when(
               (_) => fail('Expected a failure'),
               (failure) => expect(failure, const RequestUnavailableFailure()),
@@ -1063,7 +1047,7 @@ void main() {
         test('an invitation to your own number has its own text', () async {
           remote.error = _api(422, 'self_invitation');
           expect(
-            await failureOf(repository.inviteManager('c-1', '+966501234567')),
+            await failureOf(repository.inviteManager('c-1', 'reem_90')),
             const SelfInvitationFailure(),
           );
         });
@@ -1071,7 +1055,7 @@ void main() {
         test('an invitation to a manager has its own text', () async {
           remote.error = _api(422, 'already_manager');
           expect(
-            await failureOf(repository.inviteManager('c-1', '+966501234567')),
+            await failureOf(repository.inviteManager('c-1', 'reem_90')),
             const AlreadyManagerFailure(),
           );
         });

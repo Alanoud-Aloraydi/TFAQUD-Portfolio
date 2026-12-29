@@ -1,6 +1,7 @@
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/media/person_photo.dart';
-import 'package:app/core/network/circle_endpoints.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/layout/inset_block.dart';
 import 'package:app/core/widgets/loading/loading_note.dart';
@@ -11,8 +12,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// «المرافقون»: a chip for each member who can go, checked when [chosen];
-/// a tap toggles one ([onToggle]), and going is optional.
 class AppointmentCompanionChips extends StatelessWidget {
   const AppointmentCompanionChips({
     super.key,
@@ -47,7 +46,7 @@ class AppointmentCompanionChips extends StatelessWidget {
                 FilterChip(
                   avatar: PersonPhoto(
                     name: item.name,
-                    photoPath: CircleEndpoints.memberPhoto(circleId, item.id),
+                    photo: MemberPhoto(circleId, item.id),
                     avatarCode: item.avatarCode,
                     size: 20,
                   ),
@@ -70,7 +69,6 @@ class AppointmentCompanionChips extends StatelessWidget {
   );
 }
 
-/// The menu that narrows «السجل» to one kind of its visits.
 class AppointmentRecordFilterMenu extends StatelessWidget {
   const AppointmentRecordFilterMenu({
     super.key,

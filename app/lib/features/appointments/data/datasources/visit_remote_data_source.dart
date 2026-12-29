@@ -2,13 +2,14 @@ import 'dart:typed_data';
 
 import 'package:app/core/network/appointment_endpoints.dart';
 import 'package:app/core/network/dio_client.dart';
+import 'package:app/core/network/private_files.dart';
 import 'package:dio/dio.dart';
 
-/// Sends visit requests to the API.
 class VisitRemoteDataSource {
-  VisitRemoteDataSource(this._client);
+  VisitRemoteDataSource(this._client, this._files);
 
   final DioClient _client;
+  final PrivateFiles _files;
 
   Future<Map<String, dynamic>> get(String circleId, String id) async {
     final response = await _client.get(
@@ -30,11 +31,10 @@ class VisitRemoteDataSource {
   }
 
   Future<Uint8List> audio(String circleId, String id) async {
-    final response = await _client.dio.get<List<int>>(
+    final PrivateFile file = await _files.read(
       AppointmentEndpoints.appointmentVisitAudio(circleId, id),
-      options: Options(responseType: ResponseType.bytes),
     );
-    return Uint8List.fromList(response.data!);
+    return file.bytes!;
   }
 
   Future<Map<String, dynamic>> saveAudio(

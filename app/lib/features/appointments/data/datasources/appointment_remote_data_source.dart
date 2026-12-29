@@ -4,7 +4,6 @@ import 'package:app/features/appointments/data/models/appointment_model.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/domain/entities/appointment_outcome.dart';
 
-/// Sends appointment requests to the API.
 class AppointmentRemoteDataSource {
   AppointmentRemoteDataSource(this._client);
 

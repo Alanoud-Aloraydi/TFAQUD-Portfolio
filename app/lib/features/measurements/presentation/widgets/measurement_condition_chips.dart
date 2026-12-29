@@ -9,9 +9,6 @@ import 'package:app/features/measurements/presentation/widgets/measurement_readi
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «ظروف القياس»: chips to choose none, one or more conditions of a reading
-/// or a reading time. A meal state replaces the one already chosen; a
-/// condition the form no longer offers («قبل النوم») stays while chosen.
 class MeasurementConditionChips extends StatelessWidget {
   const MeasurementConditionChips({
     super.key,
@@ -25,7 +22,6 @@ class MeasurementConditionChips extends StatelessWidget {
   final List<String> selected;
   final ValueChanged<List<String>> onChanged;
 
-  /// A line above the chips: «اختر واحدًا أو أكثر».
   final String? caption;
 
   @override
@@ -61,8 +57,6 @@ class MeasurementConditionChips extends StatelessWidget {
   }
 }
 
-/// A reading's conditions on one line, «أخرى» in the reader's words when
-/// they wrote some: «بعد جهد، بعد القهوة».
 String readingConditionsText(
   BuildContext context,
   MeasurementReading reading,
@@ -74,8 +68,6 @@ String readingConditionsText(
       context.tr('measurements.condition.$code'),
 ].join('، ');
 
-/// What the calendar shows under it for the chosen [day] of [month]: the
-/// date, and its [readings] or a note that there are none.
 List<Widget> measurementCalendarSelection(
   BuildContext context, {
   required int day,

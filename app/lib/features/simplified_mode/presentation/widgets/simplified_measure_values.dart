@@ -8,9 +8,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_sty
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-/// The number being typed: one big card for glucose, or the upper and the
-/// lower card one under the other, where a tap chooses which one the
-/// keypad fills.
 Widget simplifiedMeasureValues(
   BuildContext context,
   SimplifiedMeasureForm form, {
@@ -52,8 +49,6 @@ Widget simplifiedMeasureValues(
   );
 }
 
-/// The reading [form] holds, or null while one of its numbers is missing.
-/// The note travels only with «أخرى».
 SimplifiedReading? simplifiedMeasureReading(SimplifiedMeasureForm form) {
   final MeasurementKind? kind = form.kind;
   if (kind == null) return null;
@@ -77,9 +72,6 @@ SimplifiedReading? simplifiedMeasureReading(SimplifiedMeasureForm form) {
   );
 }
 
-/// One typed measurement, read out as a single value: the number large and
-/// its unit, in a [SimplifiedMeasureFrame]. A [small] card is one of a blood
-/// pressure's two numbers, its name at the start and the number at the end.
 class SimplifiedMeasureValueCard extends StatelessWidget {
   const SimplifiedMeasureValueCard({
     super.key,
@@ -103,7 +95,7 @@ class SimplifiedMeasureValueCard extends StatelessWidget {
         weight: small ? AppTextTheme.medium : AppTextTheme.regular,
       ),
     );
-    // Numbers read left to right in Arabic too.
+    // Numbers read left to right in Arabic too
     final Widget number = Text(
       value.isEmpty ? '–' : value,
       textDirection: TextDirection.ltr,

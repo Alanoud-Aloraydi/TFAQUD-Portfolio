@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// A record: its day and who made it (account, name).
 typedef _Record = ({DateTime day, String account, String name});
 
 HistoryView<_Record> _view(List<_Record> items, HistoryFilter filter) =>

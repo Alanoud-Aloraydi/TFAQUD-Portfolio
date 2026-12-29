@@ -9,9 +9,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 
-/// Common instructions and the per-version missed-dose threshold. The
-/// usual instructions are chips; «أخرى» is a chip too, and only it shows the
-/// text field for instructions in the person's own words.
 class MedicationInstructionsGroup extends StatelessWidget {
   const MedicationInstructionsGroup({
     super.key,
@@ -45,7 +42,6 @@ class MedicationInstructionsGroup extends StatelessWidget {
             autofocus: data.instructions.text.isEmpty,
             onChanged: (_) => onChanged(),
           ),
-        // Without a dose time no dose can be missed.
         if (data.schedules.isNotEmpty)
           MissedAfterField(
             label: context.tr('medications.missed_after'),
@@ -62,7 +58,6 @@ class MedicationInstructionsGroup extends StatelessWidget {
   }
 }
 
-/// The usual instructions as chips, with «أخرى» and «بدون» at the end.
 class MedicationInstructionChips extends StatelessWidget {
   const MedicationInstructionChips({
     super.key,
@@ -106,7 +101,6 @@ class MedicationInstructionChips extends StatelessWidget {
 
   void _choose(BuildContext context, String code) {
     if (code == otherInstruction) {
-      // The field opens empty, for the person's own words.
       if (chosen != otherInstruction) data.instructions.clear();
       data.otherInstructions = true;
     } else {
@@ -119,7 +113,6 @@ class MedicationInstructionChips extends StatelessWidget {
   }
 }
 
-/// The instructions almost every medicine is taken with.
 const List<String> instructionPresets = <String>[
   'with_meal',
   'before_food',
@@ -128,14 +121,10 @@ const List<String> instructionPresets = <String>[
   'before_sleep',
 ];
 
-/// No instructions at all.
 const String noInstruction = 'none';
 
-/// Instructions in the person's own words.
 const String otherInstruction = 'other';
 
-/// The chosen chip: a preset whose words are the text, «none» for no text,
-/// else «other».
 String instructionChoice(BuildContext context, MedicationFormData data) {
   final String text = data.instructions.text.trim();
   if (data.otherInstructions) return otherInstruction;

@@ -7,8 +7,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.clock import ManualClock
-from app.database import db
+from app.core.clock import ManualClock
+from app.core.database import db
 from app.models import CareCircle
 from integration_tests.helpers import BIRTH, Api, add_manager, count
 from integration_tests.helpers import error_code, run

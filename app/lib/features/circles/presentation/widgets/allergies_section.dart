@@ -10,10 +10,6 @@ import 'package:app/features/circles/presentation/widgets/medical_name_fields.da
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «الحساسية»: one card holds the whole question. «لا توجد حساسية» answers
-/// it and stays a chip, the way «لا يوجد» does under «الأمراض المزمنة»; the
-/// card is what says the two kinds belong to it, so nothing has to be drawn
-/// between them.
 Widget allergiesSection(
   BuildContext context, {
   required MedicalFileEditState state,
@@ -64,12 +60,6 @@ Widget allergiesSection(
   ),
 );
 
-/// One kind of allergy inside the «الحساسية» card: its label, smaller and
-/// lighter than the heading above so it reads as a part of the question and
-/// not a section of its own, then the chips and the text «أخرى» asks for.
-///
-/// [otherLabel] names that chip, because a screen reader reads a chip on its
-/// own and «دواء آخر» and «طعام آخر» must stay told apart.
 List<Widget> allergyKindChips(
   BuildContext context, {
   required String labelKey,

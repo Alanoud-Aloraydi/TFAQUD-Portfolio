@@ -6,8 +6,6 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// An error line with an icon (color is never the only signal).
-/// [messageKey] is a key in assets/translations.
 class InlineError extends StatelessWidget {
   const InlineError({super.key, required this.messageKey});
 
@@ -20,7 +18,6 @@ class InlineError extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // The icon is as tall as the text's 20 line, so it sits on it.
           const Icon(
             NoticeIcons.warningCircle,
             size: AppSizes.iconSmall,

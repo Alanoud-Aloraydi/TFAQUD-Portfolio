@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Android 14's non-linear text size: big text grows less than small text.
 class _NonLinearScaler extends TextScaler {
   const _NonLinearScaler();
 
@@ -61,9 +60,7 @@ void main() {
     group('ScaledOverPhone', () {
       test("keeps the phone's non-linear curve for big text", () {
         const ScaledOverPhone scaler = ScaledOverPhone(_NonLinearScaler(), 1.5);
-        // 12 * 1.5 = 18 is small text: doubled.
         expect(scaler.scale(12), 36);
-        // 28 * 1.5 = 42 is big text: +20, not 28 * 1.5 * 2 = 84.
         expect(scaler.scale(28), 62);
       });
 

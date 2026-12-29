@@ -1,7 +1,3 @@
-"""Validated medicine request bodies: the field types (names, amounts,
-units, a skip reason), one dose time and how it repeats, and the bodies of
-adding, editing and cancelling an edit."""
-
 import re
 from datetime import date, time
 from decimal import Decimal
@@ -9,8 +5,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, field_validator, model_validator
 
-from app.plan_limits import DEFAULT_MISSED_AFTER_MINUTES, MissedAfter
-from app.validation import Dto
+from app.core.plan_limits import DEFAULT_MISSED_AFTER_MINUTES, MissedAfter
+from app.core.validation import Dto
 
 
 Text50 = Annotated[str, Field(min_length=1, max_length=50)]
@@ -60,21 +56,17 @@ _ENGLISH_DECIMAL = re.compile(r"^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$")
 
 
 def english_decimal(value):
-    """Reject localized digits and decimal text without a leading zero."""
+    """Reject localized digits and decimal text without a leading zero"""
     if isinstance(value, str) and not _ENGLISH_DECIMAL.fullmatch(value):
         raise ValueError("Use English digits with a leading zero.")
     return value
 
 
-# «نذكرك كل … يوم»: from every day to every 90 days.
 MAX_INTERVAL_DAYS = 90
 
 
 class ScheduleRequest(Dto):
-    """One dose time: weekly on `weekdays` (ISO, 1 Monday .. 7 Sunday),
-    monthly on `month_days` (1 .. 28, the days every month has), or every
-    `interval_days` days from the treatment's start. An older app sends
-    only `weekdays`, which is weekly."""
+    """One dose time: weekly on `weekdays` (ISO 1 Monday"""
 
     time_of_day: time
     dose_value: DoseValue
@@ -90,24 +82,15 @@ class ScheduleRequest(Dto):
     @field_validator("dose_value", mode="before")
     @classmethod
     def valid_dose_number(cls, value):
-        """Accept the dose only in English digits, with a zero before the
-        decimal point (0.5, not .5).
-        """
         return english_decimal(value)
 
     @model_validator(mode="after")
     def valid_days(self):
-        """Each kind of repeat has its own days: weekdays for weekly, days of
-        the month for monthly, a number of days for interval.
-        """
         if (self.repeat == "interval") != (self.interval_days is not None):
             raise ValueError("Only an interval dose has interval days.")
-        # Every few days: only its number of days.
         if self.repeat == "interval":
             if self.weekdays or self.month_days:
                 raise ValueError("An interval dose has no other days.")
-        # Weekly: one weekday at least, 1 to 7, each once, and no days of the
-        # month.
         elif self.repeat == "weekly":
             if not self.weekdays:
                 raise ValueError("Choose at least one weekday.")
@@ -117,8 +100,6 @@ class ScheduleRequest(Dto):
                 raise ValueError("Weekdays cannot repeat.")
             if any(day < 1 or day > 7 for day in self.weekdays):
                 raise ValueError("Weekdays must be between 1 and 7.")
-        # Monthly: one day of the month at least, 1 to 28 (every month has
-        # them), each once, and no weekdays.
         else:
             if not self.month_days:
                 raise ValueError("Choose at least one day of the month.")
@@ -132,7 +113,7 @@ class ScheduleRequest(Dto):
 
 
 class PlanRequest(Dto):
-    """The body of adding a medicine."""
+    """The body of adding a medicine"""
 
     name: Text50
     strength_value: StrengthValue
@@ -143,8 +124,6 @@ class PlanRequest(Dto):
     missed_after_minutes: MissedAfter = DEFAULT_MISSED_AFTER_MINUTES
     treatment_starts_on: date
     treatment_ends_on: date | None = None
-    # None at all is a medicine taken when needed: no reminders, and its
-    # doses are recorded with «سجّل جرعة الآن».
     schedules: Annotated[
         list[ScheduleRequest],
         Field(max_length=24),
@@ -153,16 +132,10 @@ class PlanRequest(Dto):
     @field_validator("strength_value", mode="before")
     @classmethod
     def valid_strength_number(cls, value):
-        """Accept the strength only in English digits, with a zero before the
-        decimal point (0.5, not .5).
-        """
         return english_decimal(value)
 
     @model_validator(mode="after")
     def valid_definition(self):
-        """The treatment cannot end before it starts, and the strength's unit
-        must fit the dosage form.
-        """
         if (
             self.treatment_ends_on is not None
             and self.treatment_ends_on < self.treatment_starts_on
@@ -184,8 +157,6 @@ class PlanRequest(Dto):
         count = sum(len(item.weekdays) for item in weekly)
         if len(occurrences) != count:
             raise ValueError("Dose times cannot repeat on one weekday.")
-        # A weekly and a monthly dose at one time would meet on some day;
-        # two every few days at one time meet on the first day.
         interval = [item.time_of_day for item in self.schedules
                     if item.repeat == "interval"]
         weekly_times = {item.time_of_day for item in weekly}
@@ -196,7 +167,6 @@ class PlanRequest(Dto):
             or set(interval) & (weekly_times | monthly_times)
         ):
             raise ValueError("One dose time repeats in one way only.")
-        # Two monthly doses at one time never share a day of the month.
         days = {
             (item.time_of_day, day)
             for item in monthly
@@ -210,17 +180,11 @@ class PlanRequest(Dto):
 
 
 class RevisePlanRequest(PlanRequest):
-    """The body of editing a medicine: the same as adding one, plus the version
-    it was read from and the day the edit starts.
-    """
 
     expected_version_number: Annotated[int, Field(ge=1)]
     effective_from_on: date | None = None
 
 
 class CancelPendingRequest(Dto):
-    """The body of cancelling an edit that has not started: the version it was
-    read from.
-    """
 
     expected_version_number: Annotated[int, Field(ge=1)]

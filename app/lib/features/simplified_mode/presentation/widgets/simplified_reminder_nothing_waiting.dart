@@ -1,13 +1,10 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_button.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The reminder's task is no longer waiting (someone in the family may
-/// have recorded it, or it is of another circle), so there is nothing to
-/// answer. It is read aloud as it opens, like the reminder it replaces.
 class SimplifiedReminderNothingWaiting extends StatelessWidget {
   const SimplifiedReminderNothingWaiting({super.key});
 
@@ -57,8 +54,6 @@ class SimplifiedReminderNothingWaiting extends StatelessWidget {
   }
 }
 
-/// What a full-screen reminder shows: its words, its picture, and its
-/// answers.
 class SimplifiedReminderContent {
   const SimplifiedReminderContent({
     required this.lead,
@@ -77,15 +72,11 @@ class SimplifiedReminderContent {
   final String line;
   final List<String> chips;
 
-  /// The picture, filling a frame of the height given: the screen decides
-  /// how tall it can be.
   final Widget Function(double height) hero;
 
-  /// Who comes along to a visit, each one's photo before their name.
   final Widget? people;
   final String yesLabel;
   final VoidCallback? onYes;
 
-  /// Null for an appointment, which has nothing to put off.
   final VoidCallback? onLater;
 }

@@ -1,6 +1,3 @@
-// Each circle page has its own skeleton (design system Skeleton), drawn in
-// the shape of the page it stands for. These pages already have their
-// header and side padding around the body, so the skeletons add neither.
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
@@ -17,8 +14,6 @@ import 'package:app/features/circles/presentation/widgets/pending_invites_sectio
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// What the notifications page holds for its load [state] and the [tab] on
-/// show: the skeleton, the retry, or the list of that tab.
 class NotificationsContent extends StatelessWidget {
   const NotificationsContent({
     super.key,
@@ -45,9 +40,6 @@ class NotificationsContent extends StatelessWidget {
   };
 }
 
-/// The notifications while they load: the section title, then request
-/// cards with the round avatar, the name, two lines, the pill, and the two
-/// reply buttons side by side.
 class NotificationsSkeleton extends StatelessWidget {
   const NotificationsSkeleton({super.key});
 
@@ -67,7 +59,6 @@ class NotificationsSkeleton extends StatelessWidget {
   }
 }
 
-/// The first load failed: the reason and a retry button.
 class NotificationsFailure extends StatelessWidget {
   const NotificationsFailure({
     super.key,
@@ -99,8 +90,6 @@ class NotificationsFailure extends StatelessWidget {
   }
 }
 
-/// «السابقة»: the invitations and requests answered in the last 30 days,
-/// newest first, each with how long ago it was answered.
 class PreviousNotificationsList extends StatelessWidget {
   const PreviousNotificationsList({
     super.key,
@@ -192,7 +181,6 @@ class RequestCardSkeleton extends StatelessWidget {
   }
 }
 
-/// «الحالية»: the invitations and requests that wait for an answer.
 class NotificationsList extends StatelessWidget {
   const NotificationsList({
     super.key,

@@ -6,13 +6,12 @@ import 'package:app/features/measurements/domain/entities/measurement_occurrence
 import 'package:app/features/measurements/domain/entities/measurement_reading.dart';
 import 'package:app/features/measurements/presentation/widgets/measurement_attention_card.dart';
 import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
-import 'package:app/features/medications/presentation/cubit/medication_occurrences_earlier.dart';
+import 'package:app/features/medications/presentation/cubit/medication_occurrences_state.dart';
 import 'package:app/features/medications/presentation/widgets/today_medication_view.dart';
 import 'package:app/features/prayer_times/domain/entities/prayer_day.dart';
 import 'package:app/features/prayer_times/presentation/cubit/prayer_times_midnight.dart';
 import 'package:flutter/material.dart';
 
-/// What «اليوم» shows on the patient's clock: the day's rows and the rest.
 class TodaySnapshot {
   TodaySnapshot({
     required MedicationOccurrencesState doses,
@@ -59,7 +58,6 @@ class TodaySnapshot {
   late final List<CareAppointment> overdueAppointments;
   late final int measurementAttention;
 
-  /// How many cards the one «يحتاج انتباهك» box shows besides the doses.
   int get extraCount => measurementAttention + overdueAppointments.length;
 
   bool get needsAttention => medications.attention.isNotEmpty || extraCount > 0;
@@ -70,7 +68,6 @@ class TodaySnapshot {
       todayAppointments.isEmpty;
 }
 
-/// Today's prayer times, or null while they load (or are yesterday's).
 PrayerDay? todayPrayerDay(PrayerTimesState prayers, DateTime now) =>
     prayers.day != null && DateUtils.isSameDay(prayers.day!.date, now)
     ? prayers.day

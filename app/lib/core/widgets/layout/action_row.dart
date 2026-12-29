@@ -3,7 +3,6 @@ import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// A row that is only a text button, such as "تسجيل الخروج".
 class ActionRow extends StatelessWidget {
   const ActionRow({
     super.key,
@@ -21,7 +20,6 @@ class ActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
-    // One stop, announced as a button: the label inside names it.
     return MergeSemantics(
       child: Semantics(
         button: true,

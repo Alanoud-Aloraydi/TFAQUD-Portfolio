@@ -2,7 +2,6 @@ import 'package:app/core/utils/text_limits.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The limits count code points, as the server and PostgreSQL do.
 void main() {
   group('limitCodePoints', () {
     test('keeps text within the limit as it is', () {
@@ -14,8 +13,6 @@ void main() {
     });
 
     test('never splits an emoji into half a surrogate pair', () {
-      // 😀 is one code point but two UTF-16 units: substring(0, 2) would
-      // keep 'a' and half of it.
       final String cut = limitCodePoints('a😀b', 2);
       expect(cut, 'a😀');
       expect(cut.runes.length, 2);
@@ -43,8 +40,6 @@ void main() {
     });
 
     test('counts an emoji of several code points as several', () {
-      // 👨‍👩‍👧 is one visible character but five code points: the server
-      // counts five, so it does not fit in three.
       expect(type('', '👨‍👩‍👧').text.runes.length, 3);
     });
 

@@ -1,4 +1,4 @@
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/features/circles/domain/entities/circle_limit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

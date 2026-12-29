@@ -1,3 +1,4 @@
+import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/layout/plan_facts.dart';
@@ -7,8 +8,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The top bar of the plan form: «إلغاء», the title of a new plan or an
-/// edit, and «حفظ», which is off while [onSave] is null.
 AppBar measurementPlanFormBar(
   BuildContext context, {
   required bool isNew,
@@ -49,8 +48,6 @@ AppBar measurementPlanFormBar(
   ),
 );
 
-/// «الأشخاص» of a measurement plan: who added it and who last changed it,
-/// when that was someone else, with their pictures.
 class MeasurementPlanPeople extends StatelessWidget {
   const MeasurementPlanPeople({
     super.key,

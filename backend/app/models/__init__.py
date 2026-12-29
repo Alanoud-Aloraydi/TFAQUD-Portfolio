@@ -1,9 +1,10 @@
-"""Every table of the database, as SQLAlchemy models.
-
-Importing this package registers all of them with the metadata that the
-migrations and `flask db` compare against."""
-
-from app.models.account import Account, AccountSession, OtpRequest, OtpSend
+from app.models.account import (
+    Account,
+    AccountIdentity,
+    AccountSession,
+    OtpRequest,
+    OtpSend,
+)
 from app.models.appointment import (
     Appointment,
     AppointmentCompanion,
@@ -34,7 +35,12 @@ from app.models.medication_dose import (
     MedicationDoseRecord,
     MedicationExtraDose,
 )
-from app.models.notification import NotificationLog, TaskSnooze
+from app.models.notification import (
+    NotificationLog,
+    PushOutbox,
+    TaskSnooze,
+)
+from app.models.file import StoredFile
 from app.models.photo import (
     AccountPhoto,
     CareCirclePhoto,
@@ -44,6 +50,7 @@ from app.models.photo import (
 __all__ = [
     "Account",
     "AccountPhoto",
+    "AccountIdentity",
     "AccountSession",
     "Appointment",
     "AppointmentCompanion",
@@ -68,9 +75,11 @@ __all__ = [
     "MedicationScheduleDay",
     "MedicationScheduleMonthDay",
     "NotificationLog",
+    "PushOutbox",
     "OtpRequest",
     "OtpSend",
     "PatientAllergy",
     "PatientCondition",
+    "StoredFile",
     "TaskSnooze",
 ]

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:app/app/router/routers.dart';
-import 'package:app/app/services/permissions/app_permission.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart';
-import 'package:app/app/widgets/notifications_tap.dart';
+import 'package:app/core/navigation/routes.dart';
+import 'package:app/features/reminders/domain/entities/app_permission.dart';
+import 'package:app/features/reminders/presentation/cubit/reminders_cubit.dart';
+import 'package:app/features/reminders/presentation/widgets/notifications_tap.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_task.dart';
@@ -15,12 +15,8 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_tas
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
-/// The three answers under a late dose, in the colours both modes give a
-/// task: «أخذته الآن» in the violet, «ذكّرني لاحقًا» in the honey,
-/// «ما أخذتها» in the grey.
 class SimplifiedLateDoseAnswers extends StatelessWidget {
   const SimplifiedLateDoseAnswers({
     super.key,
@@ -30,8 +26,6 @@ class SimplifiedLateDoseAnswers extends StatelessWidget {
 
   final TodayTask task;
 
-  /// A record is on its way to the server, so the two answers that record
-  /// are not pressable until it lands.
   final bool saving;
 
   @override
@@ -50,8 +44,6 @@ class SimplifiedLateDoseAnswers extends StatelessWidget {
         onPressed: () => unawaited(openSimplifiedSnooze(context, task)),
       ),
       const SizedBox(height: 12),
-      // A dose that will not be taken has somewhere to go: without
-      // this it stays late for ever, and the family never learns why.
       SimplifiedButton(
         label: context.tr('simplified_mode.not_taken'),
         tone: SimplifiedButtonTone.skip,
@@ -75,26 +67,36 @@ class SimplifiedLateDoseAnswers extends StatelessWidget {
   }
 }
 
-/// The notifications switch at this mode's sizes, beside a green bell.
-///
-/// On means the phone lets the reminders through and the person still
-/// wants them; see [toggleNotifications] for what a tap does.
 class SimplifiedNotificationsSwitch extends StatelessWidget {
   const SimplifiedNotificationsSwitch({super.key, required this.allowed});
 
   final AppPermission allowed;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: GetIt.I<DoseReminders>().enabled.on,
-    builder: (BuildContext context, bool wanted, Widget? _) =>
-        SimplifiedSwitchRow(
-          icon: NoticeIcons.bell,
-          background: AppSettingsTileColors.doses,
-          label: context.tr('account.notifications_row'),
-          value: allowed.usable && wanted,
-          onChanged: (bool value) =>
-              unawaited(tapNotifications(context, allowed, wanted: value)),
-        ),
+  Widget build(BuildContext context) =>
+      BlocBuilder<RemindersCubit, RemindersRead>(
+        buildWhen: (before, after) => before.wanted != after.wanted,
+        builder: (BuildContext context, RemindersRead reminders) =>
+            SimplifiedSwitchRow(
+              icon: NoticeIcons.bell,
+              background: AppSettingsTileColors.doses,
+              label: context.tr('account.notifications_row'),
+              value: allowed.usable && reminders.wanted,
+              onChanged: (bool value) =>
+                  unawaited(tapNotifications(context, allowed, wanted: value)),
+            ),
+      );
+}
+
+class SimplifiedOnTimeSwitch extends StatelessWidget {
+  const SimplifiedOnTimeSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context) => SimplifiedSwitchRow(
+    icon: NoticeIcons.bell,
+    background: AppSettingsTileColors.doses,
+    label: context.tr('reminders.on_time_row'),
+    value: false,
+    onChanged: (_) => unawaited(context.read<RemindersCubit>().allowOnTime()),
   );
 }

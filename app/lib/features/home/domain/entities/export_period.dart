@@ -1,12 +1,8 @@
-/// The ready-made periods of the export sheet.
 enum ExportRange { last7, last30, last90, custom, all }
 
-/// A closed span of patient calendar days, both ends included.
 class ExportPeriod {
   const ExportPeriod(this.start, this.end);
 
-  /// The period of [range] ending on [today] (the patient's day). [earliest]
-  /// opens «السجل كاملًا»; [custom] is the person's own span.
   factory ExportPeriod.of(
     ExportRange range, {
     required DateTime today,
@@ -31,7 +27,6 @@ class ExportPeriod {
   final DateTime start;
   final DateTime end;
 
-  /// Whether the calendar day of [value] falls inside the period.
   bool contains(DateTime value) {
     final DateTime day = DateTime(value.year, value.month, value.day);
     final DateTime first = DateTime(start.year, start.month, start.day);

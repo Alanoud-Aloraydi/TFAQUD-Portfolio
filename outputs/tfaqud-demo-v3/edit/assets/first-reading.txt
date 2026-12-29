@@ -1,3 +1,0 @@
-file 'first-reading-0.mp4'
-file 'first-reading-1.mp4'
-file 'first-reading-2.mp4'

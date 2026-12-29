@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:app/core/reminders/item_keys.dart';
+import 'package:app/features/reminders/domain/entities/item_keys.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/feedback/focus_mark.dart';
+import 'package:app/core/widgets/layout/inset_text.dart';
 import 'package:app/core/widgets/layout/section_title.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/features/appointments/presentation/cubit/appointments_cubit.dart';
@@ -20,7 +21,7 @@ import 'package:app/features/measurements/presentation/cubit/measurement_tasks_l
 import 'package:app/features/measurements/presentation/widgets/measurement_attention_section.dart';
 import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 import 'package:app/features/medications/presentation/cubit/medication_occurrences_cubit.dart';
-import 'package:app/features/medications/presentation/cubit/medication_occurrences_earlier.dart';
+import 'package:app/features/medications/presentation/cubit/medication_occurrences_state.dart';
 import 'package:app/features/medications/presentation/widgets/dose_row_skeleton.dart';
 import 'package:app/features/medications/presentation/widgets/today_medication_attention_section.dart';
 import 'package:app/features/prayer_times/presentation/cubit/prayer_times_cubit.dart';
@@ -29,8 +30,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// What «اليوم» holds under its title: the failure, the next task, and the
-/// body with what needs attention and the day's schedule.
 class TodayContent extends StatelessWidget {
   const TodayContent({
     super.key,
@@ -42,8 +41,6 @@ class TodayContent extends StatelessWidget {
   final String circleId;
   final bool canManage;
 
-  /// Opens the add sheet from the note of an empty day; null for a member
-  /// who only reads.
   final VoidCallback? onAdd;
 
   @override
@@ -73,8 +70,6 @@ class TodayContent extends StatelessWidget {
   }
 }
 
-/// Reads every cubit of «اليوم» (and rebuilds [context] when one changes)
-/// into what the tab shows, with the next task over all planned days.
 (TodaySnapshot, NextTask?) readToday(BuildContext context) {
   final doses = context.watch<MedicationOccurrencesCubit>().state;
   final tasks = context.watch<MeasurementTasksCubit>().state.tasks;
@@ -93,8 +88,6 @@ class TodayContent extends StatelessWidget {
   );
 }
 
-/// The box of what needs attention (overdue days included) and the day's
-/// schedule under it.
 class TodayBody extends StatelessWidget {
   const TodayBody({
     super.key,
@@ -123,6 +116,10 @@ class TodayBody extends StatelessWidget {
         ],
         SectionHeader(context.tr('today_dashboard.schedule')),
         const SizedBox(height: AppSpacing.md),
+        if (prayers.status == PrayerTimesStatus.cityUnknown) ...<Widget>[
+          InsetText.note(context.tr('prayer_times.city_unknown')),
+          const SizedBox(height: AppSpacing.md),
+        ],
         TodaySchedule(
           snapshot: snapshot,
           day: todayPrayerDay(prayers, snapshot.now),
@@ -134,9 +131,6 @@ class TodayBody extends StatelessWidget {
   }
 }
 
-/// The one «يحتاج انتباهك» box: the doses, then the measurements, then the
-/// appointments of earlier days, all of the overdue days still open. The
-/// card a tapped notification is about is brought into view and tinted.
 class TodayAttention extends StatelessWidget {
   const TodayAttention({
     super.key,
@@ -186,9 +180,6 @@ class TodayAttention extends StatelessWidget {
   }
 }
 
-/// Every item of the «يحتاج انتباهك» box of [snapshot], as a tapped
-/// notification names it (item_keys.dart): its doses, its measurements and
-/// its visits.
 Set<String> attentionFocusKeys(TodaySnapshot snapshot, String circleId) =>
     <String>{
       for (final dose in snapshot.medications.attention)
@@ -199,8 +190,6 @@ Set<String> attentionFocusKeys(TodaySnapshot snapshot, String circleId) =>
         appointmentItemKey(circleId, item.id),
     };
 
-/// The message of a failed read with «إعادة المحاولة», which reads again
-/// every part that failed.
 class TodayLoadError extends StatelessWidget {
   const TodayLoadError({
     super.key,
@@ -250,7 +239,6 @@ class TodayLoadError extends StatelessWidget {
   }
 }
 
-/// The first message key of a cubit of «اليوم» that failed, or null.
 String? todayFailureKey(BuildContext context) {
   final doses = context.watch<MedicationOccurrencesCubit>().state;
   final tasks = context.watch<MeasurementTasksCubit>().state;

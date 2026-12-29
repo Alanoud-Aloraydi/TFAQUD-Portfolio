@@ -16,7 +16,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// A dose whose time passed unrecorded: ask, and offer to record it now.
 class SimplifiedLateDoseCard extends StatelessWidget {
   const SimplifiedLateDoseCard({
     super.key,
@@ -28,7 +27,6 @@ class SimplifiedLateDoseCard extends StatelessWidget {
   final TodayTask task;
   final SimplifiedDay day;
 
-  /// «سأذكّرك 2:09 مساءً» when the dose is put off.
   final String? snoozed;
 
   @override
@@ -64,8 +62,6 @@ class SimplifiedLateDoseCard extends StatelessWidget {
   }
 }
 
-/// What the late dose card says above its three answers: the question,
-/// the medicine, what to take, and how late it is.
 class SimplifiedLateDoseText extends StatelessWidget {
   const SimplifiedLateDoseText({
     super.key,
@@ -77,7 +73,6 @@ class SimplifiedLateDoseText extends StatelessWidget {
   final TodayTask task;
   final SimplifiedDay day;
 
-  /// «سأذكّرك 2:09 مساءً» when the dose is put off.
   final String? snoozed;
 
   @override
@@ -97,8 +92,6 @@ class SimplifiedLateDoseText extends StatelessWidget {
   }
 }
 
-/// How the late dose is taken and how late it is: its chips, when it was
-/// due, and what it was put off to.
 class SimplifiedLateDoseDue extends StatelessWidget {
   const SimplifiedLateDoseDue({
     super.key,
@@ -110,7 +103,6 @@ class SimplifiedLateDoseDue extends StatelessWidget {
   final TodayTask task;
   final SimplifiedDay day;
 
-  /// «سأذكّرك 2:09 مساءً» when the dose is put off.
   final String? snoozed;
 
   @override
@@ -154,8 +146,6 @@ class SimplifiedLateDoseDue extends StatelessWidget {
   }
 }
 
-/// The medicine of the late dose card: its photo, its name and what to
-/// take.
 class SimplifiedLateDoseMedicine extends StatelessWidget {
   const SimplifiedLateDoseMedicine({
     super.key,
@@ -201,7 +191,6 @@ class SimplifiedLateDoseMedicine extends StatelessWidget {
   }
 }
 
-/// What the late dose card says, in its order, its three answers last.
 List<String> simplifiedLateDoseLines(
   BuildContext context,
   TodayTask task,
@@ -219,15 +208,12 @@ List<String> simplifiedLateDoseLines(
   context.tr('simplified_mode.not_taken'),
 ];
 
-/// «كان موعده 6:00 مساءً».
 String simplifiedLateDoseWasDue(BuildContext context, TodayTask task) =>
     context.tr(
       'simplified_mode.was_due',
       args: <String>[simplifiedTime(context, task.time)],
     );
 
-/// What the card says without its three answers: the buttons name
-/// themselves, and stay their own stops for a screen reader.
 String simplifiedLateDoseSaid(
   BuildContext context,
   TodayTask task,

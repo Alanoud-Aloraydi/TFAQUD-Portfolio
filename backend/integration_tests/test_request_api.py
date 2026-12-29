@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.clock import ManualClock
+from app.core.clock import ManualClock
 from app.models import Account, CareCircle, CareCircleRequest
 from app.models import CareCircleManager
 from integration_tests.helpers import Api, count, error_code
@@ -18,7 +18,7 @@ BASICS = {"birth_date": "1950-01-02", "city": "Buraydah"}
 
 
 def send(api, patient, **change):
-    body = {"patient_phone_number": patient.phone_number, **REQUEST, **change}
+    body = {"addressee": patient.email, **REQUEST, **change}
     return api.post(BASE, body)
 
 
@@ -322,22 +322,22 @@ def test_a_request_waits_for_a_person_who_signs_up_later(
     database_app, database, account
 ):
     sender = Api(database_app, account())
-    future = "+966577777777"
+    future = "later@example.com"
 
-    sent = sender.post(BASE, {"patient_phone_number": future, **REQUEST})
+    sent = sender.post(BASE, {"addressee": future, **REQUEST})
     assert sent.status_code == 201
 
     with Session(database, expire_on_commit=False) as session, session.begin():
         session.add(
             Account(
-                phone_number=future,
+                email=future,
                 first_name="Late",
                 last_name="Joiner",
                 display_name="Late",
             )
         )
         late = session.scalar(
-            select(Account).where(Account.phone_number == future)
+            select(Account).where(Account.email == future)
         )
     received = Api(database_app, late).get(BASE).json["received"]
     assert [r["id"] for r in received] == [sent.json["request"]["id"]]

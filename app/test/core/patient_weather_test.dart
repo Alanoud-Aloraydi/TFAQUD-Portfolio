@@ -1,5 +1,7 @@
-import 'package:app/app/services/weather/patient_weather.dart';
 import 'package:app/features/home/presentation/widgets/weather_icon.dart';
+import 'package:app/features/weather/data/datasources/apple_weather.dart';
+import 'package:app/features/weather/data/models/patient_weather_model.dart';
+import 'package:app/features/weather/domain/entities/patient_weather.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -19,7 +21,7 @@ void main() {
 
   group('PatientWeather', () {
     test('reads the iOS answer, the degrees rounded', () {
-      final PatientWeather? weather = PatientWeather.fromMap(_answer());
+      final PatientWeather? weather = PatientWeatherModel.fromMap(_answer());
 
       expect(weather?.degrees, 24);
       expect(weather?.condition, 'clear');
@@ -27,16 +29,16 @@ void main() {
     });
 
     test('an answer it cannot read is no weather', () {
-      expect(PatientWeather.fromMap(null), isNull);
+      expect(PatientWeatherModel.fromMap(null), isNull);
       expect(
-        PatientWeather.fromMap(<String, dynamic>{'temperature': 'hot'}),
+        PatientWeatherModel.fromMap(<String, dynamic>{'temperature': 'hot'}),
         isNull,
       );
     });
 
     test('a condition has an icon, by day or night', () {
-      final PatientWeather day = PatientWeather.fromMap(_answer())!;
-      final PatientWeather rain = PatientWeather.fromMap(
+      final PatientWeather day = PatientWeatherModel.fromMap(_answer())!;
+      final PatientWeather rain = PatientWeatherModel.fromMap(
         _answer(condition: 'heavyRain'),
       )!;
 

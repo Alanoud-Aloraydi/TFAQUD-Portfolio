@@ -1,3 +1,0 @@
-file 'circle-0.mp4'
-file 'circle-1.mp4'
-file 'circle-2.mp4'

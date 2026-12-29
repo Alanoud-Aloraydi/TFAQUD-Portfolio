@@ -1,8 +1,7 @@
-"""GET /internal/metrics: the counters, for the scheduler's secret only."""
-
 import pytest
 
-from app import create_app, metrics
+from app import create_app
+from app.core import metrics
 
 SECRET = "s" * 40
 

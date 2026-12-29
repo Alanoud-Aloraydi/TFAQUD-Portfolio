@@ -1,9 +1,11 @@
+import 'package:app/features/circles/data/datasources/my_circles_local_data_source.dart';
+import 'package:app/features/circles/data/models/my_circles_model.dart';
 import 'package:app/app/bootstrap.dart';
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/data_failures.dart';
-import 'package:app/features/home/data/datasources/home_remote_data_source.dart';
-import 'package:app/features/home/data/repositories/home_repository_impl.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
+import 'package:app/features/circles/data/datasources/my_circles_remote_data_source.dart';
+import 'package:app/features/circles/data/repositories/my_circles_repository_impl.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +29,7 @@ class _Storage extends Fake implements GetStorage {
   }
 }
 
-class _Remote extends Fake implements BaseHomeRemoteDataSource {
+class _Remote extends Fake implements BaseMyCirclesRemoteDataSource {
   Object? error;
   Map<String, dynamic> payload = {
     'account': {
@@ -41,23 +43,26 @@ class _Remote extends Fake implements BaseHomeRemoteDataSource {
   };
 
   @override
-  Future<HomeModel> getHome() async {
+  Future<MyCirclesModel> getMyCircles() async {
     if (error != null) throw error!;
-    return HomeModel.fromJson(payload);
+    return MyCirclesModel.fromJson(payload);
   }
 }
 
 void main() {
-  group('HomeRepository', () {
+  group('MyCirclesRepository', () {
     TestWidgetsFlutterBinding.ensureInitialized();
     late _Storage storage;
     late _Remote remote;
-    late HomeRepositoryImpl repository;
+    late MyCirclesRepositoryImpl repository;
 
     setUp(() {
       storage = _Storage();
       remote = _Remote();
-      repository = HomeRepositoryImpl(remote, HomeLocalDataSource(storage));
+      repository = MyCirclesRepositoryImpl(
+        remote,
+        MyCirclesLocalDataSource(storage),
+      );
     });
 
     test(
@@ -68,7 +73,7 @@ void main() {
           await configureDependencies();
           await GetIt.I.unregister<GetStorage>();
           GetIt.I.registerSingleton<GetStorage>(storage);
-          expect(GetIt.I<HomeUseCase>(), isA<HomeUseCase>());
+          expect(GetIt.I<MyCirclesUseCase>(), isA<MyCirclesUseCase>());
         } finally {
           await GetIt.I.reset();
         }
@@ -78,7 +83,7 @@ void main() {
     test(
       "reads each circle's patient zone, the default from an older server",
       () {
-        final circles = HomeModel.fromJson({
+        final circles = MyCirclesModel.fromJson({
           ...remote.payload,
           'care_circles': [
             {'id': 'a', 'name': 'A', 'time_zone': 'Europe/London'},
@@ -93,7 +98,7 @@ void main() {
     );
 
     test('reads what the account may edit, area by area', () {
-      final circles = HomeModel.fromJson({
+      final circles = MyCirclesModel.fromJson({
         ...remote.payload,
         'care_circles': [
           {
@@ -103,7 +108,6 @@ void main() {
             'can_manage_measurements': true,
             'can_manage_appointments': false,
           },
-          // An older server says it once, for all three.
           {'id': 'b', 'name': 'B', 'can_manage_medications': true},
           {'id': 'c', 'name': 'C'},
         ],
@@ -127,7 +131,7 @@ void main() {
     });
 
     test('the leader of a patient without a phone stands in for them', () {
-      final circles = HomeModel.fromJson({
+      final circles = MyCirclesModel.fromJson({
         ...remote.payload,
         'care_circles': [
           {
@@ -143,7 +147,6 @@ void main() {
             'is_leader': false,
             'patient_has_account': false,
           },
-          // An older server says neither: nobody stands in.
           {'id': 'd', 'name': 'D'},
         ],
       }).toEntity().circles;
@@ -159,7 +162,7 @@ void main() {
     test(
       'maps UUID strings and account identity from the API contract',
       () async {
-        final result = await repository.getHome();
+        final result = await repository.getMyCircles();
         result.when((home) {
           expect(home.accountId, 'account-a');
           expect(home.displayName, 'Nora');
@@ -171,7 +174,10 @@ void main() {
 
     test('separate instances restore selection only for its account', () async {
       await repository.selectCircle('account-a', 'circle-id');
-      final reopened = HomeRepositoryImpl(remote, HomeLocalDataSource(storage));
+      final reopened = MyCirclesRepositoryImpl(
+        remote,
+        MyCirclesLocalDataSource(storage),
+      );
       expect(reopened.selectedCircle('account-a'), 'circle-id');
       expect(reopened.selectedCircle('account-b'), isNull);
       expect(storage.values.values, ['circle-id']);
@@ -182,7 +188,7 @@ void main() {
       () async {
         storage.unavailable = true;
         expect(repository.selectedCircle('account-a'), isNull);
-        expect((await repository.getHome()).isSuccess(), isTrue);
+        expect((await repository.getMyCircles()).isSuccess(), isTrue);
         final result = await repository.selectCircle('account-a', 'circle-id');
         result.when((_) => fail('Expected a storage failure'), (failure) {
           expect(failure, isA<CacheFailure>());
@@ -198,7 +204,7 @@ void main() {
           type: DioExceptionType.badResponse,
           response: Response(requestOptions: RequestOptions(), statusCode: 401),
         );
-        final result = await repository.getHome();
+        final result = await repository.getMyCircles();
         result.when((_) => fail('Expected authentication failure'), (failure) {
           expect(failure, isA<UnauthorizedFailure>());
         });
@@ -209,7 +215,7 @@ void main() {
       'malformed API data becomes a failure instead of partial home data',
       () async {
         remote.payload = {'account': null, 'care_circles': []};
-        expect((await repository.getHome()).isError(), isTrue);
+        expect((await repository.getMyCircles()).isError(), isTrue);
       },
     );
   });

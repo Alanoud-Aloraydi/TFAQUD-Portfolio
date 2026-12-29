@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// Five rows whose names, times, badges and counts all differ in width.
 const List<({String name, String time, bool current, int count})> _rows = [
   (name: 'الفجر', time: '04:30', current: false, count: 0),
   (name: 'الظهر', time: '12:05', current: false, count: 12),
@@ -63,7 +62,6 @@ void main() {
       final Rect slot = tester.getRect(
         find.ancestor(of: text, matching: find.byType(ClockTimeSlot)),
       );
-      // Arabic is right to left, so the end of a line is its left edge.
       expect(tester.getRect(text).left, slot.left);
     }
   });

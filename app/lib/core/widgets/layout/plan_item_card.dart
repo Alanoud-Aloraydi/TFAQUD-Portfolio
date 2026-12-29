@@ -6,10 +6,6 @@ import 'package:app/core/widgets/layout/plan_card_parts.dart';
 import 'package:app/core/widgets/layout/plan_item_header.dart';
 import 'package:flutter/material.dart';
 
-/// The card of one plan in «الخطة» (a medicine, a measurement, an
-/// appointment), built the same for each: [leading], [title], [subtitle],
-/// the pencil ([edit]) and [status] on top; [body] boxes under them; and a
-/// last line that opens [details], which slide down from it.
 class PlanItemCard extends StatefulWidget {
   const PlanItemCard({
     super.key,
@@ -30,19 +26,14 @@ class PlanItemCard extends StatefulWidget {
   final Widget? subtitle;
   final Widget status;
 
-  /// The pencil; null when the plan cannot be edited.
   final Widget? edit;
 
-  /// A picture above the header, such as the medicine's photo.
   final Widget? banner;
   final List<Widget> body;
 
-  /// What opens: «تفاصيل الدواء». The whole line is hidden when [details]
-  /// is empty.
   final String detailsLabel;
   final List<Widget> details;
 
-  /// The line's start side: «بدأ في 7 نوفمبر 2026».
   final String? start;
 
   @override
@@ -77,7 +68,6 @@ class _PlanItemCardState extends State<PlanItemCard> {
               expanded: _expanded,
               onTap: () => setState(() => _expanded = !_expanded),
             ),
-          // The details slide down from the line that opens them.
           if (widget.details.isNotEmpty)
             PlanItemDetails(open: _expanded, details: widget.details),
         ],
@@ -86,8 +76,6 @@ class _PlanItemCardState extends State<PlanItemCard> {
   }
 }
 
-/// The white, edged, rounded card a [PlanItemCard] is drawn in, with the
-/// item card's padding inside it.
 class PlanItemFrame extends StatelessWidget {
   const PlanItemFrame({super.key, required this.child});
 
@@ -111,8 +99,6 @@ class PlanItemFrame extends StatelessWidget {
   }
 }
 
-/// The details of a [PlanItemCard] under a line, sliding down from the line
-/// that opens them when [open].
 class PlanItemDetails extends StatelessWidget {
   const PlanItemDetails({super.key, required this.open, required this.details});
 

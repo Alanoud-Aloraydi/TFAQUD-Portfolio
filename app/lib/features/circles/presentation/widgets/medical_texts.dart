@@ -5,14 +5,9 @@ import 'package:app/features/circles/domain/entities/medical_profile_draft.dart'
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
-/// The words the medical file and the emergency card use for the saved
-/// answers. A part nobody answered reads "غير محدد"; "none" is a real answer
-/// and reads as one ("لا يوجد", "لا توجد حساسية").
 abstract class MedicalTexts {
   MedicalTexts._();
 
-  /// A blood type as a chip or a line shows it. The marks keep the sign after
-  /// the letters inside right-to-left text.
   static String bloodTypeLabel(String type) => '\u200E$type\u200E';
 
   static String bloodType(BuildContext context, String? type) {
@@ -50,14 +45,12 @@ abstract class MedicalTexts {
     ]);
   }
 
-  /// «ابن», «ابنة»... or, for «أخرى», the words the user typed.
   static String relation(BuildContext context, EmergencyContact contact) =>
       contact.relation == MedicalOptions.other &&
           (contact.relationOther ?? '').isNotEmpty
       ? contact.relationOther!
       : context.tr('medical.relation.${contact.relation}');
 
-  /// `+966 50 123 4567`, written with the digits 0-9. Shown left to right.
   static String phone(EmergencyContact contact) =>
       SaudiMobile.display(contact.phoneNumber);
 

@@ -1,51 +1,51 @@
-"""Inviting a manager to a circle: sending, sending again and cancelling,
-and the invited person's answer."""
-
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from app.errors import Forbidden, NotFound, ValidationFailed
-from app.models import Account, CareCircleInvitation, CareCircleManager
+from app.care.addressing import addressed_to, find_person, is_for
+from app.care.rules import CareRules
+from app.core.errors import Forbidden, NotFound, ValidationFailed
+from app.models import CareCircleInvitation, CareCircleManager
 
 
-class CareInvitations:
-    """Sends invitations and records answers."""
+class InvitationService:
+    """Sends invitations and records answers"""
+
+    def __init__(self, session: Session, now: datetime):
+        self.session = session
+        self.now = now
+        self.rules = CareRules(session)
 
     def invite_manager(
-        self, actor_id: UUID, circle_id: UUID, phone: str
+        self, actor_id: UUID, circle_id: UUID, addressee: str
     ) -> CareCircleInvitation:
-        """Create or resend a pending invitation under the circle lock."""
-        # Only a manager of the circle invites, and not their own number.
-        account = self._lock_accounts(actor_id)[actor_id]
-        self._lock_circle(circle_id)
-        self._require_manager(actor_id, circle_id)
-        if phone == account.phone_number:
+        """Create or resend a pending invitation under the circle lock"""
+        person = find_person(self.session, addressee)
+        self.rules.lock_accounts(actor_id)
+        self.rules.lock_circle(circle_id)
+        self.rules.require_manager(actor_id, circle_id)
+        if person is not None and person.id == actor_id:
             raise ValidationFailed(
                 "Self-invitations are not allowed.", code="self_invitation"
             )
-        # Someone who manages the circle already is not invited again.
-        existing_manager = self.session.scalar(
-            select(Account.id)
-            .join(
-                CareCircleManager, CareCircleManager.account_id == Account.id
-            )
-            .where(
-                Account.phone_number == phone,
+        if person is not None and self.session.scalar(
+            select(CareCircleManager.id).where(
+                CareCircleManager.account_id == person.id,
                 CareCircleManager.care_circle_id == circle_id,
             )
-        )
-        if existing_manager:
+        ):
             raise ValidationFailed(
                 "The account already manages this circle.",
                 code="already_manager",
             )
-        # A pending invitation to the same number is sent again, not made
-        # twice.
         invitation = self.session.scalar(
             select(CareCircleInvitation).where(
                 CareCircleInvitation.care_circle_id == circle_id,
-                CareCircleInvitation.invitee_phone_number == phone,
+                addressed_to(CareCircleInvitation, person)
+                if person is not None
+                else CareCircleInvitation.addressee == addressee,
                 CareCircleInvitation.status == "pending",
             )
         )
@@ -55,7 +55,8 @@ class CareInvitations:
             invitation = CareCircleInvitation(
                 care_circle_id=circle_id,
                 invited_by_account_id=actor_id,
-                invitee_phone_number=phone,
+                addressee=addressee,
+                addressee_account_id=person.id if person else None,
                 last_sent_at=self.now,
             )
             self.session.add(invitation)
@@ -65,17 +66,14 @@ class CareInvitations:
     def respond_invitation(
         self, actor_id: UUID, invitation_id: UUID, accept: bool
     ) -> CareCircleInvitation:
-        """Accept or decline only an invitation to the actor's phone."""
-        # Lock the account, the circle and the invitation; only the invited
-        # number answers.
-        account = self._lock_accounts(actor_id)[actor_id]
-        self._require_complete_profile(account)
-        invitation = self._get_invitation(invitation_id)
-        self._lock_circle(invitation.care_circle_id)
-        invitation = self._get_invitation(invitation_id, lock=True)
-        if invitation.invitee_phone_number != account.phone_number:
+        """Accept or decline only an invitation to the actor"""
+        account = self.rules.lock_accounts(actor_id)[actor_id]
+        self.rules.require_complete_profile(account)
+        invitation = self.rules.get_invitation(invitation_id)
+        self.rules.lock_circle(invitation.care_circle_id)
+        invitation = self.rules.get_invitation(invitation_id, lock=True)
+        if not is_for(invitation, account):
             raise Forbidden("This invitation targets another account.")
-        # The same answer changes nothing; only a pending one is answered.
         desired = "accepted" if accept else "declined"
         if invitation.status == desired:
             return invitation
@@ -84,10 +82,9 @@ class CareInvitations:
                 "The invitation is no longer pending.",
                 code="invitation_not_pending",
             )
-        # Accepting makes the account a manager, in the detailed mode.
         if accept:
-            self._require_room_for_circle(actor_id)
-            self._assign_app_mode(account, "detailed")
+            self.rules.require_room_for_circle(actor_id)
+            self.rules.assign_app_mode(account, "detailed")
             self.session.add(
                 CareCircleManager(
                     account_id=actor_id,
@@ -100,24 +97,19 @@ class CareInvitations:
         self.session.flush()
         return invitation
 
-    # Cancels and resends invitations.
     def cancel_invitation(
         self,
         actor_id: UUID,
         invitation_id: UUID,
         circle_id: UUID | None = None,
     ) -> None:
-        """Let any current manager cancel a still-pending invitation.
-
-        When `circle_id` is given (the endpoint passes the circle in its URL),
-        an invitation of another circle is reported as not found.
-        """
-        self._lock_accounts(actor_id)
-        invitation = self._get_invitation(invitation_id)
+        """Let any current manager cancel a still-pending invitation"""
+        self.rules.lock_accounts(actor_id)
+        invitation = self.rules.get_invitation(invitation_id)
         self._check_invitation_circle(invitation, circle_id)
-        self._lock_circle(invitation.care_circle_id)
-        self._require_manager(actor_id, invitation.care_circle_id)
-        invitation = self._get_invitation(invitation_id, lock=True)
+        self.rules.lock_circle(invitation.care_circle_id)
+        self.rules.require_manager(actor_id, invitation.care_circle_id)
+        invitation = self.rules.get_invitation(invitation_id, lock=True)
         if invitation.status == "cancelled":
             return
         if invitation.status != "pending":
@@ -130,11 +122,11 @@ class CareInvitations:
     def resend_invitation(
         self, actor_id: UUID, circle_id: UUID, invitation_id: UUID
     ) -> CareCircleInvitation:
-        """Mark a pending invitation as sent again, from its own circle."""
-        self._lock_accounts(actor_id)
-        self._lock_circle(circle_id)
-        self._require_manager(actor_id, circle_id)
-        invitation = self._get_invitation(invitation_id, lock=True)
+        """Mark a pending invitation as sent again from its own circle"""
+        self.rules.lock_accounts(actor_id)
+        self.rules.lock_circle(circle_id)
+        self.rules.require_manager(actor_id, circle_id)
+        invitation = self.rules.get_invitation(invitation_id, lock=True)
         self._check_invitation_circle(invitation, circle_id)
         if invitation.status != "pending":
             raise ValidationFailed(
@@ -149,6 +141,5 @@ class CareInvitations:
     def _check_invitation_circle(
         invitation: CareCircleInvitation, circle_id: UUID | None
     ) -> None:
-        """An invitation is only reachable through its own circle."""
         if circle_id is not None and invitation.care_circle_id != circle_id:
             raise NotFound("The invitation does not exist.")

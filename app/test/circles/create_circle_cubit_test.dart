@@ -1,10 +1,12 @@
+import 'package:app/features/circles/domain/usecases/circle_requests_use_case.dart';
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/complete_circle_request.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
@@ -12,15 +14,14 @@ import 'package:app/features/circles/domain/entities/new_self_circle.dart';
 import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
 import 'package:app/features/circles/presentation/cubit/create_circle_cubit.dart';
 import 'package:app/features/circles/presentation/cubit/create_circle_state.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
 import '../support/circles_fakes.dart';
 import '../support/home_fakes.dart';
 
-/// An account that onboarding completed: it holds its birth date and city.
 final AccountSummary _onboarded = AccountSummary(
   firstName: 'Reem',
   lastName: 'Alahmadi',
@@ -30,14 +31,15 @@ final AccountSummary _onboarded = AccountSummary(
 
 void main() {
   late CirclesFakeRepository circles;
-  late HomeUseCase home;
+  late MyCirclesUseCase home;
   late CreateCircleCubit cubit;
 
   setUp(() {
     circles = CirclesFakeRepository();
-    home = HomeUseCase(HomeFakeRepository());
+    home = MyCirclesUseCase(HomeFakeRepository());
     cubit = CreateCircleCubit(
       CirclesUseCase(circles),
+      CircleRequestsUseCase(circles),
       home,
       flow: CircleFlow.self,
     );
@@ -45,7 +47,6 @@ void main() {
 
   tearDown(() => cubit.close());
 
-  /// The birth date and city of an account made before onboarding asked.
   void typeBasics(CreateCircleCubit target) {
     target.birthDateChanged(DateTime(1964, 3, 12));
     target.cityChanged('الرياض');
@@ -98,6 +99,7 @@ void main() {
     test('is not read for a patient without the app', () async {
       final CreateCircleCubit patient = CreateCircleCubit(
         CirclesUseCase(circles),
+        CircleRequestsUseCase(circles),
         home,
         flow: CircleFlow.patient,
       );
@@ -212,7 +214,6 @@ void main() {
       circles.created = const Error(AlreadyHasCircleFailure());
       expect(await cubit.create(presetName: 'رعايتي'), isFalse);
       expect(cubit.state.errorKey, 'circles.already_has_circle');
-      // No circle to select: the value is null.
       expect(await signal, isNull);
     });
 
@@ -266,12 +267,10 @@ void main() {
     });
 
     test("sends the account's birth date and city", () async {
-      // A city typed on the page (it shows no field) does not win.
       cubit.cityChanged('جدة');
       expect(await cubit.create(presetName: 'رعايتي'), isTrue);
       final NewSelfCircle sent = circles.requests.single;
       expect(sent.birthDate, DateTime(1990, 3, 4));
-      // The city also gives the zone, so it is the account's, not left out.
       expect(sent.city, 'الرياض');
     });
   });
@@ -282,6 +281,7 @@ void main() {
     setUp(() {
       patient = CreateCircleCubit(
         CirclesUseCase(circles),
+        CircleRequestsUseCase(circles),
         home,
         flow: CircleFlow.patient,
       );
@@ -289,7 +289,6 @@ void main() {
 
     tearDown(() => patient.close());
 
-    /// The names, the birth date and the city, typed.
     void fillPatient() {
       patient.patientFirstNameChanged('نورة');
       patient.patientLastNameChanged('العتيبي');
@@ -303,7 +302,6 @@ void main() {
       patient.patientFirstNameChanged('نورة');
       patient.birthDateChanged(DateTime(1954, 6, 5));
       patient.cityChanged('بريدة');
-      // The last name is still missing.
       expect(await patient.create(), isFalse);
       patient.patientLastNameChanged('   ');
       expect(await patient.create(), isFalse);
@@ -330,7 +328,6 @@ void main() {
           city: 'بريدة',
         ),
       );
-      // It is not a circle for the person's own care.
       expect(circles.requests, isEmpty);
       expect(patient.state.status, CreateStatus.created);
     });
@@ -361,6 +358,7 @@ void main() {
     setUp(() async {
       approved = CreateCircleCubit(
         CirclesUseCase(circles),
+        CircleRequestsUseCase(circles),
         home,
         flow: CircleFlow.approved,
         request: CirclesFakeRepository.agreedByNoura,
@@ -423,11 +421,9 @@ void main() {
             city: 'بريدة',
           ),
         );
-        // It creates neither of the other two kinds of circle.
         expect(circles.requests, isEmpty);
         expect(circles.patientCircles, isEmpty);
         expect(approved.state.status, CreateStatus.created);
-        // A detailed account stays on its normal "circle created" path.
         expect(approved.state.switchToSimplified, isFalse);
       },
     );
@@ -475,6 +471,7 @@ void main() {
     test('without a request nothing is sent', () async {
       final CreateCircleCubit lost = CreateCircleCubit(
         CirclesUseCase(circles),
+        CircleRequestsUseCase(circles),
         home,
         flow: CircleFlow.approved,
       );

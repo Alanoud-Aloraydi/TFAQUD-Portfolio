@@ -1,1 +1,1 @@
-"""Medication-plan and dose-tracking HTTP feature."""
+"""Medication-plan and dose-tracking HTTP feature"""

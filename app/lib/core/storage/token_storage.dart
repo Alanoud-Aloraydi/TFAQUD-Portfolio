@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:app/core/storage/local_keys_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Contract for storing the session tokens. Widgets and Cubits depend on
-/// this interface, never on FlutterSecureStorage directly.
 abstract interface class TokenStorage {
   int get revision;
   Future<void> saveTokens({
@@ -12,9 +10,12 @@ abstract interface class TokenStorage {
     required String refreshToken,
   });
 
-  /// Replaces the access token only. The refresh endpoint returns a new access
-  /// token and keeps the refresh token.
-  Future<void> saveAccessToken(String accessToken, {int? expectedRevision});
+  // No refresh token keeps the one there
+  Future<void> renewTokens(
+    String accessToken, {
+    String? refreshToken,
+    int? expectedRevision,
+  });
 
   Future<String?> readAccessToken();
 
@@ -23,7 +24,6 @@ abstract interface class TokenStorage {
   Future<void> clear({int? expectedRevision});
 }
 
-/// Persists authentication tokens in secure storage.
 class SecureTokenStorage implements TokenStorage {
   SecureTokenStorage(FlutterSecureStorage storage, LocalKeysService keys)
     : _vault = TokenVault(storage, keys);
@@ -45,12 +45,15 @@ class SecureTokenStorage implements TokenStorage {
   }
 
   @override
-  Future<void> saveAccessToken(String accessToken, {int? expectedRevision}) =>
-      _write(() async {
-        if (expectedRevision != null && expectedRevision != revision) return;
-        final pair = await _vault.readPair();
-        await _vault.persist(accessToken, pair.refresh);
-      });
+  Future<void> renewTokens(
+    String accessToken, {
+    String? refreshToken,
+    int? expectedRevision,
+  }) => _write(() async {
+    if (expectedRevision != null && expectedRevision != revision) return;
+    final String? refresh = refreshToken ?? (await _vault.readPair()).refresh;
+    await _vault.persist(accessToken, refresh);
+  });
 
   @override
   Future<String?> readAccessToken() async => (await _read()).access;
@@ -65,7 +68,7 @@ class SecureTokenStorage implements TokenStorage {
     }
     _revision++;
     return _write(() async {
-      // A signed-out record prevents fallback to partially deleted legacy keys.
+      // A signed-out record prevents fallback to partially deleted legacy keys
       await _vault.persist(null, null);
       await _vault.deleteLegacy();
     });
@@ -88,14 +91,12 @@ class SecureTokenStorage implements TokenStorage {
         throw const TokenStorageException();
       }
     });
-    // A failed operation reaches its caller without blocking later writes.
+    // A failed operation reaches its caller without blocking later writes
     _writes = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return next;
   }
 }
 
-/// The session tokens as they sit in secure storage: one record, and the
-/// two keys older installs used.
 class TokenVault {
   const TokenVault(this._storage, this._keys);
 
@@ -107,7 +108,6 @@ class TokenVault {
     value: jsonEncode({'access_token': access, 'refresh_token': refresh}),
   );
 
-  /// Deletes the two keys older installs used.
   Future<void> deleteLegacy() => Future.wait([
     _storage.delete(key: _keys.accessToken),
     _storage.delete(key: _keys.refreshToken),
@@ -131,7 +131,6 @@ class TokenVault {
   }
 }
 
-/// Secure storage could not read or persist the session credentials.
 class TokenStorageException implements Exception {
   const TokenStorageException();
 }

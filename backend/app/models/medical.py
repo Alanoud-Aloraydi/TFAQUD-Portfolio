@@ -1,10 +1,3 @@
-"""The medical file of a circle's patient: conditions, allergies and
-emergency contacts.
-
-The code lists below are the only values the API accepts, and the database
-checks the same lists. Whether the patient has none of them is not a row:
-it is `care_circle.conditions_status` / `allergies_status`."""
-
 from datetime import datetime
 from uuid import UUID
 
@@ -18,10 +11,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import db
+from app.core.database import db
 
 
-# Ordered as the app shows them: the most common first.
 CONDITION_CODES = (
     "diabetes",
     "hypertension",
@@ -75,14 +67,12 @@ FOOD_SQL = ", ".join(f"'{c}'" for c in FOOD_ALLERGY_CODES)
 
 RELATIONS_SQL = ", ".join(f"'{c}'" for c in CONTACT_RELATIONS)
 
-# A contact's «أخرى» carries the relation the user typed; the others none.
 RELATION_OTHER = (
     "(relation = 'other' AND relation_other IS NOT NULL "
     "AND length(btrim(relation_other)) BETWEEN 1 AND 100) OR "
     "(relation <> 'other' AND relation_other IS NULL)"
 )
 
-# "other" always carries the text the user typed; every other code has none.
 OTHER_TEXT = (
     "(code = 'other' AND other_text IS NOT NULL "
     "AND length(btrim(other_text)) BETWEEN 1 AND 100) OR "
@@ -91,7 +81,7 @@ OTHER_TEXT = (
 
 
 class PatientCondition(db.Model):
-    """One chronic condition of a circle's patient."""
+    """One chronic condition of a circle's patient"""
 
     __tablename__ = "patient_condition"
     __table_args__ = (
@@ -111,12 +101,11 @@ class PatientCondition(db.Model):
         ForeignKey("care_circle.id", ondelete="CASCADE"),
     )
     code: Mapped[str] = mapped_column(Text)
-    # The words of «أخرى»; null for every other code.
     other_text: Mapped[str | None] = mapped_column(Text)
 
 
 class PatientAllergy(db.Model):
-    """One allergy of a circle's patient: a medication or a food."""
+    """One allergy of a circle's patient: a medication or a food"""
 
     __tablename__ = "patient_allergy"
     __table_args__ = (
@@ -141,12 +130,11 @@ class PatientAllergy(db.Model):
     )
     kind: Mapped[str] = mapped_column(Text)
     code: Mapped[str] = mapped_column(Text)
-    # The words of «أخرى»; null for every other code.
     other_text: Mapped[str | None] = mapped_column(Text)
 
 
 class EmergencyContact(db.Model):
-    """A person to call for the patient. One row per phone number."""
+    """A person to call for the patient"""
 
     __tablename__ = "emergency_contact"
     __table_args__ = (
@@ -171,7 +159,6 @@ class EmergencyContact(db.Model):
     )
     name: Mapped[str] = mapped_column(Text)
     relation: Mapped[str] = mapped_column(Text)
-    # The relation in the user's words when it is «أخرى».
     relation_other: Mapped[str | None] = mapped_column(Text)
     phone_number: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(

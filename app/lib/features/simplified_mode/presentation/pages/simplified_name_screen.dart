@@ -1,9 +1,11 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
+import 'package:app/core/widgets/feedback/app_toast.dart';
 import 'package:app/core/widgets/loading/loading_note.dart';
+import 'package:app/features/account/domain/entities/profile_changes.dart';
 import 'package:app/features/account/presentation/cubit/account_cubit.dart';
 import 'package:app/features/account/presentation/cubit/account_state.dart';
-import 'package:app/features/account/presentation/pages/account_edit_screen.dart';
 import 'package:app/features/account/presentation/widgets/account_name_fields.dart';
+import 'package:app/features/account/presentation/widgets/account_names.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_button.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_page.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
@@ -12,13 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The names, opened from «الاسم» on the simplified «حسابي»: the account's
-/// first, last and display names in the detailed mode's own fields
-/// ([AccountNameFields]), and a leaf «حفظ» at the bottom. No title: the
-/// fields say what the page is. It saves the way the detailed editor does
-/// ([AccountEditFlow]): a name left empty says «هذا الحقل مطلوب» under
-/// it, and a save closes the page with true. Needs an [AccountCubit] that
-/// reads the account.
 class SimplifiedNameScreen extends StatefulWidget {
   const SimplifiedNameScreen({super.key});
 
@@ -26,13 +21,41 @@ class SimplifiedNameScreen extends StatefulWidget {
   State<SimplifiedNameScreen> createState() => _SimplifiedNameScreenState();
 }
 
-class _SimplifiedNameScreenState extends State<SimplifiedNameScreen>
-    with AccountEditFlow<SimplifiedNameScreen> {
+class _SimplifiedNameScreenState extends State<SimplifiedNameScreen> {
+  final AccountNames _names = AccountNames();
+  bool _saving = false;
+
   @override
   void initState() {
     super.initState();
-    // The account may be read already, before the listener below exists.
-    fill(context.read<AccountCubit>().state.account);
+    // The account may be read before the listener below exists
+    _names.fill(context.read<AccountCubit>().state.account);
+  }
+
+  @override
+  void dispose() {
+    _names.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final bool complete = _names.check();
+    setState(() => _saving = complete);
+    if (!complete) return;
+    final String? error = await context.read<AccountCubit>().saveProfile(
+      ProfileChanges(
+        firstName: _names.first.text,
+        lastName: _names.last.text,
+        displayName: _names.display.text,
+      ),
+    );
+    if (!mounted) return;
+    if (error == null) {
+      context.pop(true);
+      return;
+    }
+    setState(() => _saving = false);
+    AppToast.show(context, error, kind: ToastKind.error);
   }
 
   @override
@@ -43,7 +66,7 @@ class _SimplifiedNameScreenState extends State<SimplifiedNameScreen>
             context.go(Routes.auth);
             return;
           }
-          fill(state.account);
+          _names.fill(state.account);
         },
         builder: (context, state) => SimplifiedPage(
           title: null,
@@ -52,16 +75,14 @@ class _SimplifiedNameScreenState extends State<SimplifiedNameScreen>
               ? SimplifiedButton(
                   label: context.tr('account.save'),
                   tone: SimplifiedButtonTone.leaf,
-                  onPressed: saving ? null : save,
+                  onPressed: _saving ? null : _save,
                 )
               : null,
-          children: simplifiedNameRows(context, state),
+          children: _rows(context, state),
         ),
       );
 
-  /// The three names once the account is read; a spinner before, and the
-  /// reason with «حاول مرة أخرى» when it could not be read.
-  List<Widget> simplifiedNameRows(BuildContext context, AccountState state) =>
+  List<Widget> _rows(BuildContext context, AccountState state) =>
       switch (state.status) {
         AccountStatus.loading => const <Widget>[LoadingNote()],
         AccountStatus.failure => <Widget>[
@@ -75,15 +96,8 @@ class _SimplifiedNameScreenState extends State<SimplifiedNameScreen>
           ),
         ],
         AccountStatus.ready => <Widget>[
-          AccountNameFields(
-            first: first,
-            last: last,
-            display: display,
-            requiredError: requiredError,
-            onChanged: refresh,
-          ),
+          AccountNameFields(names: _names, onChanged: () => setState(() {})),
           Text(
-            // One circle: «دائرتك», where the detailed mode says «دوائرك».
             context.tr('simplified_mode.display_name_help'),
             style: SimplifiedStyle.text(SimplifiedStyle.caption),
           ),

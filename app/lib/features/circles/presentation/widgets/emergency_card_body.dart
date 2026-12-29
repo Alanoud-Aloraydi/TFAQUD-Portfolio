@@ -3,17 +3,14 @@ import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
-import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/features/circles/domain/entities/emergency_card.dart';
+import 'package:app/features/circles/presentation/cubit/emergency_card_cubit.dart';
 import 'package:app/features/circles/presentation/widgets/emergency_card_lines.dart';
 import 'package:app/features/circles/presentation/widgets/emergency_card_text.dart';
 import 'package:app/features/circles/presentation/widgets/emergency_medicines_content.dart';
-import 'package:app/features/medications/domain/entities/medication_plan.dart';
-import 'package:app/features/medications/presentation/cubit/medications_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The card itself: white, a 2-point ink edge, 16 inside.
 class EmergencyCardBody extends StatelessWidget {
   const EmergencyCardBody({
     super.key,
@@ -68,7 +65,6 @@ class EmergencyCardBody extends StatelessWidget {
   }
 }
 
-/// A thin line between the parts of the card, 12 above and below.
 class EmergencyRule extends StatelessWidget {
   const EmergencyRule({super.key});
 
@@ -84,46 +80,34 @@ class EmergencyRule extends StatelessWidget {
   }
 }
 
-/// The current medicines: the name and strength at the start, the dose
-/// times at the end.
 class EmergencyMedicines extends StatelessWidget {
   const EmergencyMedicines({super.key, required this.words});
 
   final EmergencyCardText words;
 
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<MedicationsCubit, MedicationsState>(
-        builder: (BuildContext context, MedicationsState state) {
-          final DateTime today = PatientClockScope.of(context).today();
-          final List<MedicationPlan> current = state.plans
-              .where(
-                (MedicationPlan plan) =>
-                    !plan.isPreviousOn(today) && !plan.isScheduledOn(today),
-              )
-              .toList();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                words.t('current_medications'),
-                style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(color: AppSemanticColors.textSupporting),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              emergencyMedicinesContent(
-                context,
-                state: state,
-                current: current,
-                words: words,
-              ),
-            ],
-          );
-        },
-      );
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Text(
+        words.t('current_medications'),
+        style: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(color: AppSemanticColors.textSupporting),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      BlocSelector<
+        EmergencyCardCubit,
+        EmergencyCardState,
+        EmergencyMedicinesRead
+      >(
+        selector: (EmergencyCardState state) => state.medicines,
+        builder: (BuildContext context, EmergencyMedicinesRead medicines) =>
+            EmergencyMedicinesList(medicines: medicines, words: words),
+      ),
+    ],
+  );
 }
 
-/// The red badge at the top of the card and «للقراءة فقط» beside it.
 class EmergencyCardTop extends StatelessWidget {
   const EmergencyCardTop({super.key, required this.words});
 
@@ -150,7 +134,6 @@ class EmergencyCardTop extends StatelessWidget {
   );
 }
 
-/// The red capsule «بطاقة الطوارئ» with the first-aid mark.
 class EmergencyBadge extends StatelessWidget {
   const EmergencyBadge({super.key, required this.label});
 
@@ -187,8 +170,6 @@ class EmergencyBadge extends StatelessWidget {
   }
 }
 
-/// Who the card is for: their name and age, and the blood type in the dark
-/// box beside them.
 class EmergencyCardIdentity extends StatelessWidget {
   const EmergencyCardIdentity({
     super.key,
@@ -225,8 +206,6 @@ class EmergencyCardIdentity extends StatelessWidget {
   }
 }
 
-/// The blood type in a dark box: the small label over the type, left to
-/// right. A dash while nobody entered it.
 class EmergencyBloodType extends StatelessWidget {
   const EmergencyBloodType({
     super.key,

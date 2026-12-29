@@ -1,8 +1,9 @@
+import 'package:app/features/calendar_sync/presentation/widgets/calendar_sync_notice.dart';
+import 'package:app/features/calendar_sync/presentation/widgets/calendar_sync_choice.dart';
+
 import 'dart:async';
 
-import 'package:app/app/router/routers.dart';
-import 'package:app/app/services/permissions/app_permission.dart';
-import 'package:app/app/widgets/calendar_sync_choices.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/app_calendar.dart';
 import 'package:app/core/localization/calendar_texts.dart';
@@ -25,8 +26,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// «نوع التاريخ» under «حجم الخط»: two big tiles, هجري and ميلادي, each
-/// with today written in it, as the text size has its three.
 class SimplifiedCalendarCard extends StatelessWidget {
   const SimplifiedCalendarCard({super.key});
 
@@ -66,8 +65,6 @@ class SimplifiedCalendarCard extends StatelessWidget {
   }
 }
 
-/// One calendar to pick, «هجري» or «ميلادي», with today's day and month in
-/// it; tinted with the thick ink edge when chosen, as a text size tile.
 class SimplifiedCalendarTile extends StatelessWidget {
   const SimplifiedCalendarTile({
     super.key,
@@ -77,7 +74,6 @@ class SimplifiedCalendarTile extends StatelessWidget {
 
   final DateCalendar calendar;
 
-  /// Whether this is the calendar chosen now.
   final bool selected;
 
   @override
@@ -113,7 +109,6 @@ class SimplifiedCalendarTile extends StatelessWidget {
   }
 }
 
-/// Three big tiles, each showing «أ» at the size it gives.
 class SimplifiedTextSizeCard extends StatelessWidget {
   const SimplifiedTextSizeCard({super.key});
 
@@ -194,66 +189,52 @@ class SimplifiedSignOutButton extends StatelessWidget {
   }
 }
 
-/// The circle's medicines, measurement times and appointments on the
-/// phone's own calendar: one switch, in this mode's sizes. The same choice
-/// the detailed mode keeps, through the same [CalendarSync]; off until
-/// chosen.
-class SimplifiedCalendarSyncCard extends StatefulWidget {
+class SimplifiedCalendarSyncCard extends StatelessWidget {
   const SimplifiedCalendarSyncCard({super.key, required this.circleId});
 
   final String circleId;
 
   @override
-  State<SimplifiedCalendarSyncCard> createState() =>
-      _SimplifiedCalendarSyncCardState();
-}
-
-class _SimplifiedCalendarSyncCardState extends State<SimplifiedCalendarSyncCard>
-    with CalendarSyncChoices<SimplifiedCalendarSyncCard> {
-  @override
-  String get calendarCircleId => widget.circleId;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        SimplifiedCard(
-          padding: const EdgeInsets.symmetric(horizontal: SimplifiedStyle.pad),
-          child: SimplifiedCalendarRow(
-            label: context.tr('simplified_mode.calendar_switch'),
-            value: enabled ?? false,
-            onChanged: enabled == null
-                ? null
-                : (bool value) => unawaited(setChoice(value)),
-          ),
-        ),
-        if (blocked)
-          const SimplifiedPermissionDenied(
-            messageKey: 'circle_overview.calendar_access_denied',
-          )
-        else if (enabled == true && access == AppPermission.partial)
-          const SimplifiedPermissionDenied(
-            messageKey: 'circle_overview.calendar_access_partial',
-          )
-        else
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              top: 8,
-              start: SimplifiedStyle.pad,
-              end: SimplifiedStyle.pad,
+  Widget build(BuildContext context) => CalendarSyncChoice(
+    circleIds: <String>[circleId],
+    builder: (context, choice) {
+      final String? problem = choice == null ? null : calendarProblem(choice);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SimplifiedCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SimplifiedStyle.pad,
             ),
-            child: Text(
-              context.tr('simplified_mode.calendar_text'),
-              style: SimplifiedStyle.text(SimplifiedStyle.caption),
+            child: SimplifiedCalendarRow(
+              label: context.tr('simplified_mode.calendar_switch'),
+              value: choice?.chosen ?? false,
+              onChanged: choice == null
+                  ? null
+                  : (bool value) =>
+                        unawaited(switchCalendarSync(context, on: value)),
             ),
           ),
-      ],
-    );
-  }
+          if (problem != null)
+            SimplifiedPermissionDenied(messageKey: problem)
+          else
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                top: 8,
+                start: SimplifiedStyle.pad,
+                end: SimplifiedStyle.pad,
+              ),
+              child: Text(
+                context.tr('simplified_mode.calendar_text'),
+                style: SimplifiedStyle.text(SimplifiedStyle.caption),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
-/// The calendar row: a calendar square, what goes on the calendar, a switch.
 class SimplifiedCalendarRow extends StatelessWidget {
   const SimplifiedCalendarRow({
     super.key,

@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 final DateTime _today = DateTime(2026, 11, 19);
 
-// 90 days before: the first day still kept; the warning reaches 4 more.
 final DateTime _firstKept = DateTime(2026, 8, 21);
 final DateTime _lastWarned = DateTime(2026, 8, 25);
 

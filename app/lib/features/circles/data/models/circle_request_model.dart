@@ -1,10 +1,8 @@
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
 import 'package:app/features/circles/domain/entities/previous_notification.dart';
 import 'package:app/features/circles/domain/entities/received_circle_request.dart';
 
-/// Reads the answer of GET /api/v1/circle-requests:
-/// `{"sent": [...], "received": [...]}`.
 class CircleRequestsModel {
   const CircleRequestsModel({required this.sent, required this.received});
 
@@ -49,19 +47,17 @@ class CircleRequestsModel {
   }
 }
 
-/// The body of POST /api/v1/circle-requests (docs/api-contracts.md).
 class NewCircleRequestModel {
   const NewCircleRequestModel(this._request);
 
   final NewCircleRequest _request;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'patient_phone_number': _request.patientPhoneNumber,
+    'addressee': _request.addressee,
     'proposed_app_mode': _request.proposedAppMode.name,
   };
 }
 
-/// Reads the answer of GET /api/v1/invitations: `{"invitations": [...]}`.
 abstract class ReceivedInvitationsModel {
   ReceivedInvitationsModel._();
 
@@ -86,9 +82,6 @@ abstract class ReceivedInvitationsModel {
   }
 }
 
-/// Reads the answer of GET /api/v1/notifications/previous:
-/// `{"previous": [...]}`, newest first. An item of a kind this app does not
-/// know, or without its time, is left out.
 abstract class PreviousNotificationsModel {
   PreviousNotificationsModel._();
 
@@ -125,14 +118,11 @@ abstract class PreviousNotificationsModel {
       circleName: item['circle_name'] as String?,
       otherName: item['other_name'] as String?,
       otherAvatarCode: item['other_avatar_code'] as String?,
-      otherPhoneNumber: item['other_phone_number'] as String?,
+      otherAddressee: item['addressee'] as String?,
     );
   }
 }
 
-/// Reads one request as the sender sees it. It is the answer of
-/// POST /api/v1/circle-requests and of the respond call, `{"request": {...}}`,
-/// and an item of `sent` in GET /api/v1/circle-requests.
 class SentCircleRequestModel {
   const SentCircleRequestModel(this._entity);
 
@@ -144,12 +134,11 @@ class SentCircleRequestModel {
     );
   }
 
-  /// An item of the request, without the `request` wrapper.
   factory SentCircleRequestModel.fromItem(Map<String, dynamic> request) {
     return SentCircleRequestModel(
       SentCircleRequest(
         id: request['id'] as String,
-        patientPhoneNumber: request['patient_phone_number'] as String,
+        addressee: request['addressee'] as String,
         proposedAppMode: parseMode(request['proposed_app_mode'] as String?),
         status: parseStatus(request['status'] as String?),
         createdAt: parseTime(request['created_at']),
@@ -170,7 +159,6 @@ class SentCircleRequestModel {
     _ => CircleRequestStatus.other,
   };
 
-  /// The server writes times in UTC, ISO 8601. Anything else is "unknown".
   static DateTime? parseTime(Object? value) =>
       value is String ? DateTime.tryParse(value) : null;
 }

@@ -1,25 +1,20 @@
 import 'dart:typed_data';
 
-/// Recording and playing back the voice note of a visit, on the phone.
-///
-/// The screen asks for it through this; whether it is the microphone, a
-/// file, or something else is the data layer's business.
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+
 abstract class VisitAudio {
-  /// Starts recording. False when the microphone was refused.
-  Future<bool> start();
+  Future<Result<void, Failure>> start();
 
-  /// Stops recording and gives what was recorded, if anything.
-  Future<Uint8List?> stop();
+  Future<Result<Uint8List, Failure>> stop();
 
-  /// Stops recording and keeps nothing.
   Future<void> cancel();
 
-  /// Makes [bytes] ready to play and gives how long they run.
-  Future<Duration?> prepare(Uint8List bytes);
+  Future<Result<Duration?, Failure>> prepare(Uint8List bytes);
 
-  Future<void> play();
+  Future<Result<void, Failure>> play();
 
-  Future<void> stopPlayback();
+  Future<Result<void, Failure>> stopPlayback();
 
   Future<void> dispose();
 }

@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import metrics
+from app.core import metrics
 from app.models import AccountSession
 from app.push import NoPushSender, RecordingPushSender
 from integration_tests.helpers import offline_circle
@@ -85,7 +85,7 @@ def test_an_invitation_reaches_the_invited_phone(
     sent = reem_phone.call(
         "post",
         f"/api/v1/circles/{circle.id}/invitations",
-        {"invitee_phone_number": khaled.phone_number},
+        {"addressee": khaled.email},
     )
 
     assert sent.status_code == 201
@@ -117,7 +117,7 @@ def test_a_number_without_the_app_gets_no_push(
     sent = phone.call(
         "post",
         f"/api/v1/circles/{circle.id}/invitations",
-        {"invitee_phone_number": "+966599999999"},
+        {"addressee": "later@example.com"},
     )
 
     assert sent.status_code == 201
@@ -174,7 +174,7 @@ def test_a_circle_request_from_sending_to_the_circle(
     sent = reem_phone.call(
         "post",
         REQUESTS,
-        {"patient_phone_number": noura.phone_number, **REQUEST},
+        {"addressee": noura.email, **REQUEST},
     )
     [asked] = pushes.to(noura_phone.token)
     assert asked.kind == "circle_request"
@@ -212,7 +212,7 @@ def test_a_declined_request_is_told(database_app, database, account, pushes):
     sent = reem_phone.call(
         "post",
         REQUESTS,
-        {"patient_phone_number": noura.phone_number, **REQUEST},
+        {"addressee": noura.email, **REQUEST},
     )
 
     Phone(database_app, noura, "e").call(
@@ -235,7 +235,7 @@ def invite(database_app, database, inviter, invited):
     return Phone(database_app, inviter, "c").call(
         "post",
         f"/api/v1/circles/{circle.id}/invitations",
-        {"invitee_phone_number": invited.phone_number},
+        {"addressee": invited.email},
     )
 
 
@@ -251,7 +251,7 @@ def test_without_a_push_service_the_request_still_works(
     sent = Phone(database_app, reem, "c").call(
         "post",
         f"/api/v1/circles/{circle.id}/invitations",
-        {"invitee_phone_number": khaled.phone_number},
+        {"addressee": khaled.email},
     )
 
     assert sent.status_code == 201
@@ -271,7 +271,7 @@ def test_a_broken_push_never_breaks_the_request(
     sent = Phone(database_app, reem, "c").call(
         "post",
         f"/api/v1/circles/{circle.id}/invitations",
-        {"invitee_phone_number": khaled.phone_number},
+        {"addressee": khaled.email},
     )
 
     assert sent.status_code == 201

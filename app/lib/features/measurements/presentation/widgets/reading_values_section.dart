@@ -11,8 +11,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The top of the reading sheet: the kind switch, the numbers, and under
-/// them «المعدل الطبيعي» with the [level] of the typed value marked.
 class ReadingValuesSection extends StatelessWidget {
   const ReadingValuesSection({
     super.key,
@@ -33,10 +31,8 @@ class ReadingValuesSection extends StatelessWidget {
   final TextEditingController diastolic;
   final TextEditingController glucose;
 
-  /// A typed digit: the level follows it, and an old error goes.
   final VoidCallback onChanged;
 
-  /// The message key of numbers out of range, said under the last one.
   final String? outOfRange;
   final NormalRange? range;
   final MeasurementLevel? level;
@@ -56,8 +52,6 @@ class ReadingValuesSection extends StatelessWidget {
         onChanged: onChanged,
         outOfRange: outOfRange,
       ),
-      // Never in the way: saving does not wait for it, the server
-      // judges the reading either way.
       if (range != null) ...[
         const SizedBox(height: AppSpacing.lg),
         ReadingRangeCard(range: range!, level: level),
@@ -66,8 +60,6 @@ class ReadingValuesSection extends StatelessWidget {
   );
 }
 
-/// The switch of the reading sheet between blood pressure and glucose; off
-/// (null [onChanged]) when the reading answers a task of one kind.
 class ReadingKindSwitch extends StatelessWidget {
   const ReadingKindSwitch({
     super.key,
@@ -89,9 +81,6 @@ class ReadingKindSwitch extends StatelessWidget {
   );
 }
 
-/// The numbers of a reading, each with its unit, in one card: the upper and
-/// lower number of a blood pressure, one under the other, or the one number
-/// of a glucose.
 class ReadingValueFields extends StatelessWidget {
   const ReadingValueFields({
     super.key,
@@ -109,7 +98,6 @@ class ReadingValueFields extends StatelessWidget {
   final TextEditingController glucose;
   final VoidCallback onChanged;
 
-  /// The message key of numbers out of range, said under the last one.
   final String? outOfRange;
 
   @override
@@ -119,8 +107,6 @@ class ReadingValueFields extends StatelessWidget {
       bp ? 'measurements.bp_unit' : 'measurements.glucose_unit',
     );
     final String? error = outOfRange == null ? null : context.tr(outOfRange!);
-    // The upper number on top, the lower under it; a number out of range is
-    // said under the last one.
     return InsetGroup(
       children: [
         ReadingNumberField(
@@ -146,8 +132,6 @@ class ReadingValueFields extends StatelessWidget {
   }
 }
 
-/// «المعدل الطبيعي» under the values of the reading sheet, with the [level]
-/// the typed value falls in marked.
 class ReadingRangeCard extends StatelessWidget {
   const ReadingRangeCard({super.key, required this.range, this.level});
 
@@ -159,8 +143,6 @@ class ReadingRangeCard extends StatelessWidget {
     range: range,
     level: level,
     footer: context.tr('measurements.range_from_file'),
-    // The condition is the medical file's, as on the plan's
-    // form: changed there, and the range follows.
     action: ConditionFileRow(
       circleId: context.read<MeasurementReadingsCubit>().circleId!,
     ),

@@ -1,3 +1,7 @@
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/core/network/repository_guard.dart';
+
 import 'dart:async';
 
 import 'package:app/features/appointments/domain/entities/appointment.dart';
@@ -7,23 +11,25 @@ import 'package:app/features/appointments/presentation/cubit/appointments_cubit.
 import 'package:app/features/appointments/presentation/cubit/appointments_loading.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Appointments extends Fake implements AppointmentsRepository {
+class _Appointments extends Fake
+    with RepositoryGuard
+    implements AppointmentsRepository {
   final StreamController<String> changed = StreamController<String>.broadcast();
 
-  /// When true, every read fails as offline.
   bool offline = false;
 
-  /// What a read returns; a test changes it to save a visit "elsewhere".
   List<CareAppointment> saved = const <CareAppointment>[];
 
   @override
   Stream<String> get changes => changed.stream;
 
   @override
-  Future<List<CareAppointment>> appointments(String circleId) async {
+  Future<Result<List<CareAppointment>, Failure>> appointments(
+    String circleId,
+  ) => guard(() async {
     if (offline) throw Exception('offline');
     return saved;
-  }
+  });
 }
 
 void main() {
@@ -39,7 +45,6 @@ void main() {
       await cubit.load('circle-1', silent: true);
       expect(states, isNot(contains(AppointmentsLoadStatus.loading)));
 
-      // Another circle is a different list: it starts from loading.
       await cubit.load('circle-2', silent: true);
       expect(states, contains(AppointmentsLoadStatus.loading));
     });
@@ -70,7 +75,6 @@ void main() {
       repository.changed.add('circle-1');
       await pumpEventQueue();
 
-      // No loading in between: the new list replaces the shown one.
       expect(states, [AppointmentsLoadStatus.ready]);
       expect(cubit.state.appointments, <CareAppointment>[visit]);
     });
@@ -84,7 +88,6 @@ void main() {
 
       await cubit.load('circle-1', silent: true);
 
-      // Nothing was shown to keep, so the error stays with its retry.
       expect(cubit.state.status, AppointmentsLoadStatus.failure);
     });
   });

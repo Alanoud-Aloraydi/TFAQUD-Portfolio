@@ -21,7 +21,6 @@ void main() {
       ),
     );
 
-    // Right to left: the far edge is the left one, at 0.
     expect(tester.getTopLeft(find.byType(FoldAffordance)).dx, 0);
   });
 }

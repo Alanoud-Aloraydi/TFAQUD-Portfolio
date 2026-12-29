@@ -1,10 +1,6 @@
 import 'package:app/core/theme/app_tokens.dart';
-import 'package:app/core/theme/care_visuals.dart';
 import 'package:flutter/material.dart';
 
-/// The detailed mode's settings icon square (SettingsIconTile), in this
-/// mode's size: a kind's icon on its colour ([CareVisuals]). Decorative:
-/// the row's words say what it is.
 class CareIconTile extends StatelessWidget {
   const CareIconTile({
     super.key,
@@ -25,7 +21,6 @@ class CareIconTile extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           color: background,
-          // A quarter of the side, as iOS Settings' squares.
           borderRadius: BorderRadius.circular(size / 4),
         ),
         child: Icon(icon, size: size / 2, color: AppSettingsTileColors.onTile),

@@ -1,3 +1,5 @@
+import 'package:app/features/snoozes/presentation/cubit/snoozes_cubit.dart';
+import 'package:app/core/network/repository_guard.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/widgets/task_viewer_scope.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
@@ -17,6 +19,7 @@ import 'package:app/features/medications/domain/usecases/medications_use_case.da
 import 'package:app/features/medications/presentation/cubit/medication_occurrences_cubit.dart';
 import 'package:app/features/medications/presentation/widgets/dose_history_outcome.dart';
 import 'package:app/features/medications/presentation/widgets/dose_record_controls.dart';
+import 'package:app/features/reminders/presentation/cubit/reminders_cubit.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -24,9 +27,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
 import '../support/widget_harness.dart';
+import '../support/phone_fakes.dart';
 
-/// Records what the measurement row sends to the server.
-class _Measurements extends Fake implements MeasurementsRepository {
+class _Measurements extends Fake
+    with RepositoryGuard
+    implements MeasurementsRepository {
   final List<MeasurementReadingDraft> drafts = <MeasurementReadingDraft>[];
 
   @override
@@ -36,18 +41,18 @@ class _Measurements extends Fake implements MeasurementsRepository {
   Stream<String> get recorded => const Stream<String>.empty();
 
   @override
-  Future<List<MeasurementOccurrence>> occurrences(
+  Future<Result<List<MeasurementOccurrence>, Failure>> occurrences(
     String circleId,
     DateTime from,
     DateTime to,
-  ) async => const <MeasurementOccurrence>[];
+  ) => guard(() async => const <MeasurementOccurrence>[]);
 
   @override
-  Future<MeasurementReading> record(
+  Future<Result<MeasurementReading, Failure>> record(
     String circleId,
     MeasurementReadingDraft draft, {
     MeasurementOccurrence? occurrence,
-  }) async {
+  }) => guard(() async {
     drafts.add(draft);
     return MeasurementReading(
       id: 'r-1',
@@ -55,10 +60,9 @@ class _Measurements extends Fake implements MeasurementsRepository {
       outcome: draft.outcome,
       recordedAt: noonInRiyadh,
     );
-  }
+  });
 }
 
-/// Records what the dose controls send to the server.
 class _Doses extends Fake implements MedicationsRepository {
   _Doses(this.dose);
 
@@ -126,9 +130,16 @@ void main() {
       await pumpArabic(
         tester,
         home: Scaffold(
-          body: BlocProvider<MeasurementTasksCubit>.value(
-            value: cubit,
-            // [now] is the patient's wall time: noon in Riyadh.
+          body: MultiBlocProvider(
+            providers: <BlocProvider<dynamic>>[
+              BlocProvider<MeasurementTasksCubit>.value(value: cubit),
+              BlocProvider<RemindersCubit>(
+                create: (_) => RemindersCubit(FakeDoseReminders()),
+              ),
+              BlocProvider<SnoozesCubit>(
+                create: (_) => SnoozesCubit(FakeDoseReminders()),
+              ),
+            ],
             child: MeasurementTaskRow(
               task: task,
               now: DateTime.utc(2026, 11, 9, 12),
@@ -154,7 +165,7 @@ void main() {
       await tester.tap(find.text('measurements.skip_confirm'.tr()));
       await tester.pumpAndSettle();
 
-      expect(repository.drafts.single.outcome, 'skipped');
+      expect(repository.drafts.single.outcome, MeasurementOutcome.skipped);
     });
 
     testWidgets('offers nothing more than an hour before its time', (
@@ -255,8 +266,6 @@ void main() {
   });
 
   group('«حضرت» on the large card', () {
-    // The server names a companion with the UUID's dashes, and the signed-in
-    // account («الرئيسية») without them.
     const String leen = '6f1c2b3a-0d4e-4f5a-9b8c-7d6e5f4a3b2c';
 
     CareAppointment visit(String time) => CareAppointment(
@@ -275,8 +284,6 @@ void main() {
       updatedAt: noonInRiyadh,
     );
 
-    /// The large card at noon on the patient's clock, seen by the patient
-    /// ([patient]), or by a family member ([viewer]): «لينا» goes with it.
     Future<void> show(
       WidgetTester tester,
       String time, {
@@ -338,7 +345,6 @@ void main() {
     ) async {
       await show(tester, '12:30', patient: false);
 
-      // A manager who does not go has the other two.
       expect(attend(), findsNothing);
       expect(find.text('appointments.edit'.tr()), findsOneWidget);
     });
@@ -393,9 +399,6 @@ void main() {
 
       await tester.tap(find.text('medications.taken_short'.tr()));
       await tester.pumpAndSettle();
-      // «أخذتها» asks when, offering the moment it was pressed: one button
-      // records a dose taken now and one taken earlier, so «أخذتها بوقت
-      // سابق» is gone. Confirming the offered time records it now.
       await tester.tap(find.text('common.confirm'.tr()));
       await tester.pumpAndSettle();
 

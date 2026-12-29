@@ -5,11 +5,6 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/layout/inset_text.dart';
 import 'package:flutter/material.dart';
 
-/// One tappable row. With a [leading] icon it is an action row, such as
-/// «إضافة موعد جرعة»: the icon and the label in ink. Otherwise it is a field
-/// row: the small label in its column, then the value (or a placeholder)
-/// starting right after it, and an optional chevron at the end. At least 48
-/// high, so it is easy to tap.
 class InsetRow extends StatelessWidget {
   const InsetRow({
     super.key,
@@ -28,10 +23,8 @@ class InsetRow extends StatelessWidget {
 
   final String label;
 
-  /// The chosen value, in ink.
   final String? value;
 
-  /// Shown when there is no value, in a lighter grey.
   final String? placeholder;
   final Widget? leading;
   final Widget? trailing;
@@ -39,18 +32,14 @@ class InsetRow extends StatelessWidget {
   final bool showChevron;
   final FocusNode? focusNode;
 
-  /// For an action row such as «إضافة موعد».
   final Color? labelColor;
 
-  /// Shown under the row, lined up with the value.
   final String? errorText;
 
-  /// A row that is only its label, in ink, such as one choice in a list.
   final bool labelOnly;
 
   @override
   Widget build(BuildContext context) {
-    // One VoiceOver stop per row: the label, the value and the tap.
     return MergeSemantics(
       child: Semantics(
         button: onTap != null,
@@ -74,9 +63,6 @@ class InsetRow extends StatelessWidget {
   }
 }
 
-/// The small grey label at the start of a form row. It reads like a hint, so
-/// the value or the typed text, set larger in ink, is what stands out. Every
-/// label has the same column width, so values line up from row to row.
 class InsetRowLabel extends StatelessWidget {
   const InsetRowLabel(this.label, {super.key});
 
@@ -91,8 +77,6 @@ class InsetRowLabel extends StatelessWidget {
   }
 }
 
-/// The padded line of an [InsetRow], at least a button high: its [content],
-/// then an optional [trailing] control and an optional chevron.
 class InsetRowLine extends StatelessWidget {
   const InsetRowLine({
     super.key,
@@ -123,8 +107,6 @@ class InsetRowLine extends StatelessWidget {
             ],
             if (showChevron) ...<Widget>[
               const SizedBox(width: AppSpacing.xs),
-              // The forward chevron (SF chevron.forward) mirrors in Arabic: it points to the
-              // end (left), where the row leads.
               const Icon(
                 ArrowIcons.forward,
                 size: AppSizes.iconSmall,
@@ -138,10 +120,7 @@ class InsetRowLine extends StatelessWidget {
   }
 }
 
-/// What an [InsetRow] shows before its trailing parts, by kind of row.
 extension InsetRowContent on InsetRow {
-  /// The label alone; or the icon and the label of an action row; or the
-  /// small label, then the value or its placeholder, of a field row.
   List<Widget> content(TextTheme text) {
     final String? shown = value ?? placeholder;
     return labelOnly

@@ -5,8 +5,6 @@ import 'package:app/features/medications/domain/usecases/medications_use_case.da
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// «سجّل جرعة الآن» of [circleId]: reads its medicines, then sends one
-/// extra dose.
 class ExtraDoseCubit extends Cubit<ExtraDoseState> {
   ExtraDoseCubit(this._medications, this.circleId)
     : super(const ExtraDoseState());
@@ -25,8 +23,6 @@ class ExtraDoseCubit extends Cubit<ExtraDoseState> {
     );
   }
 
-  /// True when the server kept it. A tap while it is on its way sends
-  /// nothing.
   Future<bool> record(ExtraDoseDraft draft) async {
     if (state.saving) return false;
     emit(state.copyWith(saving: true));
@@ -44,14 +40,11 @@ class ExtraDoseCubit extends Cubit<ExtraDoseState> {
     );
   }
 
-  /// A change in the sheet: the last error no longer applies.
   void clearError() {
     if (state.errorKey != null) emit(state.copyWith());
   }
 }
 
-/// «سجّل جرعة الآن»: the circle's medicines to choose from, and the dose
-/// while it is sent.
 class ExtraDoseState extends Equatable {
   const ExtraDoseState({
     this.plans,
@@ -60,14 +53,11 @@ class ExtraDoseState extends Equatable {
     this.errorKey,
   });
 
-  /// Null while they load.
   final List<MedicationPlan>? plans;
 
-  /// Why they did not load: a key in assets/translations.
   final String? loadErrorKey;
   final bool saving;
 
-  /// Why the last save failed: a key in assets/translations.
   final String? errorKey;
 
   ExtraDoseState copyWith({

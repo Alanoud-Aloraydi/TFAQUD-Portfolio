@@ -1,9 +1,6 @@
 import 'package:app/core/localization/arabic_names.dart';
-import 'package:app/core/media/private_photo_repository.dart';
-import 'package:app/core/network/medication_endpoints.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
-import 'package:app/core/widgets/feedback/app_toast.dart';
 import 'package:app/core/widgets/forms/weekday_selector.dart';
 import 'package:app/core/widgets/layout/inset_block.dart';
 import 'package:app/core/widgets/layout/inset_row.dart';
@@ -13,15 +10,11 @@ import 'package:app/core/widgets/pickers/time_picker_sheet.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:app/features/medications/presentation/cubit/medication_form_data.dart';
 import 'package:app/features/medications/presentation/widgets/medication_dose_row.dart';
-import 'package:app/features/medications/presentation/widgets/medication_form_state.dart';
 import 'package:app/features/medications/presentation/widgets/medication_interval_picker.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
-/// One schedule row inside the medicine's grouped list.
 class MedicationScheduleEditor extends StatelessWidget {
   const MedicationScheduleEditor({
     super.key,
@@ -41,7 +34,6 @@ class MedicationScheduleEditor extends StatelessWidget {
   final VoidCallback? onRemove;
   final MedicationFormIssue? issue;
 
-  /// The day the treatment starts, where «كل كم يوم» counts from.
   final DateTime? startsOn;
 
   @override
@@ -57,7 +49,6 @@ class MedicationScheduleEditor extends StatelessWidget {
           issue: issue,
           onChanged: onChanged,
         ),
-        // The days have a focus node, so a missing day can be scrolled to.
         Focus(
           focusNode: data.weekdaysFocus,
           child: MedicationRepeatBlock(
@@ -80,37 +71,6 @@ class MedicationScheduleEditor extends StatelessWidget {
   }
 }
 
-/// Saving the medicine's photo, once the plan it belongs to has an id. The
-/// form closes on «تم» whether a photo was picked or not; only a photo that
-/// could not be stored keeps it open, with its own message.
-extension MedicationPhotoSaving on MedicationFormState {
-  Future<void> savePhoto(String planId) async {
-    final repository = RepositoryProvider.of<PrivatePhotoRepository>(context);
-    final path = MedicationEndpoints.medicationPhoto(widget.circleId, planId);
-    try {
-      if (photoDirty) {
-        if (photoRemoved) {
-          await repository.remove(path);
-        } else if (photo != null) {
-          await repository.save(path, photo!);
-        }
-      }
-    } catch (_) {
-      if (mounted) update(() => errorKey = 'photos.save_failed');
-      return;
-    }
-    if (!mounted) return;
-    dirty = false;
-    AppToast.show(context, 'toast.medication_saved');
-    context.pop(true);
-  }
-}
-
-/// «أسبوعي | كل كم يوم» on the app's glass segmented control, and under it
-/// the weekdays, or the number of days on a ruler right here (not in a
-/// sheet). Apple's guidance for a segmented control is this case: two
-/// closely related views of one choice, short labels, segments of equal
-/// width.
 class MedicationRepeatBlock extends StatelessWidget {
   const MedicationRepeatBlock({
     super.key,
@@ -164,7 +124,6 @@ class MedicationRepeatBlock extends StatelessWidget {
   }
 }
 
-/// The days of the week the dose is taken on.
 class MedicationWeekdaysField extends StatelessWidget {
   const MedicationWeekdaysField({
     super.key,
@@ -187,8 +146,6 @@ class MedicationWeekdaysField extends StatelessWidget {
   );
 }
 
-/// «جدول 1» over the row, with the button that removes it. The button is
-/// absent while the medicine has one schedule left.
 class MedicationScheduleHeader extends StatelessWidget {
   const MedicationScheduleHeader({
     super.key,
@@ -233,7 +190,6 @@ class MedicationScheduleHeader extends StatelessWidget {
   }
 }
 
-/// The time of day the dose is taken, opened as the app's time sheet.
 class MedicationScheduleTimeRow extends StatelessWidget {
   const MedicationScheduleTimeRow({
     super.key,
@@ -265,7 +221,6 @@ class MedicationScheduleTimeRow extends StatelessWidget {
   }
 }
 
-/// A time of day as the API writes it, «HH:mm».
 String scheduleTimeCode(TimeOfDay time) =>
     '${time.hour.toString().padLeft(2, '0')}:'
     '${time.minute.toString().padLeft(2, '0')}';

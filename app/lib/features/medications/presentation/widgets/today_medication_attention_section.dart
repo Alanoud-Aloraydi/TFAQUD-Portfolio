@@ -1,6 +1,3 @@
-// Each medicine page has its own skeleton (design system Skeleton), drawn in
-// the shape of the page it stands for, so nothing jumps when the content
-// comes.
 import 'package:app/core/constants/icons/tafaqod_phosphor_icons.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/localization/medication_format.dart';
@@ -27,9 +24,6 @@ import 'package:app/features/medications/presentation/widgets/navigate_to_medica
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The one «يحتاج انتباهك» box of «اليوم»: the doses that need attention,
-/// then [extra] (measurements and visits), under one title counting both.
-/// Folded, it opens for a tapped notification about one of [focusKeys].
 class TodayMedicationAttentionSection extends StatefulWidget {
   const TodayMedicationAttentionSection({
     super.key,
@@ -44,7 +38,6 @@ class TodayMedicationAttentionSection extends StatefulWidget {
   final String circleId;
   final bool canManage;
 
-  /// More cards after the doses, and how many they are.
   final Widget? extra;
   final int extraCount;
   final Set<String> focusKeys;
@@ -87,9 +80,6 @@ class _SectionState extends State<TodayMedicationAttentionSection> {
   );
 }
 
-/// «اليوم» while it loads: the large title and the date, «أدوية اليوم», then
-/// dose rows as the real ones: the time on the start side, the medicine's
-/// lines, and the record buttons, divided by lines.
 class TodaySkeleton extends StatelessWidget {
   const TodaySkeleton({super.key});
 
@@ -110,8 +100,6 @@ class TodaySkeleton extends StatelessWidget {
   }
 }
 
-/// The doses of «يحتاج انتباهك», a gap between each. The one a tapped
-/// notification is about is brought into view and tinted ([FocusMark]).
 class AttentionDoseCards extends StatelessWidget {
   const AttentionDoseCards({
     super.key,
@@ -143,8 +131,6 @@ class AttentionDoseCards extends StatelessWidget {
   );
 }
 
-/// A dose of «يحتاج انتباهك»: what it was and when, over the buttons that
-/// record it late.
 class AttentionMedicationCard extends StatelessWidget {
   const AttentionMedicationCard({
     super.key,
@@ -185,8 +171,6 @@ class AttentionMedicationCard extends StatelessWidget {
   }
 }
 
-/// A late dose of «يحتاج انتباهك»: the pill, then the three lines, read in
-/// one breath and opening with the medicine, and tapped to open it.
 class AttentionMedicationLines extends StatelessWidget {
   const AttentionMedicationLines({
     super.key,
@@ -239,8 +223,6 @@ class AttentionMedicationLines extends StatelessWidget {
   }
 }
 
-/// The medicine's photo beside a late dose, or a pill while it has none. It
-/// is decoration; the name says what it is.
 class AttentionDosePill extends StatelessWidget {
   const AttentionDosePill({
     super.key,

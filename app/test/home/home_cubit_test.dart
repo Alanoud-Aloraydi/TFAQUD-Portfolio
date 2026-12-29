@@ -1,28 +1,38 @@
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/core/utils/shown_circle_clock.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:app/features/home/presentation/cubit/home_cubit.dart';
-import 'package:app/features/home/presentation/cubit/home_state_reactor.dart';
+import 'package:app/features/home/presentation/cubit/home_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
 import '../support/home_fakes.dart';
+import '../support/phone_fakes.dart';
+
+HomeCubit _cubit(MyCirclesUseCase useCase, [ShownCircleClock? shown]) =>
+    HomeCubit(
+      useCase,
+      phone: FakeSignedInPhone(),
+      photos: FakePhotoCache(),
+      shownClock: shown ?? ShownCircleClock(),
+    );
 
 void main() {
   group('HomeCubit', () {
     late HomeFakeRepository repository;
-    late HomeUseCase useCase;
+    late MyCirclesUseCase useCase;
     late HomeCubit cubit;
 
     setUp(() {
       repository = HomeFakeRepository();
-      useCase = HomeUseCase(repository);
-      cubit = HomeCubit(useCase);
+      useCase = MyCirclesUseCase(repository);
+      cubit = _cubit(useCase);
     });
 
     tearDown(() => cubit.close());
@@ -43,7 +53,7 @@ void main() {
         ),
       );
       await cubit.close();
-      cubit = HomeCubit(useCase, null, shown);
+      cubit = _cubit(useCase, shown);
 
       await cubit.load();
       expect(shown.value.zone, 'Asia/Riyadh');
@@ -105,7 +115,7 @@ void main() {
         await cubit.load();
         await cubit.selectCircle('two');
         await cubit.close();
-        cubit = HomeCubit(HomeUseCase(repository));
+        cubit = _cubit(MyCirclesUseCase(repository));
         await cubit.load();
         expect(cubit.state.selectedCircleId, 'two');
       },
@@ -165,7 +175,7 @@ void main() {
     });
 
     test('an older response cannot replace a newer account load', () async {
-      final old = Completer<Result<HomeEntity, Failure>>();
+      final old = Completer<Result<MyCircles, Failure>>();
       repository.pending = old.future;
       final earlier = cubit.load();
       repository.pending = null;
@@ -177,7 +187,7 @@ void main() {
     });
 
     test('completion after disposal does not emit or throw', () async {
-      final pending = Completer<Result<HomeEntity, Failure>>();
+      final pending = Completer<Result<MyCircles, Failure>>();
       repository.pending = pending.future;
       final load = cubit.load();
       await cubit.close();
@@ -188,7 +198,7 @@ void main() {
     group('refresh', () {
       test('keeps the screen while the data loads again', () async {
         await cubit.load();
-        final pending = Completer<Result<HomeEntity, Failure>>();
+        final pending = Completer<Result<MyCircles, Failure>>();
         repository.pending = pending.future;
         final refresh = cubit.refresh();
         expect(cubit.state.status, HomeStatus.ready);

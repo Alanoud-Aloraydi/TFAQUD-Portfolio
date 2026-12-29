@@ -1,13 +1,14 @@
-import 'package:app/app/services/calendar_sync.dart';
-import 'package:app/app/services/permissions/app_permission.dart';
+import 'package:app/features/calendar_sync/domain/usecases/calendar_choices.dart';
+import 'package:app/core/utils/app_settings_page.dart';
 import 'package:app/core/theme/app_theme.dart';
 import 'package:app/core/theme/foundations/app_motion.dart';
-import 'package:app/features/account/presentation/widgets/account_calendar_sync_card.dart';
+import 'package:app/features/calendar_sync/presentation/widgets/calendar_sync_circles.dart';
+import 'package:app/features/reminders/domain/entities/app_permission.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/phone_fakes.dart';
@@ -28,10 +29,7 @@ void main() {
         'c-1:measurements',
         'c-1:appointments',
       });
-      GetIt.I.registerSingleton<CalendarSync>(calendar);
     });
-
-    tearDown(() => GetIt.I.reset());
 
     Future<void> open(WidgetTester tester) async {
       tester.view.physicalSize = const Size(600, 1200);
@@ -50,12 +48,15 @@ void main() {
               locale: context.locale,
               localizationsDelegates: context.localizationDelegates,
               supportedLocales: context.supportedLocales,
-              home: const Scaffold(
-                body: CalendarSyncCircleList(
-                  circles: <CalendarSyncCircle>[
-                    (id: 'c-1', name: 'دائرة حامد', leading: null),
-                    (id: 'c-2', name: 'دائرة محمد', leading: null),
-                  ],
+              home: RepositoryProvider<CalendarChoices>.value(
+                value: CalendarChoices(calendar),
+                child: const Scaffold(
+                  body: CalendarSyncCircleList(
+                    circles: <CalendarSyncCircle>[
+                      (id: 'c-1', name: 'دائرة حامد', leading: null),
+                      (id: 'c-2', name: 'دائرة محمد', leading: null),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -193,7 +194,6 @@ void main() {
     testWidgets('a calendar refused before: a word, then the phone Settings, '
         'the switch never moves', (tester) async {
       calendar.access = AppPermission.denied;
-      // No Settings page in a test: count the leaving, and say it failed.
       int opened = 0;
       final Future<bool> Function() opener = appSettingsOpener;
       appSettingsOpener = () async {
@@ -214,16 +214,13 @@ void main() {
         find.text('circle_overview.calendar_opening'.tr()),
         findsOneWidget,
       );
-      // Locked: neither the off one nor the on one changes.
       expect(calendar.on, isNot(contains('c-2:doses')));
-      // The wait starts once the word is fully on screen.
       await tester.pumpAndSettle();
       await tester.pump(AppMotion.settingsLead - const Duration(seconds: 1));
       expect(opened, 0);
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(opened, 1);
-      // Settings did not open, so it says so.
       expect(
         find.text('circle_overview.open_settings_failed'.tr()),
         findsOneWidget,

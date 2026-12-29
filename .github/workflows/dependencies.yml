@@ -1,0 +1,25 @@
+# Every Monday: do the packages of the server and the app have a known
+# security problem? GitHub emails the owner when this fails. It is apart from
+# ci.yml, so a problem found in a package never stops an urgent deploy.
+
+name: Dependencies
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  known-problems:
+    name: Known problems
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Check the locked versions
+        run: python3 .github/scripts/check_known_problems.py

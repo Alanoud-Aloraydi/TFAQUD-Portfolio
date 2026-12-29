@@ -8,10 +8,6 @@ import 'package:app/core/widgets/loading/tfaqud_loader.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-/// A page that is loading. With no [size] it is the page's shimmering
-/// skeleton (design system Skeleton), so every loading page shimmers instead
-/// of spinning. With a [size] it is the app's turning logo ([TfaqudLoader]),
-/// for a screen or a control that is busy, such as a dose being recorded.
 class LoadingWidget extends StatelessWidget {
   const LoadingWidget({super.key, this.size});
 
@@ -25,10 +21,6 @@ class LoadingWidget extends StatelessWidget {
   }
 }
 
-/// The loading state of a page: shimmering placeholders in the page's shape
-/// instead of a spinner, so the page does not jump when its content comes.
-/// [title] draws the large title (and [subtitle] the line under it),
-/// [filter] the segmented control, then [cards] content cards.
 class PageSkeleton extends StatelessWidget {
   const PageSkeleton({
     super.key,

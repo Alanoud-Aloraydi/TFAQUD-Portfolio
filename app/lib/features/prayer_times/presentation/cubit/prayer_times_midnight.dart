@@ -1,9 +1,8 @@
 import 'package:app/features/prayer_times/domain/entities/prayer_day.dart';
 import 'package:equatable/equatable.dart';
 
-enum PrayerTimesStatus { loading, ready, failure }
+enum PrayerTimesStatus { loading, ready, cityUnknown, failure }
 
-/// The patient's prayer times for today, as the screen shows them.
 class PrayerTimesState extends Equatable {
   const PrayerTimesState({
     this.status = PrayerTimesStatus.loading,

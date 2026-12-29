@@ -16,9 +16,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// What the medicine's page holds, top to bottom: its photo, the plan, the
-/// changes it went through, a change waiting for the patient, and the
-/// month of doses with its extra doses.
 class MedicationDetailsBody extends StatelessWidget {
   const MedicationDetailsBody({
     super.key,
@@ -33,7 +30,6 @@ class MedicationDetailsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The doses before three months are deleted: «أقدم» stops there.
     final DateTime kept = DoseRetention.firstKeptDay(
       PatientClockScope.of(context).today(),
     );
@@ -70,7 +66,6 @@ class MedicationDetailsBody extends StatelessWidget {
   }
 }
 
-/// Displays the medication revision history UI.
 class MedicationRevisionHistory extends StatelessWidget {
   const MedicationRevisionHistory({super.key, required this.plan});
 
@@ -99,8 +94,6 @@ class MedicationRevisionHistory extends StatelessWidget {
   }
 }
 
-/// One version of a medicine in «سجل التعديلات»: the day it took over and
-/// what the medicine was then, the schedule it replaced crossed out.
 class MedicationRevisionEntry extends StatelessWidget {
   const MedicationRevisionEntry({
     super.key,
@@ -124,9 +117,6 @@ class MedicationRevisionEntry extends StatelessWidget {
   );
 }
 
-/// Asks before dropping a change that waits for the patient, then drops it
-/// and closes the medicine's page. A refused change leaves the page open
-/// with the cubit's own words.
 Future<void> cancelPendingRevision(
   BuildContext context,
   String circleId,
@@ -163,11 +153,6 @@ Future<void> cancelPendingRevision(
   }
 }
 
-/// The change that waits for its first day, on the medicine's own page, in
-/// the same card as each step of «سجل التعديلات»: the day it takes over,
-/// what that means for the past doses, the medicine as it will be (the
-/// schedule of now crossed out), and «إلغاء التعديل» for a member who may
-/// drop it.
 class MedicationPendingRevision extends StatelessWidget {
   const MedicationPendingRevision({
     super.key,

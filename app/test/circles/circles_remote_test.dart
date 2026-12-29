@@ -1,15 +1,17 @@
+import 'package:app/features/circles/domain/entities/edit_access.dart';
+import 'package:app/features/circles/data/datasources/medical_file_remote_data_source.dart';
+import 'package:app/features/circles/data/datasources/circle_requests_remote_data_source.dart';
 import 'package:app/core/network/dio_client.dart';
 import 'package:app/features/circles/data/datasources/circles_remote_data_source.dart';
 import 'package:app/features/circles/data/models/complete_circle_request_model.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/complete_circle_request.dart';
 import 'package:app/features/circles/domain/entities/emergency_contact.dart';
 import 'package:app/features/circles/domain/entities/medical_file.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// One call as the data source made it.
 class _Call {
   const _Call(this.method, this.path, this.data);
 
@@ -18,8 +20,6 @@ class _Call {
   final Object? data;
 }
 
-/// Stands in for the Dio client: records the calls and answers with a body
-/// set by the test.
 class _FakeClient extends Fake implements DioClient {
   final List<_Call> calls = <_Call>[];
   Object? answer = <String, dynamic>{};
@@ -107,7 +107,7 @@ Map<String, dynamic> _medicalFile() => <String, dynamic>{
 Map<String, dynamic> _request(String status) => <String, dynamic>{
   'request': <String, dynamic>{
     'id': 'r-1',
-    'patient_phone_number': '+966501234567',
+    'addressee': 'noura@example.com',
     'proposed_app_mode': 'simplified',
     'status': status,
   },
@@ -117,10 +117,14 @@ void main() {
   group('CirclesRemote', () {
     late _FakeClient client;
     late CirclesRemoteDataSource remote;
+    late CircleRequestsRemoteDataSource requestsApi;
+    late MedicalFileRemoteDataSource medicalApi;
 
     setUp(() {
       client = _FakeClient();
       remote = CirclesRemoteDataSource(client);
+      requestsApi = CircleRequestsRemoteDataSource(client);
+      medicalApi = MedicalFileRemoteDataSource(client);
     });
 
     test('reads the requests from GET /circle-requests', () async {
@@ -128,7 +132,7 @@ void main() {
         'sent': <dynamic>[_request('pending')['request']],
         'received': <dynamic>[],
       };
-      final requests = await remote.getCircleRequests();
+      final requests = await requestsApi.getCircleRequests();
       expect(client.calls.single.method, 'GET');
       expect(client.calls.single.path, '/circle-requests');
       expect(requests.sent.single.id, 'r-1');
@@ -140,7 +144,7 @@ void main() {
           <String, dynamic>{'id': 'i-1', 'circle_name': 'أمي نورة'},
         ],
       };
-      final invitations = await remote.getInvitations();
+      final invitations = await requestsApi.getInvitations();
       expect(client.calls.single.method, 'GET');
       expect(client.calls.single.path, '/invitations');
       expect(invitations.single.circleName, 'أمي نورة');
@@ -159,7 +163,7 @@ void main() {
           },
         ],
       };
-      final previous = await remote.getPreviousNotifications();
+      final previous = await requestsApi.getPreviousNotifications();
       expect(client.calls.single.method, 'GET');
       expect(client.calls.single.path, '/notifications/previous');
       expect(previous.single.accepted, isFalse);
@@ -170,7 +174,7 @@ void main() {
         await remote.setMemberEditAccess(
           'c-1',
           'a-2',
-          area: 'appointments',
+          area: CareArea.appointments,
           allowed: false,
         );
         final _Call call = client.calls.single;
@@ -193,7 +197,7 @@ void main() {
     group('answering a request', () {
       test('sends the answer to the respond route of this request', () async {
         client.answer = _request('accepted');
-        final answer = await remote.respondToRequest('r-1', accept: true);
+        final answer = await requestsApi.respondToRequest('r-1', accept: true);
         final _Call call = client.calls.single;
         expect(call.method, 'POST');
         expect(call.path, '/circle-requests/r-1/respond');
@@ -203,7 +207,7 @@ void main() {
 
       test('sends "false" when the patient declines', () async {
         client.answer = _request('declined');
-        await remote.respondToRequest('r-1', accept: false);
+        await requestsApi.respondToRequest('r-1', accept: false);
         expect(client.calls.single.data, <String, dynamic>{'accept': false});
       });
     });
@@ -213,7 +217,7 @@ void main() {
         client.answer = <String, dynamic>{
           'invitation': <String, dynamic>{'id': 'i-1', 'care_circle_id': 'c-1'},
         };
-        final String? circleId = await remote.respondToInvitation(
+        final String? circleId = await requestsApi.respondToInvitation(
           'i-1',
           accept: true,
         );
@@ -228,7 +232,10 @@ void main() {
         client.answer = <String, dynamic>{
           'invitation': <String, dynamic>{'id': 'i-1', 'care_circle_id': null},
         };
-        expect(await remote.respondToInvitation('i-1', accept: false), isNull);
+        expect(
+          await requestsApi.respondToInvitation('i-1', accept: false),
+          isNull,
+        );
         expect(client.calls.single.data, <String, dynamic>{'accept': false});
       });
     });
@@ -238,7 +245,7 @@ void main() {
         'circle': <String, dynamic>{'id': 'c-9', 'name': 'أمي نورة'},
         'account_app_mode': 'simplified',
       };
-      final circle = await remote.completeRequest(
+      final circle = await requestsApi.completeRequest(
         'r-1',
         CompleteCircleRequestModel(
           CompleteCircleRequest(
@@ -261,7 +268,7 @@ void main() {
     });
 
     test('canceling sends DELETE to this request', () async {
-      await remote.cancelRequest('r-1');
+      await requestsApi.cancelRequest('r-1');
       final _Call call = client.calls.single;
       expect(call.method, 'DELETE');
       expect(call.path, '/circle-requests/r-1');
@@ -327,7 +334,7 @@ void main() {
         () async {
           client.answer = _medicalFile();
 
-          final file = await remote.getMedicalFile('c-1');
+          final file = await medicalApi.getMedicalFile('c-1');
 
           final _Call call = client.calls.single;
           expect(call.method, 'GET');
@@ -368,7 +375,7 @@ void main() {
             },
           };
 
-        final file = await remote.getMedicalFile('c-1');
+        final file = await medicalApi.getMedicalFile('c-1');
 
         expect(file.profile, const MedicalProfileDraft());
       });
@@ -380,7 +387,7 @@ void main() {
             'medical_profile': _medicalFile()['medical_profile'],
           };
 
-          final saved = await remote.updateMedicalProfile(
+          final saved = await medicalApi.updateMedicalProfile(
             'c-1',
             const MedicalProfileDraft(
               bloodType: 'A-',
@@ -420,7 +427,10 @@ void main() {
           'medical_profile': _medicalFile()['medical_profile'],
         };
 
-        await remote.updateMedicalProfile('c-1', const MedicalProfileDraft());
+        await medicalApi.updateMedicalProfile(
+          'c-1',
+          const MedicalProfileDraft(),
+        );
 
         expect(client.calls.single.data, <String, dynamic>{
           'blood_type': null,
@@ -432,7 +442,7 @@ void main() {
 
     group('the basic data of the patient', () {
       test('a patient without an account is saved with the names', () async {
-        await remote.updatePatient(
+        await medicalApi.updatePatient(
           'c-1',
           PatientUpdate(
             birthDate: DateTime(1954, 6, 5),
@@ -454,7 +464,7 @@ void main() {
       });
 
       test('a patient with an account is saved without the names', () async {
-        await remote.updatePatient(
+        await medicalApi.updatePatient(
           'c-1',
           PatientUpdate(birthDate: DateTime(1954, 6, 5), city: 'بريدة'),
         );
@@ -481,7 +491,10 @@ void main() {
       test('adds a contact with POST', () async {
         client.answer = <String, dynamic>{'emergency_contact': _contact()};
 
-        final EmergencyContact added = await remote.addContact('c-1', draft);
+        final EmergencyContact added = await medicalApi.addContact(
+          'c-1',
+          draft,
+        );
 
         final _Call call = client.calls.single;
         expect(call.method, 'POST');
@@ -495,7 +508,7 @@ void main() {
           'emergency_contact': _contact(name: 'خالد الجديد'),
         };
 
-        final EmergencyContact changed = await remote.updateContact(
+        final EmergencyContact changed = await medicalApi.updateContact(
           'c-1',
           'k-1',
           draft,
@@ -517,7 +530,7 @@ void main() {
           },
         };
 
-        final EmergencyContact added = await remote.addContact(
+        final EmergencyContact added = await medicalApi.addContact(
           'c-1',
           const ContactDraft(
             name: 'خالد',
@@ -536,7 +549,7 @@ void main() {
       });
 
       test('removes a contact with DELETE on the contact', () async {
-        await remote.deleteContact('c-1', 'k-1');
+        await medicalApi.deleteContact('c-1', 'k-1');
 
         final _Call call = client.calls.single;
         expect(call.method, 'DELETE');
@@ -557,7 +570,7 @@ void main() {
           },
         };
 
-        final card = await remote.getEmergencyCard('c-1');
+        final card = await medicalApi.getEmergencyCard('c-1');
 
         final _Call call = client.calls.single;
         expect(call.method, 'GET');

@@ -10,12 +10,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// A main page that reads its data again when pulled down from its top: a
-/// header opens over the page with the loader growing as it is pulled,
-/// «أفلت للتحديث» once far enough; let go, the page stays open over it
-/// while everything is read, says «تم التحديث», then closes and the page
-/// settles in. A short page can be pulled too. Without a [RefreshScope]
-/// above it, the page is left as it is.
 class PullToRefresh extends StatefulWidget {
   const PullToRefresh({super.key, required this.child});
 
@@ -72,7 +66,6 @@ class _PullToRefreshState extends State<PullToRefresh>
           return false;
         },
         child: ScrollConfiguration(
-          // The page follows the finger past its top, on every phone.
           behavior: ScrollConfiguration.of(context).copyWith(
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
@@ -85,11 +78,6 @@ class _PullToRefreshState extends State<PullToRefresh>
   }
 }
 
-/// What shows in the gap a pulled page opens at its top: the loader,
-/// growing and turning with the pull until [reach] lets go, and under it
-/// what the [stage] says. [height] is how far the page is open over it;
-/// both sit at the gap's bottom, by the page, so the gap opens down to
-/// them and the whole logo shows, clear of the bar above.
 class RefreshHeader extends StatelessWidget {
   const RefreshHeader({
     super.key,
@@ -142,8 +130,6 @@ class RefreshHeader extends StatelessWidget {
   }
 }
 
-/// A page's pull-down refresh, apart from how it is drawn: how far it is
-/// [pulled], its [stage], and the [hold] and [settle] it moves by.
 class RefreshPull extends ChangeNotifier {
   RefreshPull(TickerProvider vsync)
     : hold = AnimationController(vsync: vsync, duration: _move),
@@ -151,8 +137,6 @@ class RefreshPull extends ChangeNotifier {
 
   static const Duration _move = AppMotion.contentEnter;
 
-  /// The pull that lets go (the loader is full size there), and how far the
-  /// page stays open while it reads: room for the whole logo and its words.
   static const double reach = 88;
   static const double held = 88;
 
@@ -163,10 +147,8 @@ class RefreshPull extends ChangeNotifier {
   bool _dragging = false;
   bool _gone = false;
 
-  // How far the hold pushes the page past what its own bounce gives.
   double get push => math.max(0.0, held * hold.value - pulled);
 
-  /// Follows the page's scroll; [letGo] once it is let go far enough.
   void follow(ScrollNotification note, VoidCallback letGo) {
     if (note.depth != 0 || note.metrics.axis != Axis.vertical) return;
     _dragging = switch (note) {
@@ -189,8 +171,6 @@ class RefreshPull extends ChangeNotifier {
     if (pulled != was) notifyListeners();
   }
 
-  /// Held open until [refresh] is done, «تم التحديث» a moment, then closed
-  /// and the page faded back in (at once when motion is [calm]).
   Future<void> run(
     Future<void> Function() refresh, {
     required bool calm,

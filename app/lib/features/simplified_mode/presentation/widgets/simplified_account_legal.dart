@@ -1,15 +1,14 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
-import 'package:app/core/network/legal_page.dart';
+import 'package:app/core/utils/legal_page.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_weather.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The privacy policy and the terms as two big cards, then the note that
-/// the app does not replace a doctor.
 List<Widget> simplifiedAccountLegal(BuildContext context) => <Widget>[
+  _card(context, 'legal.support', LegalPage.support),
   _card(context, 'legal.privacy', LegalPage.privacy),
   _card(context, 'legal.terms', LegalPage.terms),
   Text(
@@ -41,7 +40,6 @@ Widget _card(BuildContext context, String key, LegalPage page) =>
       ),
     );
 
-/// «ملفي الطبي» as one big card that opens the simplified medical file.
 Widget simplifiedAccountFileCard(BuildContext context, String circleId) =>
     SimplifiedCard(
       padding: const EdgeInsets.symmetric(
@@ -73,13 +71,9 @@ Widget simplifiedAccountFileCard(BuildContext context, String circleId) =>
       ),
     );
 
-/// Why a feature cannot work, at this mode's sizes, under its switch. As
-/// in the detailed mode, the way back is the switch itself: turned on, it
-/// says so and leaves for the phone's Settings (`leaveForSettings`).
 class SimplifiedPermissionDenied extends StatelessWidget {
   const SimplifiedPermissionDenied({super.key, required this.messageKey});
 
-  /// The sentence, such as `circle_overview.calendar_access_denied`.
   final String messageKey;
 
   @override

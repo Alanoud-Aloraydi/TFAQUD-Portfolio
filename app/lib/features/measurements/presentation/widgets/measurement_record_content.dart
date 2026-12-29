@@ -21,10 +21,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// What «السجل»'s measurements show for [state] under the filter and the
-/// month: the first read, why it failed with [onRetry], the empty note with
-/// [onAddReading], or a chart for each kind that has a reading in [month]
-/// and the readings under them. A plan alone draws no chart.
 List<Widget> measurementRecordContent(
   MeasurementReadingsState state, {
   required String circleId,
@@ -55,12 +51,14 @@ List<Widget> measurementRecordContent(
   }
   return <Widget>[
     for (final MeasurementKind kind in MeasurementKind.values)
-      if (kept.any((r) => r.kind == kind && r.outcome == 'read')) ...<Widget>[
+      if (kept.any(
+        (r) => r.kind == kind && r.outcome == MeasurementOutcome.read,
+      )) ...<Widget>[
         MeasurementChartCard(
           kind: kind,
           readings: <MeasurementReading>[
             for (final MeasurementReading r in kept)
-              if (r.kind == kind && r.outcome == 'read') r,
+              if (r.kind == kind && r.outcome == MeasurementOutcome.read) r,
           ],
           month: month,
           circleId: circleId,
@@ -72,13 +70,9 @@ List<Widget> measurementRecordContent(
   ];
 }
 
-/// «السجل»'s readings when the month has none under the filter: the note,
-/// with «تسجيل قراءة» for someone who may record one, as «الخطة» offers
-/// its own add.
 class MeasurementRecordEmpty extends StatelessWidget {
   const MeasurementRecordEmpty({super.key, this.onAdd});
 
-  /// Opens the reading sheet; null hides the action.
   final VoidCallback? onAdd;
 
   @override
@@ -91,8 +85,6 @@ class MeasurementRecordEmpty extends StatelessWidget {
   );
 }
 
-/// A month of one kind of reading: the latest value, the count, and a switch
-/// between the chart and the calendar.
 class MeasurementChartCard extends StatefulWidget {
   const MeasurementChartCard({
     super.key,
@@ -147,8 +139,6 @@ class _MeasurementChartCardState extends State<MeasurementChartCard> {
   }
 }
 
-/// How many [readings] a month has and how many of them are outside their
-/// range, or that it has none.
 String readingCountText(
   BuildContext context,
   List<MeasurementReading> readings,
@@ -162,8 +152,6 @@ String readingCountText(
         ],
       );
 
-/// A month [card]'s readings as the chart or, with [calendar], the
-/// calendar, the one fading into the other.
 class MeasurementMonthView extends StatelessWidget {
   const MeasurementMonthView({
     super.key,
@@ -205,7 +193,6 @@ class MeasurementMonthView extends StatelessWidget {
   }
 }
 
-/// The kind of reading a month card is about, and its [latest] value.
 class MeasurementChartCardHeader extends StatelessWidget {
   const MeasurementChartCardHeader({
     super.key,

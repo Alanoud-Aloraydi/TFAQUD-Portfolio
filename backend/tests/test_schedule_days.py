@@ -1,6 +1,3 @@
-"""Which days a weekly, monthly or interval medicine schedule has a dose
-on."""
-
 from datetime import date
 
 import pytest
@@ -9,7 +6,6 @@ from app.medications.schedules import applies_on
 
 
 def test_weekly_uses_the_iso_weekday():
-    # 2 November 2026 is a Monday.
     assert applies_on("weekly", [1], [], date(2026, 11, 2))
     assert not applies_on("weekly", [2], [], date(2026, 11, 2))
 
@@ -21,7 +17,6 @@ def test_weekly_uses_the_iso_weekday():
         ([15], date(2026, 11, 16), False),
         ([1, 28], date(2026, 11, 28), True),
         ([1, 28], date(2026, 11, 29), False),
-        # February 2027 has 28 days: the 28th is still the 28th.
         ([28], date(2027, 2, 28), True),
         ([28], date(2028, 2, 29), False),
     ],
@@ -45,12 +40,10 @@ def test_interval_counts_from_the_treatment_start():
         )
     ]
     assert days == [1, 4, 7, 10]
-    # Nothing before the treatment starts.
     assert not applies_on(
         "interval", [], [], date(2026, 10, 29),
         interval_days=3, treatment_starts_on=start,
     )
-    # Every day is every day.
     assert applies_on(
         "interval", [], [], date(2026, 12, 25),
         interval_days=1, treatment_starts_on=start,

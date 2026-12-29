@@ -1,11 +1,19 @@
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
+import 'package:app/features/circles/domain/entities/card_picture.dart';
 import 'package:app/features/circles/domain/entities/medical_file.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
+import 'package:app/features/circles/domain/repositories/emergency_card_exporter.dart';
+import 'package:app/features/circles/domain/usecases/share_emergency_card.dart';
 import 'package:app/features/circles/presentation/cubit/emergency_card_cubit.dart';
+import 'package:app/features/medications/domain/entities/medication_plan.dart';
+import 'package:app/features/medications/domain/repositories/medications_repository.dart';
+import 'package:app/features/medications/domain/usecases/medications_use_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
@@ -14,11 +22,20 @@ import '../support/circles_fakes.dart';
 void main() {
   group('EmergencyCardCubit', () {
     late CirclesFakeRepository circles;
+    late _Medicines medicines;
+    late _Exporter exporter;
     late EmergencyCardCubit cubit;
 
     setUp(() {
       circles = CirclesFakeRepository();
-      cubit = EmergencyCardCubit(CirclesUseCase(circles), 'circle-1');
+      medicines = _Medicines();
+      exporter = _Exporter();
+      cubit = EmergencyCardCubit(
+        MedicalFileUseCase(circles),
+        MedicationsUseCase(medicines),
+        ShareEmergencyCard(exporter),
+        'circle-1',
+      );
     });
 
     tearDown(() => cubit.close());
@@ -47,7 +64,6 @@ void main() {
     test('a retry overtakes a read still on its way', () async {
       final Completer<Result<MedicalFile, Failure>> slow =
           Completer<Result<MedicalFile, Failure>>();
-      // The first read fails, but its answer comes after the retry's.
       circles.emergencyCard = const Error(NetworkFailure());
       circles.queuedFileReads.add(slow.future);
       final Future<void> first = cubit.load();
@@ -112,5 +128,77 @@ void main() {
 
       expect(cubit.state.sessionEnded, isTrue);
     });
+
+    group('sharing the card', () {
+      final CardPicture picture = (
+        png: Uint8List.fromList(<int>[1]),
+        width: 10,
+        height: 20,
+      );
+
+      test('sends the picture of the card once', () async {
+        final Completer<CardPicture?> drawn = Completer<CardPicture?>();
+        final Future<bool> first = cubit.share(drawn.future, 'بطاقة');
+        expect(cubit.state.sharing, isTrue);
+
+        await cubit.share(Future.value(picture), 'بطاقة');
+        drawn.complete(picture);
+
+        expect(await first, isTrue);
+        expect(exporter.titles, <String>['بطاقة']);
+        expect(cubit.state.sharing, isFalse);
+      });
+
+      test('says when the card was not shared', () async {
+        exporter.answer = const Error(UnknownFailure());
+
+        expect(await cubit.share(Future.value(picture), ''), isFalse);
+        expect(await cubit.share(Future.value(), ''), isFalse);
+      });
+    });
+
+    test('the medicines come with the card', () async {
+      await cubit.load();
+
+      expect(cubit.state.medicines.plans, isEmpty);
+      expect(cubit.state.medicines.messageKey, isNull);
+    });
+
+    test('the card stays when only its medicines cannot be read', () async {
+      medicines.plans = const Error(NetworkFailure());
+      await cubit.load();
+
+      expect(cubit.state.status, EmergencyCardStatus.ready);
+      expect(cubit.state.medicines.messageKey, 'error.network');
+
+      medicines.plans = const Success(<MedicationPlan>[]);
+      await cubit.loadMedicines();
+
+      expect(cubit.state.medicines.plans, isEmpty);
+      expect(cubit.state.medicines.messageKey, isNull);
+      expect(circles.emergencyCardReads, 1);
+    });
   });
+}
+
+class _Exporter extends Fake implements EmergencyCardExporter {
+  final List<String> titles = <String>[];
+  Result<void, Failure> answer = const Success(null);
+
+  @override
+  Future<Result<void, Failure>> share(CardPicture picture, String title) async {
+    titles.add(title);
+    return answer;
+  }
+}
+
+class _Medicines extends Fake implements MedicationsRepository {
+  Result<List<MedicationPlan>, Failure> plans = const Success(
+    <MedicationPlan>[],
+  );
+
+  @override
+  Future<Result<List<MedicationPlan>, Failure>> getPlans(
+    String circleId,
+  ) async => plans;
 }

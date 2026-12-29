@@ -3,10 +3,6 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/layout/today_row_card.dart';
 import 'package:flutter/material.dart';
 
-/// One piece of care in «اليوم» (a dose, a measurement, an appointment),
-/// laid out the same for each: the time, the kind icon, the title with a
-/// subtitle and more lines, the status, and the actions under them. The
-/// tone, shell and spacing come from [TodayRowCard] and [AppItemCard].
 class CareItemRow extends StatelessWidget {
   const CareItemRow({
     super.key,
@@ -27,18 +23,14 @@ class CareItemRow extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// Extra lines under the subtitle (value, who recorded it, skip reason).
   final List<Widget> details;
   final Widget status;
 
-  /// Buttons under the header, kept out of its tap target.
   final Widget? actions;
   final TodayRowTone tone;
 
-  /// Opens the item; null leaves the row plain.
   final VoidCallback? onTap;
 
-  /// What a screen reader says for the header line ([CareItemHeader]).
   final String? spokenLabel;
 
   @override
@@ -75,8 +67,6 @@ class CareItemRow extends StatelessWidget {
   }
 }
 
-/// The top line of a [CareItemRow]: time, kind icon, the text column and the
-/// status. The whole line is one tap target and one screen-reader item.
 class CareItemHeader extends StatelessWidget {
   const CareItemHeader({
     super.key,
@@ -94,13 +84,8 @@ class CareItemHeader extends StatelessWidget {
   final Widget status;
   final VoidCallback? onTap;
 
-  /// What a screen reader says for the whole line. Merged alone, the line
-  /// is read in the order it is laid out, which starts with the time: on a
-  /// day of four doses every row then opens with a number. Given here, the
-  /// line names the thing first.
   final String? spokenLabel;
 
-  /// The most of the line the status takes beside the text.
   static const double _statusShare = 0.4;
 
   @override
@@ -134,9 +119,6 @@ class CareItemHeader extends StatelessWidget {
   }
 }
 
-/// The laid-out line of a [CareItemHeader]: the time column, the kind icon,
-/// the [text] and, beside it when the text is not stacked, the [status].
-/// One tap target and one screen-reader item.
 class CareItemLine extends StatelessWidget {
   const CareItemLine({
     super.key,
@@ -153,11 +135,9 @@ class CareItemLine extends StatelessWidget {
   final String time;
   final Widget leading;
 
-  /// The text column, already expanded to fill the line.
   final Widget text;
   final Widget status;
 
-  /// True when the status sits under the text instead of beside it.
   final bool stacked;
   final double statusMaxWidth;
   final VoidCallback? onTap;
@@ -191,8 +171,6 @@ class CareItemLine extends StatelessWidget {
                 text,
                 if (!stacked) ...<Widget>[
                   const SizedBox(width: AppItemCard.gap),
-                  // A long badge wraps inside its share of the line rather
-                  // than squeezing the name into a column of letters.
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: statusMaxWidth),
                     child: status,

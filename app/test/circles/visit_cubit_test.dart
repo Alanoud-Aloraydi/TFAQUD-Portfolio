@@ -1,3 +1,8 @@
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/features/appointments/domain/entities/visit_failures.dart';
+import 'package:app/features/appointments/domain/usecases/visit_voice_note.dart';
+
 import 'dart:async';
 
 import 'package:app/features/appointments/domain/repositories/visit_audio.dart';
@@ -7,14 +12,14 @@ import 'package:app/features/appointments/presentation/cubit/visit_cubit.dart';
 import 'package:app/features/appointments/presentation/cubit/visit_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A recorder whose permission answer the test releases by hand.
 class _FakeAudio implements VisitAudio {
-  final Completer<bool> permission = Completer<bool>();
+  final Completer<Result<void, Failure>> permission =
+      Completer<Result<void, Failure>>();
   int disposed = 0;
   int starts = 0;
 
   @override
-  Future<bool> start() {
+  Future<Result<void, Failure>> start() {
     starts++;
     return permission.future;
   }
@@ -37,7 +42,7 @@ void main() {
       final _FakeAudio audio = _FakeAudio();
       final VisitCubit cubit = VisitCubit(
         VisitsUseCase(_FakeRepository()),
-        audio,
+        VisitVoiceNote(_FakeRepository(), audio),
         'circle-1',
         'visit-1',
       );
@@ -48,7 +53,7 @@ void main() {
 
       final Future<void> starting = cubit.startRecording();
       await cubit.close();
-      audio.permission.complete(false);
+      audio.permission.complete(const Error(MicrophoneDeniedFailure()));
       await starting;
       await subscription.cancel();
 
@@ -59,14 +64,14 @@ void main() {
       final _FakeAudio audio = _FakeAudio();
       final VisitCubit cubit = VisitCubit(
         VisitsUseCase(_FakeRepository()),
-        audio,
+        VisitVoiceNote(_FakeRepository(), audio),
         'circle-1',
         'visit-1',
       );
       addTearDown(cubit.close);
 
       final Future<void> starting = cubit.startRecording();
-      audio.permission.complete(false);
+      audio.permission.complete(const Error(MicrophoneDeniedFailure()));
       await starting;
 
       expect(cubit.state.errorKey, 'appointments.microphone_denied');
@@ -77,7 +82,7 @@ void main() {
       final _FakeAudio audio = _FakeAudio();
       final VisitCubit cubit = VisitCubit(
         VisitsUseCase(_FakeRepository()),
-        audio,
+        VisitVoiceNote(_FakeRepository(), audio),
         'circle-1',
         'visit-1',
       );
@@ -85,7 +90,7 @@ void main() {
 
       final Future<void> first = cubit.startRecording();
       await cubit.startRecording();
-      audio.permission.complete(false);
+      audio.permission.complete(const Error(MicrophoneDeniedFailure()));
       await first;
 
       expect(audio.starts, 1);

@@ -11,15 +11,13 @@ import 'package:app/features/measurements/domain/entities/measurement_reading.da
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The kind of a reading and when it was taken, on the patient's clock. A
-/// skipped reading has only the day it was planned for.
 class ReadingTitles extends StatelessWidget {
   const ReadingTitles({super.key, required this.reading});
 
   final MeasurementReading reading;
 
   String _when(BuildContext context) {
-    if (reading.outcome == 'skipped') {
+    if (reading.outcome == MeasurementOutcome.skipped) {
       return formatBirthDate(context, reading.scheduledOn!);
     }
     final PatientClock clock = PatientClockScope.of(context);
@@ -51,8 +49,6 @@ class ReadingTitles extends StatelessWidget {
   }
 }
 
-/// «وقت القياس الفعلي» of the reading sheet: the [time] shown, and the
-/// time sheet to pick another.
 class ReadingTimeGroup extends StatelessWidget {
   const ReadingTimeGroup({
     super.key,

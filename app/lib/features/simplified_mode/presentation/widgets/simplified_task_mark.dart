@@ -1,3 +1,4 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/care_visuals.dart';
 import 'package:app/features/appointments/presentation/widgets/appointment_kind_choices.dart';
@@ -8,8 +9,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/medicine_photo
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:flutter/material.dart';
 
-/// A task's small picture with where it stands on its corner: ✓ done,
-/// ● next, ! its time came, ○ later. Decorative: the row's words say it.
 class SimplifiedTaskMark extends StatelessWidget {
   const SimplifiedTaskMark({
     super.key,
@@ -20,7 +19,6 @@ class SimplifiedTaskMark extends StatelessWidget {
   final TodayTask task;
   final String circleId;
 
-  /// The colour of the status words beside the mark.
   static Color ink(TodayTaskStatus status) => switch (status) {
     TodayTaskStatus.done => SimplifiedColors.success,
     TodayTaskStatus.next => SimplifiedColors.ink,
@@ -69,7 +67,6 @@ class SimplifiedTaskMark extends StatelessWidget {
   }
 }
 
-/// A chip's text, with a check beside it once it is the one chosen.
 class SimplifiedChipLabel extends StatelessWidget {
   const SimplifiedChipLabel(
     this.text, {
@@ -103,8 +100,6 @@ class SimplifiedChipLabel extends StatelessWidget {
   }
 }
 
-/// A task's small picture on a row: the medicine's photo, or the
-/// measurement's or the appointment's icon square.
 class TaskThumb extends StatelessWidget {
   const TaskThumb({
     super.key,

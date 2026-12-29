@@ -5,15 +5,12 @@ import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// Shared button themes for the current application appearance.
 abstract class AppButtonThemes {
   AppButtonThemes._();
 
-  /// Primary: leaf fill, ink label, capsule, 48 high.
   static FilledButtonThemeData filledButton(AppTokens tokens) =>
       buildFilledButtonTheme(tokens);
 
-  /// Secondary: surface fill, a 1px control border, ink label, capsule.
   static OutlinedButtonThemeData outlinedButton(AppTokens tokens) {
     return OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -34,7 +31,6 @@ abstract class AppButtonThemes {
     );
   }
 
-  /// Plain: no fill, ink label, keeps the 44 touch height.
   static TextButtonThemeData textButton(AppTokens tokens) {
     return TextButtonThemeData(
       style: TextButton.styleFrom(
@@ -64,7 +60,6 @@ abstract class AppButtonThemes {
     ),
   );
 
-  /// Any other floating action button follows the primary action.
   static final FloatingActionButtonThemeData fab =
       FloatingActionButtonThemeData(
         backgroundColor: AppSemanticColors.actionPrimary,
@@ -84,7 +79,6 @@ const TextStyle _buttonLarge = TextStyle(
   fontWeight: FontWeight.w600,
 );
 
-/// Primary: leaf fill, ink label, capsule, 48 high.
 FilledButtonThemeData buildFilledButtonTheme(AppTokens tokens) {
   return FilledButtonThemeData(
     style: ButtonStyle(
@@ -119,10 +113,8 @@ FilledButtonThemeData buildFilledButtonTheme(AppTokens tokens) {
         }
         return AppSemanticColors.onActionPrimary;
       }),
-      // The pressed shade already shows the state.
       overlayColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
       side: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-        // Ink remains distinct against both the green fill and canvas.
         if (states.contains(WidgetState.focused)) {
           return const BorderSide(
             color: AppSemanticColors.focusOnAction,

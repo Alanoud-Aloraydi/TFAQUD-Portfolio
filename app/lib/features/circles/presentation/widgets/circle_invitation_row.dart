@@ -1,9 +1,9 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
-import 'package:app/core/utils/saudi_mobile.dart';
 import 'package:app/core/widgets/feedback/app_toast.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/features/circles/domain/entities/circle_member.dart';
@@ -15,8 +15,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// A pending invitation: the number left to right, how long ago it was
-/// sent, and under them «إعادة الإرسال» and «إلغاء».
 class CircleInvitationRow extends StatelessWidget {
   const CircleInvitationRow({
     super.key,
@@ -46,7 +44,7 @@ class CircleInvitationRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  SaudiMobile.display(invitation.phoneNumber),
+                  invitation.addressee,
                   textDirection: TextDirection.ltr,
                   style: text.titleSmall,
                 ),
@@ -65,8 +63,6 @@ class CircleInvitationRow extends StatelessWidget {
   }
 }
 
-/// «أُرسلت اليوم», «أُرسلت قبل يومين», «أُرسلت قبل 5 أيام»: Arabic counts
-/// the first two, the few and the many differently.
 String invitationSentText(BuildContext context, int days) {
   if (days == 0) return context.tr('circle_overview.sent_today');
   if (days == 1) return context.tr('circle_overview.sent_yesterday');
@@ -79,8 +75,6 @@ String invitationSentText(BuildContext context, int days) {
   );
 }
 
-/// «إعادة الإرسال» and «إلغاء» under a waiting invitation. Both are off
-/// while another change of the members is still going through.
 class InvitationActions extends StatelessWidget {
   const InvitationActions({super.key, required this.invitation});
 
@@ -89,7 +83,6 @@ class InvitationActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final CircleOverviewCubit cubit = context.read<CircleOverviewCubit>();
-    // One change of the members at a time (CircleOverviewState.acting).
     final bool acting = context.select(
       (CircleOverviewCubit tab) => tab.state.acting,
     );
@@ -135,7 +128,6 @@ Future<void> _act(
   );
 }
 
-/// An hourglass portrait for pending invitations.
 class CircleRequestAvatar extends StatelessWidget {
   const CircleRequestAvatar.waiting({super.key});
 

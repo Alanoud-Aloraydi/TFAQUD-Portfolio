@@ -11,9 +11,6 @@ import 'package:app/features/medications/presentation/widgets/dose_row_status.da
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The exported record in the order a doctor reads it: who the patient is
-/// and for which period (the header), the counts, the measurements, the
-/// medicines, the dose log, then the appointments.
 RecordPdfDocument buildRecordDocument(
   BuildContext context,
   RecordExportData data,
@@ -57,9 +54,6 @@ RecordPdfDocument buildRecordDocument(
   );
 }
 
-/// Every dose that was recorded or missed, as one table per medicine and
-/// oldest first inside it, so a reader follows one medicine down the page
-/// instead of meeting it again every few lines; then the extra doses.
 RecordPdfSection doseLogSection(BuildContext context, RecordExportData data) {
   final Iterable<DoseOccurrence> visible = data.doses.where(
     (DoseOccurrence d) =>
@@ -85,7 +79,6 @@ RecordPdfSection doseLogSection(BuildContext context, RecordExportData data) {
 
 const List<int> _columnFlex = <int>[3, 2, 3, 3, 4];
 
-/// The doses of one medicine in the exported record, oldest first.
 RecordPdfTable doseLogTable(
   BuildContext context,
   RecordExportData data,
@@ -112,8 +105,6 @@ RecordPdfTable doseLogTable(
   );
 }
 
-/// One dose's line in the exported record: the day, the time, what became
-/// of it, who recorded it and why it was skipped.
 List<RecordPdfCell> doseLogRow(
   BuildContext context,
   RecordExportData data,
@@ -124,13 +115,12 @@ List<RecordPdfCell> doseLogRow(
   return <RecordPdfCell>[
     RecordPdfCell(formatBirthDate(context, dose.scheduledOn)),
     RecordPdfCell(clockText(dose.time), ltr: true),
-    // A dose that was not taken is the line a reader is looking for.
     RecordPdfCell(_status(context, data, dose), warn: !taken),
     RecordPdfCell(record?.recordedByName ?? ''),
     RecordPdfCell(
       record != null &&
               record.outcome == DoseOutcome.skipped &&
-              record.skipReasonCode != null
+              record.skipReason != null
           ? doseSkipReasonText(context, record)
           : '',
     ),

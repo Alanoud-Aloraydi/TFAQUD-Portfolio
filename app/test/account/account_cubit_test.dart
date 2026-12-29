@@ -1,101 +1,55 @@
+import 'package:app/core/errors/login_failures.dart';
+import 'package:app/features/account/domain/entities/profile_changes.dart';
+import 'package:app/features/circles/domain/usecases/circle_requests_use_case.dart';
+import 'package:app/features/account/domain/usecases/delete_account.dart';
+import 'package:app/features/account/domain/usecases/save_account_profile.dart';
+import 'package:app/features/account/domain/usecases/load_account.dart';
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/core/errors/auth_failures.dart';
-import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
-import 'package:app/features/account/domain/repositories/profile_repository.dart';
 import 'package:app/features/account/domain/usecases/profile_use_case.dart';
 import 'package:app/features/account/presentation/cubit/account_cubit.dart';
 import 'package:app/features/account/presentation/cubit/account_state.dart';
-import 'package:app/features/auth/domain/entities/code_request.dart';
-import 'package:app/features/auth/domain/entities/sign_in_failures.dart';
-import 'package:app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:app/features/auth/domain/usecases/auth_use_case.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
 import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
+import '../support/auth_fakes.dart';
 import '../support/circles_fakes.dart';
 import '../support/home_fakes.dart';
-
-class _Auth implements AuthRepository {
-  int signOuts = 0;
-
-  @override
-  Future<Result<bool, Failure>> signOut() async {
-    signOuts++;
-    return const Success(true);
-  }
-
-  @override
-  Future<Result<CodeRequest, Failure>> requestCode(
-    String phone, {
-    String? verificationId,
-  }) async => const Success(
-    CodeRequest(verificationId: 'verification-id', resendAfterSeconds: 30),
-  );
-
-  @override
-  Future<Result<SignInResult, Failure>> verifyCode({
-    required String verificationId,
-    required String code,
-  }) async => const Success(SignInResult(needsProfile: false));
-
-  @override
-  Future<Result<SignInResult?, Failure>> restoreSession() async =>
-      const Success(null);
-}
-
-class _Profile implements ProfileRepository {
-  Result<void, Failure> result = const Success(null);
-  final List<List<String>> saved = <List<String>>[];
-
-  /// The birth date and city sent with each save (null when unchanged).
-  final List<({DateTime? birthDate, String? city})> savedBasics =
-      <({DateTime? birthDate, String? city})>[];
-
-  @override
-  Future<Result<void, Failure>> saveProfile({
-    required String firstName,
-    required String lastName,
-    required String displayName,
-    DateTime? birthDate,
-    String? city,
-  }) async {
-    saved.add(<String>[firstName, lastName, displayName]);
-    savedBasics.add((birthDate: birthDate, city: city));
-    return result;
-  }
-}
 
 SentCircleRequest _sent(String id, CircleRequestStatus status) =>
     SentCircleRequest(
       id: id,
-      patientPhoneNumber: '+966501234567',
+      addressee: 'noura@example.com',
       proposedAppMode: CircleAppMode.simplified,
       status: status,
     );
 
 void main() {
   late CirclesFakeRepository circles;
-  late _Auth auth;
-  late _Profile onboarding;
-  late HomeUseCase home;
+  late OfflineAuthRepository auth;
+  late OfflineProfileRepository onboarding;
+  late MyCirclesUseCase home;
   late AccountCubit cubit;
 
   setUp(() {
     circles = CirclesFakeRepository();
-    auth = _Auth();
-    onboarding = _Profile();
-    home = HomeUseCase(HomeFakeRepository());
+    auth = OfflineAuthRepository();
+    onboarding = OfflineProfileRepository();
+    home = MyCirclesUseCase(HomeFakeRepository());
+    final CirclesUseCase useCase = CirclesUseCase(circles);
+    final CircleRequestsUseCase requests = CircleRequestsUseCase(circles);
     cubit = AccountCubit(
-      CirclesUseCase(circles),
-      ProfileUseCase(onboarding),
-      AuthUseCase(auth),
-      home,
+      requests,
+      loadAccount: LoadAccount(useCase, requests, home),
+      saveProfile: SaveAccountProfile(ProfileUseCase(onboarding), home),
+      deleteAccount: DeleteAccount(useCase, AuthUseCase(auth)),
     );
   });
 
@@ -119,7 +73,6 @@ void main() {
         await cubit.load();
         expect(cubit.state.status, AccountStatus.ready);
         expect(cubit.state.account, CirclesFakeRepository.reem);
-        // A declined request is not a circle that waits for approval.
         expect(cubit.state.sent.map((SentCircleRequest r) => r.id), <String>[
           'a',
           'b',
@@ -183,30 +136,39 @@ void main() {
     test('sends all three names, trimmed, and shows them at once', () async {
       final Future<String?> signal = home.changes.first;
       final String? failure = await cubit.saveProfile(
-        firstName: ' Reem ',
-        lastName: ' Alahmadi',
-        displayName: ' Ree ',
+        const ProfileChanges(
+          firstName: ' Reem ',
+          lastName: ' Alahmadi',
+          displayName: ' Ree ',
+        ),
       );
       expect(failure, isNull);
-      expect(onboarding.saved.single, <String>['Reem', 'Alahmadi', 'Ree']);
+      expect(
+        onboarding.saved.single,
+        const ProfileChanges(
+          firstName: 'Reem',
+          lastName: 'Alahmadi',
+          displayName: 'Ree',
+        ),
+      );
       expect(cubit.state.account?.displayName, 'Ree');
-      // The phone number and the circle of the account are kept.
       expect(cubit.state.account?.phoneNumber, '+966501234567');
       expect(
         cubit.state.account?.avatarCode,
         CirclesFakeRepository.reem.avatarCode,
       );
       expect(cubit.state.noticeKey, 'account.saved');
-      // The home screen loads again, for the letter on its top bar.
       expect(await signal, isNull);
     });
 
     test('an empty name sends nothing', () async {
       expect(
         await cubit.saveProfile(
-          firstName: 'Reem',
-          lastName: '  ',
-          displayName: 'Reem',
+          const ProfileChanges(
+            firstName: 'Reem',
+            lastName: '  ',
+            displayName: 'Reem',
+          ),
         ),
         'common.field_required',
       );
@@ -217,9 +179,11 @@ void main() {
       onboarding.result = const Error(NetworkFailure());
       expect(
         await cubit.saveProfile(
-          firstName: 'Reem',
-          lastName: 'Alahmadi',
-          displayName: 'Ree',
+          const ProfileChanges(
+            firstName: 'Reem',
+            lastName: 'Alahmadi',
+            displayName: 'Ree',
+          ),
         ),
         'error.network',
       );
@@ -229,9 +193,11 @@ void main() {
 
     test('the notice can be cleared once it was shown', () async {
       await cubit.saveProfile(
-        firstName: 'Reem',
-        lastName: 'Alahmadi',
-        displayName: 'Ree',
+        const ProfileChanges(
+          firstName: 'Reem',
+          lastName: 'Alahmadi',
+          displayName: 'Ree',
+        ),
       );
       cubit.messagesShown();
       expect(cubit.state.noticeKey, isNull);
@@ -239,20 +205,66 @@ void main() {
 
     test('a new city is sent and shown; the same city again is not', () async {
       Future<void> save() => cubit.saveProfile(
-        firstName: 'Reem',
-        lastName: 'Alahmadi',
-        displayName: 'Reem',
-        city: 'جدة',
+        const ProfileChanges(
+          firstName: 'Reem',
+          lastName: 'Alahmadi',
+          displayName: 'Reem',
+          city: 'جدة',
+        ),
       );
 
       await save();
-      expect(onboarding.savedBasics.last.city, 'جدة');
+      expect(onboarding.saved.last.city, 'جدة');
       expect(cubit.state.account?.city, 'جدة');
 
-      // Sent again, it would reset the zone of the patient's circle.
       await save();
-      expect(onboarding.savedBasics.last.city, isNull);
+      expect(onboarding.saved.last.city, isNull);
       expect(cubit.state.account?.city, 'جدة');
+    });
+  });
+
+  group('changing the username and the phone', () {
+    setUp(() => cubit.load());
+
+    Future<String?> save({String? username, String? phone}) =>
+        cubit.saveProfile(
+          ProfileChanges(
+            firstName: 'Reem',
+            lastName: 'Alahmadi',
+            displayName: 'Reem',
+            username: username,
+            phoneNumber: phone,
+          ),
+        );
+
+    test('only what changed is sent', () async {
+      expect(await save(username: 'reem_90', phone: '+966509999999'), isNull);
+
+      expect(onboarding.saved.single.username, isNull);
+      expect(onboarding.saved.single.phoneNumber, '+966509999999');
+      expect(cubit.state.account?.username, 'reem_90');
+      expect(cubit.state.account?.phoneNumber, '+966509999999');
+    });
+
+    test('the number can be removed', () async {
+      expect(await save(phone: ''), isNull);
+
+      expect(onboarding.saved.single.phoneNumber, '');
+      expect(cubit.state.account?.phoneNumber, '');
+    });
+
+    test('a username or a number that is not valid sends nothing', () async {
+      expect(await save(username: 'ريم'), 'account.username_invalid');
+      expect(await save(username: ''), 'account.username_invalid');
+      expect(await save(phone: '+96612'), 'auth.phone_hint');
+      expect(onboarding.saved, isEmpty);
+    });
+
+    test('a username someone has keeps the old one', () async {
+      onboarding.result = const Error(UsernameTakenFailure());
+
+      expect(await save(username: 'lina'), 'account.username_taken');
+      expect(cubit.state.account?.username, 'reem_90');
     });
   });
 

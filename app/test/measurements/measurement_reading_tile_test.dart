@@ -10,7 +10,7 @@ import '../support/widget_harness.dart';
 
 MeasurementReading _reading({
   MeasurementKind kind = MeasurementKind.glucose,
-  String outcome = 'read',
+  MeasurementOutcome outcome = MeasurementOutcome.read,
   bool? outsideTarget,
   int valueOne = 110,
   int? valueTwo,
@@ -21,9 +21,9 @@ MeasurementReading _reading({
   kind: kind,
   outcome: outcome,
   recordedAt: noonInRiyadh,
-  measuredAt: outcome == 'read' ? noonInRiyadh : null,
+  measuredAt: outcome == MeasurementOutcome.read ? noonInRiyadh : null,
   scheduledOn: DateTime(2026, 11, 9),
-  valueOne: outcome == 'read' ? valueOne : null,
+  valueOne: outcome == MeasurementOutcome.read ? valueOne : null,
   valueTwo: valueTwo,
   outsideTarget: outsideTarget,
   level: level,
@@ -123,7 +123,7 @@ void main() {
     testWidgets('a skipped reading shows no value', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _reading(outcome: 'skipped'));
+      await _pump(tester, _reading(outcome: MeasurementOutcome.skipped));
 
       expect(find.text('measurements.skipped'.tr()), findsOneWidget);
       expect(find.text('measurements.glucose_unit'.tr()), findsNothing);

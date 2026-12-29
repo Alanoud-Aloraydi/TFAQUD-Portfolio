@@ -1,5 +1,3 @@
-"""The «missed after» range is one rule for every kind of plan."""
-
 from datetime import date, time
 from decimal import Decimal
 
@@ -10,7 +8,7 @@ from app.measurements.inputs import PlanRequest as MeasurementPlan
 from app.medications.inputs import PlanRequest as MedicationPlan
 from app.models.measurement import MeasurementPlanVersion
 from app.models.medication import MedicationPlanVersion
-from app.plan_limits import (
+from app.core.plan_limits import (
     DEFAULT_MISSED_AFTER_MINUTES,
     MAX_MISSED_AFTER_MINUTES,
     MIN_MISSED_AFTER_MINUTES,
@@ -41,8 +39,6 @@ def measurement(**changes):
         "times": [{"time_of_day": time(8), "measurement_state": "fasting"}],
         "weekdays": [1],
         "starts_on": date(2026, 10, 1),
-        "glucose_low": 80,
-        "glucose_high": 140,
     }
     value.update(changes)
     return MeasurementPlan.model_validate(value)

@@ -1,7 +1,6 @@
 import 'package:app/app/dev/gallery_buttons_section.dart';
 import 'package:flutter/material.dart';
 
-/// The chips of the gallery.
 class GalleryChipsSection extends StatelessWidget {
   const GalleryChipsSection({
     super.key,
@@ -33,7 +32,6 @@ class GalleryChipsSection extends StatelessWidget {
   }
 }
 
-/// The text fields of the gallery.
 class GalleryFieldsSection extends StatelessWidget {
   const GalleryFieldsSection({super.key});
 
@@ -62,7 +60,6 @@ class GalleryFieldsSection extends StatelessWidget {
   }
 }
 
-/// The API check of the gallery.
 class GalleryApiSection extends StatelessWidget {
   const GalleryApiSection({
     super.key,

@@ -9,10 +9,7 @@ import 'package:app/features/measurements/presentation/widgets/measurement_skip_
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-/// A reading's number and its unit, stacked; its level badge says whether
-/// it is in range, so the number keeps the text colour. The number is set left to right
-/// on its own so «120/80» never reverses on an Arabic page; the unit sits
-/// under it so the two never mix directions in one line.
+// The number is set left to right so «120/80» never reverses
 class ReadingValue extends StatelessWidget {
   const ReadingValue({super.key, required this.reading});
 
@@ -53,10 +50,6 @@ class ReadingValue extends StatelessWidget {
   }
 }
 
-/// The lines under a reading: the normal range it was judged by, its
-/// conditions, the reason it was skipped and the note. Each one shows only
-/// when it has something. Who recorded it is in the card's top corner,
-/// under the value, as «جدول اليوم» shows it.
 class ReadingExtras extends StatelessWidget {
   const ReadingExtras({
     super.key,
@@ -71,7 +64,7 @@ class ReadingExtras extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextStyle? style = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: context.tokens.textSecondary);
-    final bool skipped = reading.outcome == 'skipped';
+    final bool skipped = reading.outcome == MeasurementOutcome.skipped;
     return MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,7 +73,7 @@ class ReadingExtras extends StatelessWidget {
             Text(readingRangeText(context, reading), style: style),
           if (!skipped && reading.conditions.isNotEmpty)
             Text(readingConditionsText(context, reading), style: style),
-          if (skipped && reading.skipReasonCode != null)
+          if (skipped && reading.skipReason != null)
             Text(
               context.tr(
                 'measurements.skip_reason_line',

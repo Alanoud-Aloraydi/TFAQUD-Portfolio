@@ -8,11 +8,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// One number of a reading in the design system's form row, as every text
-/// field of the app: its name, then the number, which a tap anywhere on the
-/// row starts typing, and its unit at the end. A blood pressure's two
-/// numbers are two rows of one card, the upper number on top as a monitor
-/// shows it, so they never swap sides on an Arabic page.
 class ReadingNumberField extends StatelessWidget {
   const ReadingNumberField({
     super.key,
@@ -26,22 +21,18 @@ class ReadingNumberField extends StatelessWidget {
 
   final String label;
 
-  /// «ملم زئبق» or «ملغ/دل».
   final String unit;
   final TextEditingController controller;
   final VoidCallback onChanged;
 
-  /// False for the upper number: the keyboard's button goes to the next.
   final bool last;
 
-  /// Shown under the row: the reading's numbers are out of range.
   final String? errorText;
 
   @override
   Widget build(BuildContext context) => InsetTextRow(
     label: label,
     controller: controller,
-    // The level under the values follows what is typed.
     onChanged: (_) => onChanged(),
     keyboardType: TextInputType.number,
     textInputAction: last ? TextInputAction.done : TextInputAction.next,
@@ -58,10 +49,6 @@ class ReadingNumberField extends StatelessWidget {
   );
 }
 
-/// Where a reading falls in its normal range: «طبيعي», «منخفض», «أعلى من
-/// الطبيعي», «مرتفع». A reading from a server before fixed ranges says in
-/// or outside its old target, or none. The icon and the words say it, so
-/// colour is never the only signal.
 class ReadingStatusPill extends StatelessWidget {
   const ReadingStatusPill({super.key, required this.reading});
 

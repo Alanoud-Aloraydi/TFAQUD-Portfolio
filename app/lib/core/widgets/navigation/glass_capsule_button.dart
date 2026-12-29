@@ -4,10 +4,6 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/navigation/glass.dart';
 import 'package:flutter/material.dart';
 
-/// Glass capsule with a short label and an icon after it, such as the circle
-/// switcher in the middle of the top bar. At least 44 high. [semanticLabel]
-/// is what VoiceOver reads, so a long name cut short on screen is still read
-/// in full.
 class GlassCapsuleButton extends StatelessWidget {
   const GlassCapsuleButton({
     super.key,
@@ -25,7 +21,6 @@ class GlassCapsuleButton extends StatelessWidget {
   final Widget? leading;
   final VoidCallback? onLeadingPressed;
 
-  /// Null keeps the capsule visible but inert.
   final VoidCallback? onPressed;
 
   @override

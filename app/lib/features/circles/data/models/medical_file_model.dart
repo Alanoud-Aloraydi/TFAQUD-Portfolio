@@ -4,7 +4,6 @@ import 'package:app/features/circles/domain/entities/emergency_card.dart';
 import 'package:app/features/circles/domain/entities/emergency_contact.dart';
 import 'package:app/features/circles/domain/entities/medical_file.dart';
 
-/// The answer of GET /api/v1/circles/{id}/medical-profile.
 class MedicalFileModel {
   const MedicalFileModel(this._entity);
 
@@ -33,8 +32,6 @@ class MedicalFileModel {
 
   MedicalFile toEntity() => _entity;
 
-  /// `YYYY-MM-DD` to a date without a time zone. The date is built from its
-  /// parts, so no time zone can move it to another day.
   static DateTime parseDate(String iso) {
     final List<String> parts = iso.split('-');
     return DateTime(
@@ -45,8 +42,6 @@ class MedicalFileModel {
   }
 }
 
-/// The answer of PATCH /api/v1/circles/{id}/medical-profile:
-/// `{"medical_profile": {...}}`.
 class MedicalProfileAnswerModel {
   const MedicalProfileAnswerModel(this._profile);
 
@@ -63,7 +58,6 @@ class MedicalProfileAnswerModel {
   MedicalProfileDraft toEntity() => _profile;
 }
 
-/// The body of PUT /api/v1/circles/{id}/patient.
 class PatientUpdateModel {
   const PatientUpdateModel(this._update);
 
@@ -80,8 +74,6 @@ class PatientUpdateModel {
   }
 }
 
-/// One contact of the API: `{id, name, relation, relation_other,
-/// phone_number, verified, account}`.
 class EmergencyContactModel {
   const EmergencyContactModel(this._entity);
 
@@ -106,8 +98,6 @@ class EmergencyContactModel {
     );
   }
 
-  /// Reads the answer of a call that adds or changes a contact:
-  /// `{"emergency_contact": {...}}`.
   factory EmergencyContactModel.fromAnswer(Map<String, dynamic> json) {
     return EmergencyContactModel.fromJson(
       json['emergency_contact'] as Map<String, dynamic>,
@@ -116,19 +106,17 @@ class EmergencyContactModel {
 
   EmergencyContact toEntity() => _entity;
 
-  /// The body of POST and PUT on the contacts.
   static Map<String, dynamic> draftToJson(ContactDraft draft) {
     return <String, dynamic>{
       'name': draft.name,
       'relation': draft.relation,
-      // Only with «أخرى»; the server refuses the words without it.
+      // The server refuses the words without «أخرى»
       if (draft.relationOther != null) 'relation_other': draft.relationOther,
       'phone_number': draft.phoneNumber,
     };
   }
 }
 
-/// The answer of GET /api/v1/circles/{id}/emergency-card.
 class EmergencyCardModel {
   const EmergencyCardModel(this._entity);
 
@@ -150,8 +138,6 @@ class EmergencyCardModel {
   EmergencyCard toEntity() => _entity;
 }
 
-/// The emergency contacts of an answer, in the order the server sent them;
-/// none when the answer carries none.
 List<EmergencyContact> emergencyContactsOf(Object? value) {
   return <EmergencyContact>[
     for (final Object? item in (value as List<dynamic>? ?? <dynamic>[]))
@@ -159,13 +145,9 @@ List<EmergencyContact> emergencyContactsOf(Object? value) {
   ];
 }
 
-/// Reads and writes the health answers in the shape of the API
-/// (docs/api-contracts.md, "The medical file").
 abstract class MedicalProfileJson {
   MedicalProfileJson._();
 
-  /// Reads the `medical_profile` object. A status of `unknown` gives a null
-  /// part, which is how the app writes "nobody answered yet".
   static MedicalProfileDraft fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic>? conditions =
         json['conditions'] as Map<String, dynamic>?;
@@ -215,9 +197,6 @@ abstract class MedicalProfileJson {
     ];
   }
 
-  /// The body of PATCH /api/v1/circles/{id}/medical-profile. Every part is
-  /// sent: a part with no answer is sent as `null`, which clears it back to
-  /// "unknown" on the server.
   static Map<String, dynamic> toPatchJson(MedicalProfileDraft profile) {
     final ConditionsDraft? conditions = profile.conditions;
     final AllergiesDraft? allergies = profile.allergies;

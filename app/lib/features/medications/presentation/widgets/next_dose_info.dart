@@ -12,8 +12,6 @@ import 'package:app/features/medications/presentation/widgets/dose_text.dart';
 import 'package:app/features/medications/presentation/widgets/navigate_to_medication.dart';
 import 'package:flutter/material.dart';
 
-/// The next dose of «اليوم»: its time, large, beside the medicine and how
-/// much to take.
 class NextDoseInfo extends StatelessWidget {
   const NextDoseInfo({
     super.key,
@@ -45,8 +43,6 @@ class NextDoseInfo extends StatelessWidget {
   }
 }
 
-/// A dose's time, large: the hour and minutes on one line and «ص» or «م»
-/// under them, so the number itself reads from across the room.
 class NextDoseClock extends StatelessWidget {
   const NextDoseClock({super.key, required this.time});
 
@@ -66,8 +62,6 @@ class NextDoseClock extends StatelessWidget {
   }
 }
 
-/// The buttons that answer the dose of «اليوم», and nothing at all until it
-/// can be recorded — an hour before its time at the earliest.
 class TodayDoseAnswer extends StatelessWidget {
   const TodayDoseAnswer({
     super.key,
@@ -99,8 +93,6 @@ class TodayDoseAnswer extends StatelessWidget {
   }
 }
 
-/// The medicine of the next dose, tapped to open it, and the dose with its
-/// note under the name.
 class NextDoseLines extends StatelessWidget {
   const NextDoseLines({
     super.key,

@@ -10,9 +10,6 @@ import 'package:app/features/measurements/presentation/widgets/normal_range_card
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «سجل القياسات» under the charts: the month's [readings] gathered in a
-/// box that folds away, as «سجل الجرعات» is, filtered by the month and by
-/// who recorded (the kind is chosen at the top of the page).
 class MeasurementReadingsHistory extends StatelessWidget {
   const MeasurementReadingsHistory({
     super.key,
@@ -29,7 +26,6 @@ class MeasurementReadingsHistory extends StatelessWidget {
     return FilteredHistory<MeasurementReading>(
       title: context.tr('measurements.readings'),
       items: readings,
-      // The day it was measured where the patient lives.
       dayOf: (r) => clock.wallTime(r.measuredAt ?? r.recordedAt),
       byOf: (r) => (r.recordedByAccountId, r.recordedByName),
       empty: EmptyStateNote(context.tr('measurements.no_readings')),
@@ -39,7 +35,6 @@ class MeasurementReadingsHistory extends StatelessWidget {
   }
 }
 
-/// Under the charts: every reading of the month.
 class MeasurementReadingsList extends StatelessWidget {
   const MeasurementReadingsList({
     super.key,
@@ -67,8 +62,6 @@ class MeasurementReadingsList extends StatelessWidget {
   }
 }
 
-/// One card for each of [ranges], the last with where the condition comes
-/// from and a row to change it in the medical file of [circleId].
 class MeasurementRangeCards extends StatelessWidget {
   const MeasurementRangeCards({
     super.key,

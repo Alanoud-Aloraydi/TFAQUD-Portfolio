@@ -1,3 +1,5 @@
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -5,12 +7,12 @@ import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/data_failures.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/errors/invalid_birth_date_failure.dart';
+import 'package:app/core/errors/login_failures.dart';
 import 'package:app/core/errors/storage_failures.dart';
 import 'package:app/core/network/api_error_body.dart';
 import 'package:app/core/storage/token_storage.dart';
 import 'package:dio/dio.dart';
 
-/// Maps network failures to app error types.
 class FailureExceptions {
   static Failure getException(Object error) {
     return switch (error) {
@@ -24,7 +26,6 @@ class FailureExceptions {
   }
 }
 
-/// What a Dio error means to the app, by its kind.
 Failure dioFailure(DioException error) {
   if (error.error is TokenStorageException) {
     return const StorageFailure('auth.storage_failed');
@@ -40,9 +41,6 @@ Failure dioFailure(DioException error) {
   };
 }
 
-/// A socket says what went wrong in its message only, so the message is what
-/// is read: no address and no route are the phone's own network, a refused
-/// connection is the server.
 Failure socketFailure(SocketException error) {
   final String message = error.message.toLowerCase();
 
@@ -61,24 +59,6 @@ Failure socketFailure(SocketException error) {
   return const NetworkFailure();
 }
 
-class ServerFailure extends Failure {
-  const ServerFailure([super.messageKey = 'error.server']);
-}
-
-class NetworkFailure extends Failure {
-  const NetworkFailure([super.messageKey = 'error.network']);
-}
-
-class TimeoutFailure extends Failure {
-  const TimeoutFailure([super.messageKey = 'error.timeout']);
-}
-
-class NotFoundFailure extends Failure {
-  const NotFoundFailure([super.messageKey = 'error.resource_not_found']);
-}
-
-/// The API code takes precedence; the status code is the fallback for
-/// responses that do not have the API error body (for example from a proxy).
 Failure responseFailure(Response<dynamic>? response) {
   final String? code = apiErrorCode(response?.data);
   return authApiFailure(code) ??
@@ -88,7 +68,6 @@ Failure responseFailure(Response<dynamic>? response) {
       statusCodeFailure(response?.statusCode);
 }
 
-/// The fallback when the response carries no API error code.
 Failure statusCodeFailure(int? code) {
   return switch (code) {
     400 || 422 => const ValidationFailure(),
@@ -96,14 +75,12 @@ Failure statusCodeFailure(int? code) {
     401 => const UnauthorizedFailure(),
     403 => const ForbiddenFailure(),
     404 => const NotFoundFailure(),
+    429 => const TooManyRequestsFailure(),
     _ when code != null && code >= 500 => const ServerFailure(),
     _ => const UnknownFailure(),
   };
 }
 
-/// The codes that belong to no one feature: the session, the permission, the
-/// shape of the request, and the server's own trouble. Null when [code] is
-/// a feature's own.
 Failure? authApiFailure(String? code) {
   return switch (code) {
     ApiErrorCodes.accessTokenExpired ||
@@ -118,14 +95,14 @@ Failure? authApiFailure(String? code) {
     ApiErrorCodes.invalidJson => const ValidationFailure(),
     ApiErrorCodes.invalidBirthDate => const InvalidBirthDateFailure(),
     ApiErrorCodes.tooYoung => const TooYoungFailure(),
+    ApiErrorCodes.usernameNotFound => const UsernameNotFoundFailure(),
+    ApiErrorCodes.usernameTaken => const UsernameTakenFailure(),
     ApiErrorCodes.dataConflict => const ConflictFailure(),
     ApiErrorCodes.internalError => const ServerFailure(),
     _ => null,
   };
 }
 
-/// What the measurement endpoints refuse, each in the words its screen says.
-/// Null when [code] is not a measurement code.
 Failure? measurementApiFailure(String? code) {
   return switch (code) {
     ApiErrorCodes.measurementActivePlanExists => const ConflictFailure(
@@ -156,8 +133,6 @@ Failure? measurementApiFailure(String? code) {
   };
 }
 
-/// What the appointment endpoints refuse, each in the words its screen says.
-/// Null when [code] is not an appointment code.
 Failure? appointmentApiFailure(String? code) {
   return switch (code) {
     ApiErrorCodes.appointmentTimeInPast => const ValidationFailure(
@@ -184,7 +159,6 @@ Failure? appointmentApiFailure(String? code) {
     ApiErrorCodes.appointmentVisitNotCompleted => const ConflictFailure(
       'appointments.visit_not_completed',
     ),
-    // «حضرت» stays while «ورقة الزيارة» has something in it.
     ApiErrorCodes.appointmentVisitFilled => const ConflictFailure(
       'appointments.outcome_locked',
     ),
@@ -195,8 +169,6 @@ Failure? appointmentApiFailure(String? code) {
   };
 }
 
-/// What the medication endpoints refuse, each in the words its screen says.
-/// Null when [code] is not a medication code.
 Failure? medicationApiFailure(String? code) {
   return switch (code) {
     ApiErrorCodes.medicationPeriodConflict => const ConflictFailure(
@@ -228,12 +200,4 @@ Failure? medicationApiFailure(String? code) {
     ),
     _ => null,
   };
-}
-
-class UnknownFailure extends Failure {
-  const UnknownFailure([super.messageKey = 'error.unknown']);
-}
-
-class CancelledFailure extends Failure {
-  const CancelledFailure([super.messageKey = 'error.unknown']);
 }

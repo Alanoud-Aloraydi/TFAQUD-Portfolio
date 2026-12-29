@@ -1,7 +1,0 @@
-# Files that broke a rule of docs/code-conventions.md before
-# tool/check_structure.dart existed. The check fails on a new violation,
-# and on a file here that grew. Remove a line once the file is fixed;
-# never add one.
-#
-# rule  path  size
-

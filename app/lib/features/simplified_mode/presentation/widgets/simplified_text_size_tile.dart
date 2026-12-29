@@ -6,7 +6,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// One text size to pick, showing «أ» at the size it gives.
 class SimplifiedTextSizeTile extends StatelessWidget {
   const SimplifiedTextSizeTile({
     super.key,
@@ -23,7 +22,6 @@ class SimplifiedTextSizeTile extends StatelessWidget {
 
   final SimplifiedTextSize size;
 
-  /// Whether this is the size chosen now.
   final bool selected;
 
   @override
@@ -39,8 +37,6 @@ class SimplifiedTextSizeTile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              // A fixed size, so each tile shows its own
-              // size and not the one chosen now.
               MediaQuery.withNoTextScaling(
                 child: Text(
                   context.tr('simplified_mode.size_sample'),
@@ -60,8 +56,6 @@ class SimplifiedTextSizeTile extends StatelessWidget {
   }
 }
 
-/// Applies the text size chosen in «حسابي» to every simplified screen, on
-/// top of the phone's own text size, and at once when it changes.
 class SimplifiedTextScale extends StatelessWidget {
   const SimplifiedTextScale({super.key, required this.child});
 
@@ -76,8 +70,6 @@ class SimplifiedTextScale extends StatelessWidget {
   }
 }
 
-/// The box of a text-size tile: tinted with a thick ink edge when chosen,
-/// plain with a thin grey edge otherwise.
 BoxDecoration simplifiedTextSizeTileDecoration({required bool selected}) {
   return BoxDecoration(
     color: selected ? SimplifiedColors.accentTint : SimplifiedColors.surface,

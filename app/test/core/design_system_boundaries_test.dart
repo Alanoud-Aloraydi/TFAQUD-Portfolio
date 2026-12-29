@@ -55,7 +55,6 @@ void main() {
               !path.contains('/shell/')) {
             continue;
           }
-          // Generated files are owned by their generators, not this contract.
           if (RegExp(r'\.(g|freezed|config)\.dart$').hasMatch(file.path)) {
             continue;
           }

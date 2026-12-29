@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.clock import ManualClock
-from app.database import db
+from app.core.clock import ManualClock
+from app.core.database import db
 from integration_tests.helpers import Api, add_manager, error_code
 from integration_tests.helpers import offline_circle
 from integration_tests.test_circle_api import simplified_circle

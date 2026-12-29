@@ -1,3 +1,5 @@
+import 'package:app/features/circles/domain/usecases/circle_requests_use_case.dart';
+
 import 'dart:async';
 
 import 'package:app/core/errors/auth_failures.dart';
@@ -5,29 +7,25 @@ import 'package:app/core/errors/failure.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/circle_inbox.dart';
 import 'package:app/features/circles/domain/entities/received_circle_request.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
 import 'package:app/features/circles/presentation/cubit/inbox_state.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Reads the requests and invitations that wait for an answer. The bell of the
-/// home screen keeps one ([followCircleChanges] on) and the notifications page
-/// has its own.
 class InboxCubit extends Cubit<InboxState> {
-  InboxCubit(this.circles, this.home, {this.followCircleChanges = false})
-    : super(const InboxState()) {
+  InboxCubit(
+    this._requests,
+    this._myCircles, {
+    this.followCircleChanges = false,
+  }) : super(const InboxState()) {
     if (followCircleChanges) {
-      _changes = home.changes.listen((_) => load());
+      _changes = _myCircles.changes.listen((_) => load());
     }
   }
 
-  final CirclesUseCase circles;
+  final CircleRequestsUseCase _requests;
 
-  final HomeUseCase home;
+  final MyCirclesUseCase _myCircles;
 
-  /// Load again whenever the circles of the account change (a circle was
-  /// created from a request, an invitation was accepted). Only the cubit of
-  /// the bell does this.
   final bool followCircleChanges;
 
   StreamSubscription<String?>? _changes;
@@ -38,43 +36,34 @@ class InboxCubit extends Cubit<InboxState> {
     return super.close();
   }
 
-  /// Counts the readings, so a slower one cannot overwrite a newer answer.
-  int revision = 0;
+  int _revision = 0;
 
-  /// Whether the session itself ended, which the page answers by leaving.
-  bool endedSession(Failure failure) =>
+  bool _endedSession(Failure failure) =>
       failure is UnauthorizedFailure || failure is SessionExpiredFailure;
 
-  /// Marks [id] busy and clears the message of the answer before it.
-  void startAnswer(String id) => emit(
+  void _startAnswer(String id) => emit(
     state.copyWith(busyIds: <String>{...state.busyIds, id}, clearError: true),
   );
 
-  /// The busy rows without [id].
-  Set<String> withoutBusy(String id) => <String>{...state.busyIds}..remove(id);
+  Set<String> _withoutBusy(String id) => <String>{...state.busyIds}..remove(id);
 
-  /// A refused answer: the row is free again and says why.
-  void refuseAnswer(String id, Failure failure) => emit(
+  void _refuseAnswer(String id, Failure failure) => emit(
     state.copyWith(
-      busyIds: withoutBusy(id),
+      busyIds: _withoutBusy(id),
       errorKey: failure.messageKey,
-      sessionEnded: endedSession(failure),
+      sessionEnded: _endedSession(failure),
     ),
   );
 
-  /// Clears the message of the last failed answer, once the page showed it.
   void errorShown() => emit(state.copyWith(clearError: true));
 
-  /// Reads the inbox. The first read shows the loading state; a later read
-  /// keeps the list on screen until the new one arrives, and a failure of a
-  /// later read keeps the list.
   Future<void> load() async {
-    final int revision = ++this.revision;
+    final int current = ++_revision;
     if (state.status != InboxStatus.ready) {
       emit(state.copyWith(status: InboxStatus.loading));
     }
-    final result = await circles.getInbox();
-    if (isClosed || revision != this.revision) return;
+    final result = await _requests.getInbox();
+    if (isClosed || current != _revision) return;
     result.when(
       (CircleInbox inbox) => emit(
         InboxState(
@@ -86,7 +75,7 @@ class InboxCubit extends Cubit<InboxState> {
       ),
       (Failure failure) {
         if (state.status == InboxStatus.ready) {
-          if (endedSession(failure)) {
+          if (_endedSession(failure)) {
             emit(state.copyWith(sessionEnded: true));
           }
           return;
@@ -95,27 +84,24 @@ class InboxCubit extends Cubit<InboxState> {
           InboxState(
             status: InboxStatus.failure,
             messageKey: failure.messageKey,
-            sessionEnded: endedSession(failure),
+            sessionEnded: _endedSession(failure),
           ),
         );
       },
     );
   }
 
-  /// Accepts or declines an invitation. Returns true when the server saved
-  /// the answer. An accepted invitation adds a circle, so the home screen
-  /// loads the circles again and selects it.
   Future<bool> respondToInvitation(String id, {required bool accept}) async {
     if (state.busyIds.contains(id)) return false;
-    startAnswer(id);
-    final result = await circles.respondToInvitation(id, accept: accept);
+    _startAnswer(id);
+    final result = await _requests.respondToInvitation(id, accept: accept);
     if (isClosed) return false;
     return result.when(
       (String? circleId) {
         final CircleInbox now = state.inbox;
         emit(
           state.copyWith(
-            busyIds: withoutBusy(id),
+            busyIds: _withoutBusy(id),
             inbox: CircleInbox(
               sent: now.sent,
               received: now.received,
@@ -127,33 +113,31 @@ class InboxCubit extends Cubit<InboxState> {
             ),
           ),
         );
-        if (circleId != null) home.notifyCirclesChanged(select: circleId);
+        if (circleId != null) _myCircles.notifyCirclesChanged(select: circleId);
         unawaited(load());
         return true;
       },
       (Failure failure) {
-        refuseAnswer(id, failure);
-        // The invitation may be gone already: read the list again.
+        _refuseAnswer(id, failure);
         if (failure is RequestUnavailableFailure) unawaited(load());
         return false;
       },
     );
   }
 
-  /// Returns true when the server saved the cancellation.
   Future<bool> cancelRequest(String id) async {
     if (state.busyIds.contains(id)) return false;
-    startAnswer(id);
-    final result = await circles.cancelRequest(id);
+    _startAnswer(id);
+    final result = await _requests.cancelRequest(id);
     if (isClosed) return false;
     return result.when(
       (_) {
-        emit(state.copyWith(busyIds: withoutBusy(id)));
+        emit(state.copyWith(busyIds: _withoutBusy(id)));
         unawaited(load());
         return true;
       },
       (Failure failure) {
-        refuseAnswer(id, failure);
+        _refuseAnswer(id, failure);
         if (failure is RequestUnavailableFailure) unawaited(load());
         return false;
       },

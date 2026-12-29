@@ -1,6 +1,3 @@
-"""The `measurement_reading` table: one reading taken or skipped, from a
-plan's reading time or on its own."""
-
 from datetime import date, datetime, time
 from uuid import UUID
 
@@ -10,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     SmallInteger,
     Text,
     Time,
@@ -19,7 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import db
+from app.core.database import db
 from app.models.measurement import (
     CONDITIONS_CHECK,
     CONDITIONS_ONCE,
@@ -28,13 +26,11 @@ from app.models.measurement import (
 
 
 READING_TABLE_ARGS = (
-    # One outcome per reading time of a day.
     UniqueConstraint(
         "plan_version_id", "scheduled_on", "scheduled_time",
         name="uq_measurement_reading_plan_version_scheduled_on_"
         "scheduled_time",
     ),
-    # A task's reading names one of its version's reading times.
     ForeignKeyConstraint(
         ["plan_version_id", "scheduled_time"],
         [
@@ -44,6 +40,15 @@ READING_TABLE_ARGS = (
         ondelete="CASCADE",
         name="fk_measurement_reading_plan_version_id_"
         "measurement_plan_time",
+    ),
+    Index(
+        "ix_measurement_reading_care_circle_id_measured_at",
+        "care_circle_id", "measured_at",
+    ),
+    Index(
+        "ix_measurement_reading_care_circle_id_scheduled_on",
+        "care_circle_id", "scheduled_on",
+        postgresql_where=text("plan_version_id IS NOT NULL"),
     ),
     CheckConstraint(KINDS_SQL, name="kind"),
     CheckConstraint("outcome IN ('read', 'skipped')", name="outcome"),
@@ -74,7 +79,6 @@ READING_TABLE_ARGS = (
         "skip_reason_note IS NULL) OR outcome = 'skipped'",
         name="skip_reason_outcome",
     ),
-    # The words of «أخرى», only with it.
     CheckConstraint(
         "other_text IS NULL OR (char_length(other_text) "
         "BETWEEN 1 AND 60 AND 'other' = ANY(conditions))",
@@ -104,8 +108,6 @@ READING_TABLE_ARGS = (
 
 
 class MeasurementReading(db.Model):
-    """A reading or an explicit skip of a plan's reading time, or a reading
-    taken outside a plan."""
 
     __tablename__ = "measurement_reading"
     __table_args__ = READING_TABLE_ARGS
@@ -114,18 +116,15 @@ class MeasurementReading(db.Model):
         primary_key=True, server_default=text("gen_random_uuid()")
     )
     care_circle_id: Mapped[UUID] = mapped_column(
-        ForeignKey("care_circle.id", ondelete="CASCADE"), index=True
+        ForeignKey("care_circle.id", ondelete="CASCADE")
     )
     plan_version_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("measurement_plan_version.id", ondelete="CASCADE"),
         comment="Null for a reading taken outside a plan.",
     )
     scheduled_on: Mapped[date | None] = mapped_column(Date)
-    # Which reading time of that day; null for a reading outside a plan.
     scheduled_time: Mapped[time | None] = mapped_column(Time)
     kind: Mapped[str] = mapped_column(Text)
     outcome: Mapped[str] = mapped_column(Text)
-    # Null for a skip.
     measured_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
@@ -135,7 +134,6 @@ class MeasurementReading(db.Model):
     conditions: Mapped[list[str]] = mapped_column(
         ARRAY(Text), server_default=text("'{}'"), default=list
     )
-    # What «أخرى» was, in the reader's words: «بعد القهوة».
     other_text: Mapped[str | None] = mapped_column(Text)
     note: Mapped[str | None] = mapped_column(Text)
     skip_reason_code: Mapped[str | None] = mapped_column(Text)

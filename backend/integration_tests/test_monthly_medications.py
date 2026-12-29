@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.clock import ManualClock
+from app.core.clock import ManualClock
 from app.models import (
     MedicationDoseRecord,
     MedicationScheduleDay,

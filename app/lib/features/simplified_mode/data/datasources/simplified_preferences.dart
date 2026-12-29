@@ -2,13 +2,9 @@ import 'package:app/features/simplified_mode/domain/entities/simplified_reading.
 import 'package:app/features/simplified_mode/domain/repositories/simplified_settings_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Keeps the simplified mode's text size on this phone: it belongs to the
-/// device, not the account.
 class SimplifiedPreferences implements SimplifiedSettingsStore {
   static const String _textSizeKey = 'simplified_text_size';
 
-  /// Where the earlier simplified mode kept its text size
-  /// («small», «normal», «large»), read once so a choice is not lost.
   static const String _earlierTextSizeKey = 'simplified_text_scale';
 
   @override

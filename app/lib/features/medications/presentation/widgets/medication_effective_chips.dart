@@ -6,8 +6,6 @@ import 'package:app/features/medications/presentation/cubit/medication_form_data
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «الآن | تاريخ محدد»: choosing a date opens the date sheet at once, and
-/// «الآن» puts the revision on today again.
 class MedicationEffectiveChips extends StatelessWidget {
   const MedicationEffectiveChips({
     super.key,
@@ -60,8 +58,6 @@ class MedicationEffectiveChips extends StatelessWidget {
   }
 }
 
-/// What the medicine comes as: tablets, a liquid, an inhaler. Changing it
-/// moves every dose time to a unit the new form is measured in.
 class MedicationDosageFormChips extends StatelessWidget {
   const MedicationDosageFormChips({
     super.key,

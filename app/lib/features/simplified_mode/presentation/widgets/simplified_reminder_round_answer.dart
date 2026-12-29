@@ -19,9 +19,6 @@ class SimplifiedReminderRoundAnswer extends StatelessWidget {
   final Color ink;
   final VoidCallback? onTap;
 
-  /// The round button and the word under it are one answer: an elderly
-  /// user often taps the word, so the whole column takes the tap, and a
-  /// screen reader hears it as one button named by the word.
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -67,8 +64,6 @@ class SimplifiedReminderRoundAnswer extends StatelessWidget {
   }
 }
 
-/// The picture of a task that has no photo: its kind's icon on its kind's
-/// colour (CareVisuals), filling the reminder's frame.
 class SimplifiedReminderIconHero extends StatelessWidget {
   const SimplifiedReminderIconHero({
     super.key,

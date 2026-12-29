@@ -1,10 +1,9 @@
+import 'package:app/features/circles/data/datasources/medical_file_remote_data_source.dart';
+import 'package:app/features/circles/data/repositories/medical_file_repository_impl.dart';
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/errors/invalid_birth_date_failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
-import 'package:app/features/circles/data/datasources/circles_remote_data_source.dart';
-import 'package:app/core/utils/device_zone.dart';
-import 'package:app/features/circles/data/repositories/circles_repository_impl.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/emergency_card.dart';
 import 'package:app/features/circles/domain/entities/emergency_contact.dart';
@@ -12,17 +11,7 @@ import 'package:app/features/circles/domain/entities/medical_file.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A remote data source that answers from memory and records what it was
-/// asked.
-/// A phone in Riyadh; the medical file never asks it.
-class _Zone implements DeviceZone {
-  const _Zone();
-
-  @override
-  Future<String> current() async => 'Asia/Riyadh';
-}
-
-class _Remote extends Fake implements BaseCirclesRemoteDataSource {
+class _Remote extends Fake implements BaseMedicalFileRemoteDataSource {
   Object? error;
   final List<String> calls = <String>[];
   PatientUpdate? sentPatient;
@@ -142,11 +131,11 @@ const ContactDraft _draft = ContactDraft(
 
 void main() {
   late _Remote remote;
-  late CirclesRepositoryImpl repository;
+  late MedicalFileRepositoryImpl repository;
 
   setUp(() {
     remote = _Remote();
-    repository = CirclesRepositoryImpl(remote, const _Zone());
+    repository = MedicalFileRepositoryImpl(remote);
   });
 
   group('the entities', () {

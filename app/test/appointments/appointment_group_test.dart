@@ -3,7 +3,6 @@ import 'package:app/features/appointments/domain/entities/appointment_group.dart
 import 'package:app/features/appointments/presentation/widgets/appointment_lead_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 10 December 2026, the morning the lists are read.
 final DateTime _now = DateTime.utc(2026, 12, 10, 9);
 
 CareAppointment _visit(
@@ -30,7 +29,6 @@ List<String> _ids(List<CareAppointment> visits) => <String>[
 ];
 
 void main() {
-  // A booking of four dates: two behind, two ahead.
   final CareAppointment first = _visit(
     'b1',
     2,
@@ -58,7 +56,6 @@ void main() {
       );
 
       expect(<String>[for (final g in groups) g.shown.id], <String>['b3', 'a']);
-      // The dates behind are listed too, read from every visit known.
       expect(_ids(groups.first.others), <String>['b1', 'b2', 'b4']);
       expect(groups.last.others, isEmpty);
     });
@@ -82,8 +79,6 @@ void main() {
         _now,
       );
 
-      // Newest first, as «السجل» lists them: the lone visit of the 18th,
-      // then the booking's card, standing where its 14th is.
       expect(<String>[for (final g in groups) g.shown.id], <String>['a', 'b3']);
     });
 

@@ -6,8 +6,6 @@ import '../support/phone_fakes.dart';
 
 const String _title = 'Your OneSignal SDK integration is complete!';
 
-/// OneSignal's setup check: one dialog once the phone is registered with
-/// OneSignal's servers, its button asking for the notification permission.
 void main() {
   late FakeRemotePush push;
   late GlobalKey<NavigatorState> navigator;

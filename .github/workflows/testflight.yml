@@ -31,6 +31,15 @@
 #   KEYCHAIN_PASSWORD               any long random text (a temporary keychain)
 #   ASC_KEY_ID, ASC_ISSUER_ID       the App Store Connect API key's ids
 #   ASC_API_KEY                     the text of that key's .p8 file
+# Variables it can use (the Variables tab beside Secrets). Each can be left
+# out, and the app then works without that part (see app/.env.example):
+#   SENTRY_DSN                      where crash reports go
+#   APPLE_SIGN_IN                   true: shows the Apple button. First add the
+#                                   Sign in with Apple capability to the App ID
+#                                   com.tfaqud.tfaqud, make its profile again
+#                                   and replace BUILD_PROVISION_PROFILE_BASE64
+#   GOOGLE_CLIENT_ID, GOOGLE_IOS_CLIENT_ID
+#                                   the web and iOS clients of Google sign-in
 # The certificate and profile steps follow GitHub's guide "Installing an Apple
 # certificate on macOS runners for Xcode development".
 
@@ -75,21 +84,55 @@ jobs:
           flutter --version
           xcodebuild -version
 
-      # The same .env as ios-build.yml: the Run workflow field, else
-      # api=... in the commit message, else the server on Render.
+      # The address is the Run workflow field, else api=... in the commit
+      # message, else the server on Render.
       - name: Create .env
         env:
           INPUT_API: ${{ inputs.api_base_url }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          APPLE_SIGN_IN: ${{ vars.APPLE_SIGN_IN }}
         run: |
           API_BASE_URL="$INPUT_API"
           if [ -z "$API_BASE_URL" ]; then
             API_BASE_URL=$(printf '%s' "$COMMIT_MESSAGE" | grep -oE 'api=https?://[^] [:space:]]+' | head -n 1 | cut -d= -f2- || true)
           fi
-          API_BASE_URL="${API_BASE_URL:-https://tfaqud-api.onrender.com}"
+          export API_BASE_URL="${API_BASE_URL:-https://tfaqud-api.onrender.com}"
           echo "The app will call: $API_BASE_URL"
-          cp .env.example .env
-          sed -i '' "s#^API_BASE_URL=.*#API_BASE_URL=${API_BASE_URL}#" .env
+          bash ../.github/scripts/write_env.sh
+
+      # Signing fails when the profile does not have the capability, so it is
+      # asked for only once APPLE_SIGN_IN says it does. Google comes back to
+      # the app through its iOS client written backwards.
+      - name: Set up Apple and Google sign-in
+        env:
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          APPLE_SIGN_IN: ${{ vars.APPLE_SIGN_IN }}
+        run: |
+          if [ "$APPLE_SIGN_IN" = "true" ]; then
+            /usr/libexec/PlistBuddy \
+              -c "Add :com.apple.developer.applesignin array" \
+              -c "Add :com.apple.developer.applesignin:0 string Default" \
+              ios/Runner/RunnerRelease.entitlements
+          fi
+          if [ -n "$GOOGLE_IOS_CLIENT_ID" ]; then
+            /usr/libexec/PlistBuddy \
+              -c "Add :CFBundleURLTypes array" \
+              -c "Add :CFBundleURLTypes:0 dict" \
+              -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" \
+              -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}" \
+              ios/Runner/Info.plist
+          fi
+
+      # Only a build that calls a laptop needs the local network and its text.
+      - name: Leave out the local network
+        run: |
+          if grep -q '^API_BASE_URL=https://' .env; then
+            /usr/libexec/PlistBuddy -c "Delete :NSLocalNetworkUsageDescription" \
+              -c "Delete :NSAppTransportSecurity" ios/Runner/Info.plist
+          fi
 
       - name: Get packages
         run: flutter pub get
@@ -101,7 +144,7 @@ jobs:
         run: |
           BUILD_NUMBER=$(( ($(date +%s) - 1767225600) / 60 ))
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
-          flutter build ios --release --config-only --no-codesign --build-number=$BUILD_NUMBER
+          flutter build ios --release --config-only --no-codesign --obfuscate --split-debug-info="$PWD/build/symbols" --build-number=$BUILD_NUMBER
 
       - name: Install the Apple certificate and provisioning profile
         env:
@@ -195,6 +238,14 @@ jobs:
               exit 1
             }
           tail -n 5 build.log
+
+      # They turn a crash's stack back into file names (flutter symbolize).
+      - name: Keep the symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfaqud-ios-symbols
+          path: app/build/symbols
+          retention-days: 90
 
       - name: Upload to TestFlight
         env:

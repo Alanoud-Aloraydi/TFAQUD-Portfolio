@@ -1,8 +1,8 @@
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/app/router/app_router.dart';
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/circle_inbox.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
@@ -31,7 +31,6 @@ void main() {
       List<ReceivedInvitation> invitations = const <ReceivedInvitation>[],
     }) => CircleInbox(sent: sent, received: received, invitations: invitations);
 
-    /// The bell as the top bar names it for [count] things that wait.
     Finder bell(int count) => find.byTooltip(
       count == 0
           ? 'topbar.notifications'.tr()
@@ -95,7 +94,6 @@ void main() {
       await openNotifications(tester, 2);
 
       expect(find.byType(NotificationsScreen), findsOneWidget);
-      // The bell's page is a modal too: it rises from the bottom.
       final PageRoute<dynamic> route =
           ModalRoute.of(tester.element(find.byType(NotificationsScreen)))!
               as PageRoute<dynamic>;
@@ -150,7 +148,6 @@ void main() {
           received: const <ReceivedCircleRequest>[],
           invitations: const <ReceivedInvitation>[],
           previous: <PreviousNotification>[
-            // The same time of day 3 days ago: 3 days on the calendar.
             PreviousNotification(
               id: 'request-1',
               kind: PreviousKind.requestSent,
@@ -171,7 +168,6 @@ void main() {
           ],
         ),
       );
-      // What was answered needs no answer, so there is no dot.
       await openNotifications(tester, 0);
       expect(find.text('circles.inbox_empty'.tr()), findsOneWidget);
       expect(
@@ -284,7 +280,6 @@ void main() {
           ),
         );
         await openNotifications(tester, 1);
-        // The server no longer lists the invitation once it was answered.
         circles.inbox = const Success(CircleInbox.empty());
 
         await tester.tap(find.text('circles.accept'.tr()));
@@ -342,7 +337,6 @@ void main() {
     ) async {
       tallPhone(tester);
       await pumpApp(tester);
-      // The page reads the list again, and that read fails.
       circles.inbox = const Error(NetworkFailure());
       await tester.tap(bell(0));
       await tester.pumpAndSettle();
@@ -370,7 +364,6 @@ void main() {
         expect(find.byType(RequestReplyScreen), findsOneWidget);
         expect(find.text('circles.reply_title'.tr()), findsOneWidget);
         expect(find.text('سارة الحربي'), findsOneWidget);
-        // No circle name yet: the patient names it after agreeing.
         expect(find.text('أمي نورة'), findsNothing);
         expect(find.text('circles.mode_simplified'.tr()), findsOneWidget);
         expect(find.text('circles.reply_body_simplified'.tr()), findsOneWidget);
@@ -415,13 +408,10 @@ void main() {
         expect(circles.requestAnswers.single, ('request-in-1', true));
         expect(find.byType(RequestReplyScreen), findsNothing);
         expect(find.byType(ApprovedCircleBasicsScreen), findsOneWidget);
-        // The patient names the circle with the chips of their own circle;
-        // the name is the account's.
         expect(find.text('circles.preset.care'.tr()), findsOneWidget);
         expect(find.text('circles.name_hint'.tr()), findsOneWidget);
         expect(find.text('أمي نورة'), findsNothing);
         expect(find.text('Reem Alahmadi'), findsOneWidget);
-        // Nothing was created yet: the circle exists after the last step.
         expect(circles.completions, isEmpty);
       });
 
@@ -444,7 +434,6 @@ void main() {
         expect(circles.requestAnswers.single, ('request-in-1', false));
         expect(find.byType(RequestReplyScreen), findsNothing);
         expect(find.byType(NotificationsScreen), findsOneWidget);
-        // The page read the list again: the request is gone.
         expect(find.text('circles.request_card_title'.tr()), findsNothing);
         expect(find.text('circles.invitation_title'.tr()), findsOneWidget);
       });
@@ -521,8 +510,6 @@ void main() {
         await tester.tap(find.text('common.continue'.tr()));
         await tester.pumpAndSettle();
 
-        // An account from before onboarding gives its birth date and city
-        // here. The date and the city sheets are covered by the first flow.
         final CreateCircleCubit cubit = tester
             .element(find.byType(ApprovedCircleBasicsScreen))
             .read<CreateCircleCubit>();
@@ -534,11 +521,9 @@ void main() {
 
         expect(circles.completedIds, <String>['request-in-1']);
         final completion = circles.completions.single;
-        // The first chip is chosen unless the patient picks another.
         expect(completion.name, 'circles.preset.care'.tr());
         expect(completion.birthDate, DateTime(1954, 6, 5));
         expect(completion.city, 'بريدة');
-        // The patient's circle was made from the request, not by a new one.
         expect(circles.requests, isEmpty);
         expect(circles.patientCircles, isEmpty);
         expect(find.byType(AppBottomBar), findsOneWidget);

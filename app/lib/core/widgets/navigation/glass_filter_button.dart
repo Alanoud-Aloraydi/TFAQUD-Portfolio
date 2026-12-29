@@ -6,11 +6,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// The filter of a list, without words: a round glass button with the
-/// sliders, so it never crowds what it filters. Once something is chosen
-/// ([active]) it fills with the circle's lavender, so a narrowed list is
-/// never taken for the whole one. [label] is what is chosen, read out
-/// after «تصفية»: «الكل», «نوفمبر 2026، خالد».
 class GlassFilterButton extends StatelessWidget {
   const GlassFilterButton({
     super.key,
@@ -23,7 +18,6 @@ class GlassFilterButton extends StatelessWidget {
   final bool active;
   final VoidCallback onPressed;
 
-  /// Its one mark, also what its open menu grows from.
   static const Widget mark = Icon(
     CupertinoIcons.slider_horizontal_3,
     size: AppSizes.icon,

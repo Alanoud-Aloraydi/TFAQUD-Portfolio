@@ -1,4 +1,4 @@
-import 'package:app/app/services/reminders/dose_reminders.dart' show TaskSnooze;
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/theme/app_text_theme.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_day.dart';
@@ -10,14 +10,11 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_nex
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_reading_row.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_snoozed_line.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
-import 'package:app/features/simplified_mode/presentation/widgets/simplified_text_size_tile.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_texts.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_weather.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The one card «اليوم» leads with: a late dose, the next task, or that
-/// everything is done or there is nothing today.
 class SimplifiedHomeFocus extends StatelessWidget {
   const SimplifiedHomeFocus({
     super.key,
@@ -31,7 +28,6 @@ class SimplifiedHomeFocus extends StatelessWidget {
   final TodaySchedule schedule;
   final DateTime now;
 
-  /// The tasks put off with «ذكّرني لاحقًا», by [TodayTaskSnoozeKey.snoozeKey].
   final Map<String, TaskSnooze> snoozes;
 
   @override
@@ -80,15 +76,6 @@ class SimplifiedEmptyCard extends StatelessWidget {
   }
 }
 
-/// A page or part the simplified mode takes from the detailed mode (the
-/// medical file's edit page, the emergency card, the contact form) at the
-/// simplified mode's size, on top of [SimplifiedTextScale].
-///
-/// The mode puts nothing below [SimplifiedStyle.caption], so the smallest
-/// type of the borrowed page is what is measured: its footnotes reach that
-/// floor, and the rest of its type grows in proportion. Measuring the body
-/// instead left the footnotes — the medicine lines of the card, the hints
-/// under a field — under the floor, which is the type this mode exists for.
 class SimplifiedDetailScale extends StatelessWidget {
   const SimplifiedDetailScale({super.key, required this.child});
 
@@ -103,8 +90,6 @@ class SimplifiedDetailScale extends StatelessWidget {
   }
 }
 
-/// The next task: the medicine's photo first (how the patient knows it),
-/// then the time, the name and what to take.
 class SimplifiedNextCard extends StatelessWidget {
   const SimplifiedNextCard({
     super.key,
@@ -120,13 +105,10 @@ class SimplifiedNextCard extends StatelessWidget {
   final TodaySchedule schedule;
   final DateTime now;
 
-  /// «سأذكّرك 2:09 مساءً» when the task is put off.
   final String? snoozed;
 
   @override
   Widget build(BuildContext context) {
-    // The whole card is the one tap, so it is one stop that says everything
-    // and carries the action itself: the card inside is excluded.
     final bool recordable = schedule.canRecord(task);
     return Semantics(
       label: spoken(
@@ -201,7 +183,6 @@ class SimplifiedDoneCard extends StatelessWidget {
   }
 }
 
-/// What the done card says, in its order.
 List<String> simplifiedDoneLines(BuildContext context, TodaySchedule schedule) {
   final (String count, String? tomorrow) = simplifiedDoneCounts(
     context,
@@ -210,7 +191,6 @@ List<String> simplifiedDoneLines(BuildContext context, TodaySchedule schedule) {
   return <String>[context.tr('simplified_mode.all_done'), count, ?tomorrow];
 }
 
-/// «3 من 3 اليوم», and the first dose of tomorrow when there is one.
 (String, String?) simplifiedDoneCounts(
   BuildContext context,
   TodaySchedule schedule,

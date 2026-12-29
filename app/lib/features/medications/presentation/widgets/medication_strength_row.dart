@@ -1,3 +1,4 @@
+import 'package:app/features/medications/domain/entities/medication_version.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/utils/arabic_digits.dart';
@@ -12,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// How strong the medicine is, with the unit beside the number: 500 ملغ.
 class MedicationStrengthRow extends StatelessWidget {
   const MedicationStrengthRow({
     super.key,
@@ -67,9 +67,6 @@ class MedicationStrengthRow extends StatelessWidget {
   }
 }
 
-/// «عن الدواء»: why it is taken, how to take it, and when a dose counts as
-/// missed. The reason and the instructions appear only when they were
-/// written.
 Widget medicationAboutGroup(BuildContext context, MedicationVersion version) {
   return PlanFactGroup(
     title: context.tr('plan_details.about_medicine'),

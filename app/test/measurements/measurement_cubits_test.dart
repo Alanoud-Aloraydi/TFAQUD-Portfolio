@@ -1,3 +1,7 @@
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/core/network/repository_guard.dart';
+
 import 'dart:async';
 
 import 'package:app/core/utils/patient_clock.dart';
@@ -17,7 +21,6 @@ import 'package:app/features/measurements/presentation/cubit/measurement_tasks_l
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A server answer with the API error [code].
 DioException _refused(int status, String code) {
   final RequestOptions options = RequestOptions(path: '/x');
   return DioException(
@@ -33,7 +36,9 @@ DioException _refused(int status, String code) {
   );
 }
 
-class _Repository extends Fake implements MeasurementsRepository {
+class _Repository extends Fake
+    with RepositoryGuard
+    implements MeasurementsRepository {
   final requests = <String, Completer<List<MeasurementReading>>>{};
   final changesController = StreamController<String>.broadcast();
   final recordedController = StreamController<String>.broadcast();
@@ -46,19 +51,27 @@ class _Repository extends Fake implements MeasurementsRepository {
   Object? reviseError;
   Object? followUpError;
   int stops = 0;
+  final firstDays = <String, Completer<DateTime?>>{};
 
   @override
-  Future<MeasurementReading> followUp(
+  Future<Result<DateTime?, Failure>> firstReadingOn(String circleId) =>
+      guard(() => (firstDays[circleId] = Completer<DateTime?>()).future);
+
+  @override
+  Future<Result<MeasurementReading, Failure>> followUp(
     String circleId,
     String readingId,
-  ) async => throw followUpError!;
+  ) => guard(() async => throw followUpError!);
 
   @override
-  Future<MeasurementPlan> stopPlan(String circleId, String planId) async {
+  Future<Result<MeasurementPlan, Failure>> stopPlan(
+    String circleId,
+    String planId,
+  ) => guard(() async {
     stops++;
     changesController.add(circleId);
     return _plan;
-  }
+  });
 
   @override
   Stream<String> get changes => changesController.stream;
@@ -67,50 +80,51 @@ class _Repository extends Fake implements MeasurementsRepository {
   Stream<String> get recorded => recordedController.stream;
 
   @override
-  Future<List<MeasurementReading>> readings(
+  Future<Result<List<MeasurementReading>, Failure>> readings(
     String circleId,
     DateTime from,
     DateTime to,
-  ) {
+  ) => guard(() {
     readingReads++;
     final request = Completer<List<MeasurementReading>>();
     requests[circleId] = request;
     return request.future;
-  }
+  });
 
   @override
-  Future<List<MeasurementPlan>> plans(String circleId) async {
-    planReads++;
-    return const <MeasurementPlan>[];
-  }
+  Future<Result<List<MeasurementPlan>, Failure>> plans(String circleId) =>
+      guard(() async {
+        planReads++;
+        return const <MeasurementPlan>[];
+      });
 
   @override
-  Future<MeasurementPlan> revisePlan(
+  Future<Result<MeasurementPlan, Failure>> revisePlan(
     String circleId,
     MeasurementPlan plan,
     MeasurementPlanDraft draft,
-  ) async => throw reviseError!;
+  ) => guard(() async => throw reviseError!);
 
   @override
-  Future<List<MeasurementOccurrence>> occurrences(
+  Future<Result<List<MeasurementOccurrence>, Failure>> occurrences(
     String circleId,
     DateTime from,
     DateTime to,
-  ) async {
+  ) => guard(() async {
     occurrenceRanges.add((from, to));
     return const <MeasurementOccurrence>[];
-  }
+  });
 
   @override
-  Future<MeasurementReading> record(
+  Future<Result<MeasurementReading, Failure>> record(
     String circleId,
     MeasurementReadingDraft draft, {
     MeasurementOccurrence? occurrence,
-  }) async {
+  }) => guard(() async {
     records++;
     if (recordError case final Object error?) throw error;
     return pendingRecord!.future;
-  }
+  });
 }
 
 final MeasurementOccurrence _task = MeasurementOccurrence(
@@ -156,7 +170,7 @@ void main() {
         MeasurementReading(
           id: 'reading-a',
           kind: MeasurementKind.glucose,
-          outcome: 'read',
+          outcome: MeasurementOutcome.read,
           recordedAt: day,
           measuredAt: day,
           valueOne: 120,
@@ -173,8 +187,50 @@ void main() {
       await cubit.close();
     });
 
+    group('MeasurementReadingsCubit.loadFirstDay', () {
+      late _Repository repository;
+      late MeasurementReadingsCubit cubit;
+
+      setUp(() {
+        repository = _Repository();
+        cubit = MeasurementReadingsCubit(MeasurementsUseCase(repository));
+        addTearDown(cubit.close);
+      });
+
+      test('the first day stays when the readings change', () async {
+        final loading = cubit.loadFirstDay('circle-1');
+        repository.firstDays['circle-1']!.complete(DateTime(2026, 5));
+        await loading;
+        unawaited(
+          cubit.load('circle-1', DateTime(2026, 9), DateTime(2026, 10)),
+        );
+
+        expect(cubit.state.firstDay, DateTime(2026, 5));
+        expect(cubit.state.status, MeasurementLoadStatus.loading);
+      });
+
+      test('a failure is told apart from no readings', () async {
+        final loading = cubit.loadFirstDay('circle-1');
+        repository.firstDays['circle-1']!.completeError(Exception());
+        await loading;
+
+        expect(cubit.state.firstDay, isNull);
+        expect(cubit.state.firstDayFailed, isTrue);
+      });
+
+      test('an answer of the circle left behind is dropped', () async {
+        final first = cubit.loadFirstDay('circle-1');
+        final second = cubit.loadFirstDay('circle-2');
+        repository.firstDays['circle-2']!.complete(DateTime(2026, 8));
+        await second;
+        repository.firstDays['circle-1']!.complete(DateTime(2026, 5));
+        await first;
+
+        expect(cubit.state.firstDay, DateTime(2026, 8));
+      });
+    });
+
     group('MeasurementReadingsCubit.record', () {
-      // 09:00 in Riyadh (UTC+3).
       final PatientClock clock = PatientClock(
         'Asia/Riyadh',
         clock: () => DateTime.utc(2026, 11, 3, 6),
@@ -191,7 +247,7 @@ void main() {
         final String? errorKey = await cubit.record(
           MeasurementReadingDraft(
             kind: MeasurementKind.glucose,
-            outcome: 'read',
+            outcome: MeasurementOutcome.read,
             measuredAt: clock.momentOf(day, '09:01'),
             valueOne: 110,
           ),
@@ -213,7 +269,7 @@ void main() {
         await loading;
         final draft = MeasurementReadingDraft(
           kind: MeasurementKind.glucose,
-          outcome: 'read',
+          outcome: MeasurementOutcome.read,
           measuredAt: clock.momentOf(day, '08:30'),
           valueOne: 110,
         );
@@ -228,7 +284,7 @@ void main() {
           MeasurementReading(
             id: 'reading-1',
             kind: MeasurementKind.glucose,
-            outcome: 'read',
+            outcome: MeasurementOutcome.read,
             recordedAt: DateTime.utc(2026, 11, 3, 6),
             measuredAt: clock.momentOf(day, '08:30'),
             valueOne: 110,
@@ -251,7 +307,7 @@ void main() {
         final String? errorKey = await cubit.record(
           MeasurementReadingDraft(
             kind: MeasurementKind.glucose,
-            outcome: 'read',
+            outcome: MeasurementOutcome.read,
             measuredAt: clock.momentOf(day, '08:30'),
             valueOne: 110,
           ),
@@ -328,7 +384,7 @@ void main() {
             _task,
             const MeasurementReadingDraft(
               kind: MeasurementKind.glucose,
-              outcome: 'skipped',
+              outcome: MeasurementOutcome.skipped,
             ),
           ),
           'measurements.future_task',
@@ -350,7 +406,7 @@ void main() {
         MeasurementReading(
           id: 'reading-1',
           kind: MeasurementKind.bp,
-          outcome: 'read',
+          outcome: MeasurementOutcome.read,
           recordedAt: DateTime.utc(2026, 11, 3, 6),
         ),
       );

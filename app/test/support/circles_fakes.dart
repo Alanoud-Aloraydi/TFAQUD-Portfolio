@@ -1,6 +1,8 @@
+import 'package:app/features/circles/domain/repositories/medical_file_repository.dart';
+import 'package:app/features/circles/domain/repositories/circle_requests_repository.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_inbox.dart';
 import 'package:app/features/circles/domain/entities/circle_overview.dart';
 import 'package:app/features/circles/domain/entities/complete_circle_request.dart';
@@ -11,17 +13,21 @@ import 'package:app/features/circles/domain/entities/new_circle_request.dart';
 import 'package:app/features/circles/domain/entities/new_self_circle.dart';
 import 'package:app/features/circles/domain/entities/received_circle_request.dart';
 import 'package:app/features/circles/domain/repositories/circles_repository.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-/// A circles repository that answers from memory and records what it was asked
-/// to create.
-class CirclesFakeRepository extends Fake implements CirclesRepository {
+class CirclesFakeRepository extends Fake
+    implements
+        CirclesRepository,
+        CircleRequestsRepository,
+        MedicalFileRepository {
   static const AccountSummary reem = AccountSummary(
     firstName: 'Reem',
     lastName: 'Alahmadi',
     displayName: 'Reem',
+    email: 'reem@example.com',
+    username: 'reem_90',
     phoneNumber: '+966501234567',
   );
   static const CareCircleSummary newCircle = CareCircleSummary(
@@ -31,12 +37,11 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
 
   static const SentCircleRequest waitingRequest = SentCircleRequest(
     id: 'request-1',
-    patientPhoneNumber: '+966501234567',
+    addressee: 'noura@example.com',
     proposedAppMode: CircleAppMode.simplified,
     status: CircleRequestStatus.pending,
   );
 
-  /// A request addressed to the signed-in person, waiting for the answer.
   static const ReceivedCircleRequest askedOfNoura = ReceivedCircleRequest(
     id: 'request-in-1',
     status: CircleRequestStatus.pending,
@@ -45,7 +50,6 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
     requesterName: 'سارة الحربي',
   );
 
-  /// The same request after the person agreed and before the basic data.
   static const ReceivedCircleRequest agreedByNoura = ReceivedCircleRequest(
     id: 'request-in-1',
     status: CircleRequestStatus.accepted,
@@ -60,7 +64,6 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
     invitedByName: 'خالد',
   );
 
-  /// The people to call in the medical file of [nouraFile].
   static const EmergencyContact khaled = EmergencyContact(
     id: 'contact-1',
     name: 'خالد',
@@ -74,8 +77,6 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
     phoneNumber: '+966598765432',
   );
 
-  /// The medical file of a patient without an account: the blood type O+,
-  /// diabetes, no allergies, and two contacts.
   static final MedicalFile nouraFile = MedicalFile(
     patient: PatientBasics(
       firstName: 'نورة',
@@ -92,7 +93,6 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
     contacts: const <EmergencyContact>[khaled, huda],
   );
 
-  /// The same file, for a patient who uses the app.
   static final MedicalFile nouraWithAccount = nouraFile.copyWith(
     patient: PatientBasics(
       firstName: 'نورة',
@@ -103,8 +103,6 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
     ),
   );
 
-  /// The circle of [nouraFile] as the Circle tab reads it: the signed-in
-  /// person is its only manager, and nobody is invited.
   static final CircleOverview nouraOverview = CircleOverview(
     name: 'أمي نورة',
     patientName: 'نورة العتيبي',
@@ -142,47 +140,30 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
   Result<void, Failure> canceled = const Success(null);
   Result<void, Failure> deleted = const Success(null);
 
-  // The circle, the medical file, the emergency contacts and the emergency
-  // card.
   Result<CircleOverview, Failure> circleOverview = Success(nouraOverview);
   Result<MedicalFile, Failure> medicalFile = Success(nouraFile);
   Result<EmergencyCard, Failure> emergencyCard = Success(nouraCard);
   Result<void, Failure> patientUpdated = const Success(null);
   Result<void, Failure> contactDeleted = const Success(null);
 
-  // The changes of the members on the Circle tab.
   Result<void, Failure> invited = const Success(null);
   Result<void, Failure> invitationChanged = const Success(null);
   Result<void, Failure> left = const Success(null);
 
-  /// When set, an invitation, a resend, a cancel or a leave waits for it.
   Future<Result<void, Failure>>? pendingMemberChange;
 
-  /// The calls of the member changes, in order: `invite:+9665…`,
-  /// `resend:<id>`, `cancel:<id>`, `leave:<confirmDelete>`.
   final List<String> memberCalls = <String>[];
 
-  /// When set, saving the health answers answers with it. Otherwise the
-  /// answers are given back as sent, like the server does.
   Result<MedicalProfileDraft, Failure>? profileSaved;
 
-  /// When set, adding or changing a contact answers with it. Otherwise the
-  /// contact is given back as sent.
   Result<EmergencyContact, Failure>? contactSaved;
 
-  /// When set, a create or patient-circle call waits for it, so a test can
-  /// act in between.
   Future<Result<CareCircleSummary, Failure>>? pending;
 
-  /// The same, for [completeRequest] specifically: its result shape differs
-  /// (it also carries the account's app mode), so it needs its own field.
   Future<Result<(CareCircleSummary, CircleAppMode), Failure>>? pendingCompleted;
 
-  /// When set, adding or changing a contact waits for it.
   Future<Result<EmergencyContact, Failure>>? pendingContact;
 
-  /// The answers of the next reads of the medical file, used one by one before
-  /// [medicalFile] is used again.
   final List<Future<Result<MedicalFile, Failure>>> queuedFileReads =
       <Future<Result<MedicalFile, Failure>>>[];
 
@@ -191,7 +172,6 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
   final List<NewCircleRequest> sentRequests = <NewCircleRequest>[];
   int inboxReads = 0;
 
-  /// The id and the answer (true = yes) of each reply, in order.
   final List<(String, bool)> requestAnswers = <(String, bool)>[];
   final List<(String, bool)> invitationAnswers = <(String, bool)>[];
   final List<String> completedIds = <String>[];
@@ -203,14 +183,11 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
   int emergencyCardReads = 0;
   int circleOverviewReads = 0;
 
-  /// The calls that save the medical file, in order: `patient`, `profile`,
-  /// `add`, `change` and `delete`.
   final List<String> saveCalls = <String>[];
   final List<PatientUpdate> patientUpdates = <PatientUpdate>[];
   final List<MedicalProfileDraft> profileUpdates = <MedicalProfileDraft>[];
   final List<ContactDraft> addedContacts = <ContactDraft>[];
 
-  /// The id and the new values of each contact change.
   final List<(String, ContactDraft)> changedContacts =
       <(String, ContactDraft)>[];
   final List<String> deletedContactIds = <String>[];
@@ -344,9 +321,9 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
   @override
   Future<Result<void, Failure>> inviteManager(
     String circleId,
-    String phoneNumber,
+    String addressee,
   ) async {
-    memberCalls.add('invite:$phoneNumber');
+    memberCalls.add('invite:$addressee');
     return await pendingMemberChange ?? invited;
   }
 
@@ -372,10 +349,10 @@ class CirclesFakeRepository extends Fake implements CirclesRepository {
   Future<Result<void, Failure>> setMemberEditAccess(
     String circleId,
     String accountId, {
-    required String area,
+    required CareArea area,
     required bool allowed,
   }) async {
-    memberCalls.add('access:$accountId:$area:$allowed');
+    memberCalls.add('access:$accountId:${area.name}:$allowed');
     return await pendingMemberChange ?? invitationChanged;
   }
 

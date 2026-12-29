@@ -5,9 +5,6 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/features/circles/presentation/widgets/attention_mark.dart';
 import 'package:flutter/material.dart';
 
-/// What a circle feature tile shows: the icon, with the yellow «!» across
-/// from it when something waits to be filled, the name, and the line on
-/// what the tile holds.
 class CircleFeatureTileContent extends StatelessWidget {
   const CircleFeatureTileContent({
     super.key,
@@ -50,8 +47,6 @@ class CircleFeatureTileContent extends StatelessWidget {
   }
 }
 
-/// A small white capsule with a line edge (32 points high); its tap area is
-/// 48 points.
 class CircleSmallAction extends StatelessWidget {
   const CircleSmallAction({
     super.key,
@@ -65,7 +60,6 @@ class CircleSmallAction extends StatelessWidget {
   final Color color;
   final VoidCallback onPressed;
 
-  /// False while another change of the members is on its way.
   final bool enabled;
 
   static const double _height = 32;
@@ -79,7 +73,6 @@ class CircleSmallAction extends StatelessWidget {
         minimumSize: const Size(0, _height),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         tapTargetSize: MaterialTapTargetSize.padded,
-        // A soft grey fill, no line, as the rest of the circle tab.
         backgroundColor: AppSemanticColors.background,
         side: BorderSide.none,
         textStyle: Theme.of(context).textTheme.labelMedium,

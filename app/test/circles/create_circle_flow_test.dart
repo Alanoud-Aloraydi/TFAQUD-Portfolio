@@ -1,14 +1,14 @@
-import 'package:app/core/errors/network_exceptions.dart';
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/core/widgets/pickers/birth_date_sheet.dart';
 import 'package:app/core/widgets/pickers/city_sheet.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
 import 'package:app/features/circles/presentation/cubit/create_circle_cubit.dart';
 import 'package:app/features/circles/presentation/pages/patient_circle_basics_screen.dart';
 import 'package:app/features/circles/presentation/pages/request_patient_screen.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:app/features/shell/presentation/widgets/app_shell.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -24,8 +24,6 @@ void main() {
   setUpShellApp();
 
   group('Circle creation for your own care', () {
-    /// Opens the first step from the "+" button, with "I manage my own care"
-    /// chosen. Returns the cubit of the flow.
     Future<CreateCircleCubit> openFirstStep(WidgetTester tester) async {
       tallPhone(tester);
       await pumpApp(tester);
@@ -40,8 +38,6 @@ void main() {
           .read<CreateCircleCubit>();
     }
 
-    /// Fills what the date picker and the city sheet would fill (an account
-    /// from before onboarding asked for them), then creates the circle.
     Future<void> finishFirstStep(
       WidgetTester tester,
       CreateCircleCubit cubit,
@@ -73,7 +69,6 @@ void main() {
     ) async {
       home.response = Success(homeData(circles: <CareCircleSummary>[]));
       await pumpApp(tester);
-      // The top bar's «+» has the same words, so tap the button itself.
       await tester.tap(
         find.widgetWithText(FilledButton, 'home.create_circle'.tr()),
       );
@@ -95,7 +90,6 @@ void main() {
       await openFirstStep(tester);
 
       expect(find.text('circles.self_title'.tr()), findsOneWidget);
-      // The birth date and city come from the account.
       expect(find.text('circles.birth_date'.tr()), findsNothing);
       expect(find.text('circles.city'.tr()), findsNothing);
 
@@ -104,7 +98,6 @@ void main() {
 
       final request = circles.requests.single;
       expect(request.name, 'circles.preset.care'.tr());
-      // The account's own: its city also gives the patient's zone.
       expect(request.birthDate, DateTime(1990, 3, 4));
       expect(request.city, 'الرياض');
       expect(find.byType(AppBottomBar), findsOneWidget);
@@ -121,7 +114,6 @@ void main() {
 
       await tester.tap(find.text('circles.create'.tr()));
       await tester.pumpAndSettle();
-      // The birth date and the city are missing; the page stays.
       expect(find.text('common.field_required'.tr()), findsNWidgets(2));
       expect(find.text('circles.self_title'.tr()), findsOneWidget);
       expect(circles.requests, isEmpty);
@@ -134,7 +126,6 @@ void main() {
       await openFirstStep(tester);
 
       expect(find.text('circles.account_failed'.tr()), findsOneWidget);
-      // The page still works: it asks for the birth date and the city.
       expect(find.text('circles.birth_date'.tr()), findsOneWidget);
 
       circles.account = const Success(CirclesFakeRepository.reem);
@@ -166,8 +157,6 @@ void main() {
       await openFirstStep(tester);
       await tester.tap(find.text('circles.city_hint'.tr()));
       await tester.pumpAndSettle();
-      // The page below shows the same words as a hint, so look inside the
-      // sheet, whose glass draws the title.
       expect(
         find.descendant(
           of: find.byType(BottomSheet),
@@ -202,6 +191,29 @@ void main() {
       expect(find.text('أبها'), findsOneWidget);
     });
 
+    testWidgets('the city sheet shows the country and warns of a typed city', (
+      WidgetTester tester,
+    ) async {
+      await openFirstStep(tester);
+      await tester.tap(find.text('circles.city_hint'.tr()));
+      await tester.pumpAndSettle();
+      final Finder search = find.descendant(
+        of: find.byType(CitySheet),
+        matching: find.byType(TextField),
+      );
+      final Finder warning = find.text('circles.city_unlisted'.tr());
+
+      await tester.enterText(search, 'القاهره');
+      await tester.pumpAndSettle();
+      expect(find.text('القاهرة'), findsOneWidget);
+      expect(find.text('مصر'), findsOneWidget);
+      expect(warning, findsNothing);
+
+      await tester.enterText(search, 'لندن');
+      await tester.pumpAndSettle();
+      expect(warning, findsOneWidget);
+    });
+
     testWidgets(
       'the birth date sheet writes every number with the digits 0-9',
       (WidgetTester tester) async {
@@ -210,7 +222,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(BirthDateSheet), findsOneWidget);
 
-        // No Arabic-Indic or Persian digit is shown anywhere in the sheet.
         final RegExp easternDigits = RegExp('[\u0660-\u0669\u06F0-\u06F9]');
         final Iterable<Text> shown = tester.widgetList<Text>(
           find.descendant(
@@ -227,7 +238,6 @@ void main() {
           );
         }
 
-        // The wheel opens about 40 years back, on the first of January.
         await tester.tap(find.text('circles.date_confirm'.tr()));
         await tester.pumpAndSettle();
 
@@ -266,7 +276,6 @@ void main() {
 
       expect(find.text('circles.already_title'.tr()), findsOneWidget);
       expect(find.text('circles.already_has_circle'.tr()), findsOneWidget);
-      // Nothing to fill in: no form and no create button.
       expect(find.text('circles.birth_date'.tr()), findsNothing);
       expect(find.text('circles.create'.tr()), findsNothing);
 
@@ -302,9 +311,6 @@ void main() {
   });
 
   group('Circle creation for another person', () {
-    /// Opens the start page from the "+" button, with "I care for another
-    /// person" and the answer to "does the patient use the app?" chosen, and
-    /// presses continue.
     Future<void> openFlow(
       WidgetTester tester, {
       required bool patientUsesApp,
@@ -354,15 +360,13 @@ void main() {
     );
 
     group('a patient who uses the app', () {
-      testWidgets('the start page leads to the phone number page', (
+      testWidgets('the start page leads to the page that asks who', (
         WidgetTester tester,
       ) async {
         await openFlow(tester, patientUsesApp: true);
 
         expect(find.byType(RequestPatientScreen), findsOneWidget);
         expect(find.text('circles.request_title'.tr()), findsOneWidget);
-        // No name to choose. The two modes, each with what it means, and
-        // the note about the patient's consent.
         expect(find.text('circles.mode_simplified'.tr()), findsOneWidget);
         expect(find.text('circles.mode_simplified_hint'.tr()), findsOneWidget);
         expect(find.text('circles.mode_detailed'.tr()), findsOneWidget);
@@ -370,26 +374,26 @@ void main() {
         expect(find.text('circles.request_notice'.tr()), findsOneWidget);
       });
 
-      testWidgets('a wrong number sends nothing and stays on the page', (
+      testWidgets('a wrong login sends nothing and stays on the page', (
         WidgetTester tester,
       ) async {
         await openFlow(tester, patientUsesApp: true);
-        await tester.enterText(find.byType(TextField), '1234');
+        await tester.enterText(find.byType(TextField), 'نورة');
         await tester.pump();
         await tester.tap(find.text('circles.send_request'.tr()));
         await tester.pumpAndSettle();
 
         expect(circles.sentRequests, isEmpty);
+        expect(find.text('auth.login_invalid'.tr()), findsOneWidget);
         expect(find.text('circles.request_title'.tr()), findsOneWidget);
         expect(find.text('circles.request_waiting_title'.tr()), findsNothing);
       });
 
       testWidgets(
-        'the number is written in English digits and the request is sent',
+        'the username is written in English digits and the request is sent',
         (WidgetTester tester) async {
           await openFlow(tester, patientUsesApp: true);
-          // An Arabic keyboard types Arabic-Indic digits.
-          await tester.enterText(find.byType(TextField), '٥٠١٢٣٤٥٦٧');
+          await tester.enterText(find.byType(TextField), 'noura_٥٠');
           await tester.pump();
           await tester.tap(find.text('circles.mode_detailed'.tr()));
           await tester.pump();
@@ -397,8 +401,7 @@ void main() {
           await tester.pumpAndSettle();
 
           final request = circles.sentRequests.single;
-          expect(request.patientPhoneNumber, '+966501234567');
-          // The patient names the circle; the request carries no name.
+          expect(request.addressee, 'noura_50');
           expect(request.proposedAppMode.name, 'detailed');
         },
       );
@@ -407,19 +410,18 @@ void main() {
         WidgetTester tester,
       ) async {
         await openFlow(tester, patientUsesApp: true);
-        await tester.enterText(find.byType(TextField), '501234567');
+        await tester.enterText(find.byType(TextField), 'noura@example.com');
         await tester.pump();
         await tester.tap(find.text('circles.send_request'.tr()));
         await tester.pumpAndSettle();
 
         expect(find.text('circles.request_waiting_title'.tr()), findsOneWidget);
         expect(find.text('circles.request_waiting_body'.tr()), findsOneWidget);
-        expect(find.text('+966 50 123 4567'), findsOneWidget);
+        expect(find.text('noura@example.com'), findsOneWidget);
         expect(
           find.text('circles.request_status_pending'.tr()),
           findsOneWidget,
         );
-        // The form is gone.
         expect(find.text('circles.send_request'.tr()), findsNothing);
 
         await tester.tap(find.text('circles.request_back'.tr()));
@@ -433,13 +435,13 @@ void main() {
         circles.sent = const Success(
           SentCircleRequest(
             id: 'request-1',
-            patientPhoneNumber: '+966501234567',
+            addressee: 'noura@example.com',
             proposedAppMode: CircleAppMode.simplified,
             status: CircleRequestStatus.accepted,
           ),
         );
         await openFlow(tester, patientUsesApp: true);
-        await tester.enterText(find.byType(TextField), '501234567');
+        await tester.enterText(find.byType(TextField), 'noura@example.com');
         await tester.pump();
         await tester.tap(find.text('circles.send_request'.tr()));
         await tester.pumpAndSettle();
@@ -459,7 +461,7 @@ void main() {
       ) async {
         circles.sent = const Error(SelfRequestFailure());
         await openFlow(tester, patientUsesApp: true);
-        await tester.enterText(find.byType(TextField), '501234567');
+        await tester.enterText(find.byType(TextField), 'noura@example.com');
         await tester.pump();
         await tester.tap(find.text('circles.send_request'.tr()));
         await tester.pumpAndSettle();
@@ -479,14 +481,11 @@ void main() {
         expect(find.text('circles.patient_title'.tr()), findsOneWidget);
         expect(find.text('circles.patient_first_name'.tr()), findsOneWidget);
         expect(find.text('circles.patient_last_name'.tr()), findsOneWidget);
-        // One plain line under the title, and no other explanation.
         expect(
           find.text('circles.patient_subtitle'.tr(), skipOffstage: false),
           findsOneWidget,
         );
         expect(find.text('circles.circle_name'.tr()), findsNothing);
-        // The name of the signed-in account is not shown: the patient's names
-        // are typed.
         expect(find.text('Reem Alahmadi'), findsNothing);
       });
 
@@ -497,7 +496,6 @@ void main() {
         await tester.tap(find.text('circles.create'.tr()));
         await tester.pumpAndSettle();
 
-        // The two names, the birth date and the city.
         expect(find.text('common.field_required'.tr()), findsNWidgets(4));
         expect(find.text('circles.patient_title'.tr()), findsOneWidget);
       });
@@ -509,7 +507,6 @@ void main() {
         await tester.tap(find.text('circles.patient_city_hint'.tr()));
         await tester.pumpAndSettle();
 
-        // The sheet's glass draws the title.
         expect(
           find.descendant(
             of: find.byType(BottomSheet),

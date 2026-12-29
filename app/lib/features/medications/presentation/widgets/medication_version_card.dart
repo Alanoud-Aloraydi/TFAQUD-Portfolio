@@ -1,3 +1,4 @@
+import 'package:app/features/medications/domain/entities/medication_version.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/localization/medication_format.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
@@ -13,10 +14,6 @@ import 'package:app/features/medications/presentation/widgets/dose_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// One version of a medicine as a card, the same for every step of «سجل
-/// التعديلات» and for the change that waits for its day: the [title], an
-/// optional [note] under it, the medicine as [version] has it (what changed
-/// from [previous] crossed out), read as one sentence, then an [action].
 class MedicationVersionCard extends StatelessWidget {
   const MedicationVersionCard({
     super.key,
@@ -74,9 +71,6 @@ class MedicationVersionCard extends StatelessWidget {
   }
 }
 
-/// What one version says, in labelled lines that read at a glance: the
-/// medicine, its dose times in soft pills (what changed from [previous]
-/// crossed out), why and how it is taken, and when a dose counts as missed.
 class RevisionEntryLines extends StatelessWidget {
   const RevisionEntryLines({
     super.key,
@@ -120,15 +114,12 @@ class RevisionEntryLines extends StatelessWidget {
   }
 }
 
-/// What a medicine was in one version, «ميتفورمين، 500 ملغ، أقراص».
 String medicationVersionLine(BuildContext context, MedicationVersion version) =>
     '${version.name}، '
     '${formatMedicationNumber(version.strengthValue)} '
     '${context.tr('medications.strength_display.${version.strengthUnit.name}')}، '
     '${context.tr('medications.form.${version.dosageForm.name}')}';
 
-/// One labelled line of a change in «سجل التعديلات»: a small grey [label]
-/// over its [child], as the medicine's own facts read.
 class RevisionFact extends StatelessWidget {
   const RevisionFact({super.key, required this.label, required this.child});
 
@@ -157,9 +148,6 @@ class RevisionFact extends StatelessWidget {
   }
 }
 
-/// The dose times of a change, one soft pill each («8:00 ص، 1 حبة»), and
-/// above them, crossed out, the times they took over from when those were
-/// different ([previous]).
 class RevisionSchedules extends StatelessWidget {
   const RevisionSchedules({
     super.key,
@@ -207,9 +195,6 @@ class RevisionSchedules extends StatelessWidget {
   }
 }
 
-/// A medicine's whole day in one line, «08:00، قرص، 20:00، قرص»: for the
-/// boxes that compare one schedule against another and have no room for a
-/// list.
 String medicationScheduleSummary(
   BuildContext context,
   List<MedicationSchedule> schedules,

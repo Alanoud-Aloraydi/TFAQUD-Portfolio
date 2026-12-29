@@ -2,7 +2,10 @@
 
 services:
   api:
-    build: .
+    build:
+      context: .
+      args:
+        REQUIREMENTS: requirements-dev.txt
     env_file: .env
     environment:
       DATABASE_HOST: db

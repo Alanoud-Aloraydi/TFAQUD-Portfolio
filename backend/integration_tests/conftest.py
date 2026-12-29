@@ -9,8 +9,9 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from app import create_app, metrics, resilience
-from app.database import db
+from app import create_app
+from app.core import metrics, resilience
+from app.core.database import db
 
 
 @pytest.fixture(autouse=True)
@@ -58,6 +59,8 @@ def database_app():
 @pytest.fixture
 def database(database_app):
     """Clear application tables only in the dedicated test database."""
+    # Requests share the outer app context so nothing ends their session
+    db.session.remove()
     with db.engine.begin() as connection:
         # The 15 s statement limit catches a hung query in a test; this
         # wipe of every table is slow by nature on a busy Docker disk and
@@ -67,7 +70,7 @@ def database(database_app):
             text(
                 "TRUNCATE otp_request, account, care_circle, "
                 "care_circle_manager, "
-                "care_circle_request, care_circle_invitation "
+                "care_circle_request, care_circle_invitation, stored_file "
                 "CASCADE"
             )
         )
@@ -76,7 +79,7 @@ def database(database_app):
 
 @pytest.fixture
 def account(database):
-    """Create complete accounts with distinct phones unless overridden."""
+    """Create complete accounts with distinct emails unless overridden."""
     from app.models import Account
 
     counter = 0
@@ -87,6 +90,8 @@ def account(database):
         with Session(database, expire_on_commit=False) as session:
             with session.begin():
                 row = Account(
+                    email=f"person{counter}@example.com",
+                    username=f"person{counter}",
                     phone_number=f"+966500{counter:06d}",
                     app_mode=mode,
                     first_name=name if complete else None,

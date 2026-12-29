@@ -7,8 +7,6 @@ import 'package:app/features/circles/presentation/cubit/create_circle_state.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «اسم الدائرة»: the ready names as chips, and the field that opens under
-/// «أخرى» for a name of the person's own.
 class CircleNameChips extends StatelessWidget {
   const CircleNameChips({
     super.key,
@@ -20,7 +18,6 @@ class CircleNameChips extends StatelessWidget {
   final CreateCircleCubit cubit;
   final CreateCircleState state;
 
-  /// Holds the typed name while the page is open.
   final TextEditingController customName;
 
   @override

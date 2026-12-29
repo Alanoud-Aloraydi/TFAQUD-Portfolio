@@ -1,10 +1,6 @@
 import 'package:app/core/theme/foundations/app_motion.dart';
 import 'package:flutter/material.dart';
 
-/// Fades from one state of a page to the next (loading, content, error), so
-/// content comes in smoothly instead of popping in. [stateKey] names the
-/// state; a change of key starts the fade. With Reduce Motion on, the change
-/// is instant.
 class ContentSwitcher extends StatelessWidget {
   const ContentSwitcher({
     super.key,

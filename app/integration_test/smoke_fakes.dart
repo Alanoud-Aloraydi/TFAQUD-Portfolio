@@ -1,18 +1,18 @@
-// The offline repositories of the device smoke flow (smoke_test.dart): a
-// signed-in phone whose server answers with empty plans, so the app opens
-// on its tabs without a network.
-import 'dart:typed_data';
+import 'package:app/features/account/domain/entities/profile_changes.dart';
+import 'package:app/features/prayer_times/data/models/prayer_day_model.dart';
+import 'package:app/features/prayer_times/data/datasources/prayer_times_remote_data_source.dart';
+import 'package:app/core/network/repository_guard.dart';
 
-import 'package:app/app/services/calendar_sync.dart';
-import 'package:app/app/services/reminder_circle.dart';
+import 'package:app/features/calendar_sync/domain/repositories/calendar_sync.dart';
+import 'package:app/features/reminders/domain/entities/reminder_circle.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/media/private_photo_repository.dart';
 import 'package:app/core/storage/token_storage.dart';
 import 'package:app/features/account/domain/repositories/profile_repository.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/domain/repositories/appointments_repository.dart';
 import 'package:app/features/auth/domain/entities/code_request.dart';
-import 'package:app/features/auth/domain/entities/sign_in_failures.dart';
+import 'package:app/features/auth/domain/entities/identity_proof.dart';
+import 'package:app/features/auth/domain/entities/sign_in_result.dart';
 import 'package:app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:app/features/measurements/domain/entities/measurement_occurrence.dart';
 import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
@@ -21,13 +21,11 @@ import 'package:app/features/measurements/domain/repositories/measurements_repos
 import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
 import 'package:app/features/medications/domain/repositories/medications_repository.dart';
-import 'package:app/features/prayer_times/data/repositories/prayer_times_repository_impl.dart';
 import 'package:app/features/prayer_times/domain/entities/prayer_day.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-/// A phone that is signed in; the router reads the tokens first.
 class SmokeSignedInTokens implements TokenStorage {
   @override
   int get revision => 0;
@@ -39,8 +37,9 @@ class SmokeSignedInTokens implements TokenStorage {
   }) async {}
 
   @override
-  Future<void> saveAccessToken(
+  Future<void> renewTokens(
     String accessToken, {
+    String? refreshToken,
     int? expectedRevision,
   }) async {}
 
@@ -54,11 +53,10 @@ class SmokeSignedInTokens implements TokenStorage {
   Future<void> clear({int? expectedRevision}) async {}
 }
 
-/// Answers the account page's sign-in calls without a server.
 class SmokeAuthRepository implements AuthRepository {
   @override
   Future<Result<CodeRequest, Failure>> requestCode(
-    String phone, {
+    String login, {
     String? verificationId,
   }) async => const Success(
     CodeRequest(verificationId: 'verification-id', resendAfterSeconds: 30),
@@ -71,6 +69,24 @@ class SmokeAuthRepository implements AuthRepository {
   }) async => const Success(SignInResult(needsProfile: false));
 
   @override
+  Set<IdentityProvider> get providers => const <IdentityProvider>{};
+
+  @override
+  Future<Result<SignInResult?, Failure>> signInWith(
+    IdentityProvider provider,
+  ) async => const Success(null);
+
+  @override
+  Future<Result<SignInResult, Failure>> confirmEmail({
+    required String verificationId,
+    required String code,
+  }) async => const Success(SignInResult(needsProfile: false));
+
+  @override
+  Future<Result<SignInResult, Failure>> agreeToPolicy() async =>
+      const Success(SignInResult(needsProfile: false));
+
+  @override
   Future<Result<bool, Failure>> signOut() async => const Success(true);
 
   @override
@@ -78,19 +94,12 @@ class SmokeAuthRepository implements AuthRepository {
       const Success(SignInResult(needsProfile: false));
 }
 
-/// Saves nothing; the smoke flow never edits the account.
 class SmokeProfileRepository implements ProfileRepository {
   @override
-  Future<Result<void, Failure>> saveProfile({
-    required String firstName,
-    required String lastName,
-    required String displayName,
-    DateTime? birthDate,
-    String? city,
-  }) async => const Success(null);
+  Future<Result<void, Failure>> saveProfile(ProfileChanges changes) async =>
+      const Success(null);
 }
 
-/// No medication plans and no doses.
 class SmokeMedicationsRepository extends Fake implements MedicationsRepository {
   @override
   Future<Result<List<MedicationPlan>, Failure>> getPlans(
@@ -106,8 +115,8 @@ class SmokeMedicationsRepository extends Fake implements MedicationsRepository {
   }) async => const Success(<DoseOccurrence>[]);
 }
 
-/// No measurement plans and no readings.
 class SmokeMeasurementsRepository extends Fake
+    with RepositoryGuard
     implements MeasurementsRepository {
   @override
   Stream<String> get changes => const Stream<String>.empty();
@@ -116,43 +125,45 @@ class SmokeMeasurementsRepository extends Fake
   Stream<String> get recorded => const Stream<String>.empty();
 
   @override
-  Future<List<MeasurementReading>> allReadings(String circleId) async =>
-      const <MeasurementReading>[];
+  Future<Result<List<MeasurementReading>, Failure>> allReadings(
+    String circleId,
+  ) => guard(() async => const <MeasurementReading>[]);
 
   @override
-  Future<DateTime?> firstReadingOn(String circleId) async => null;
+  Future<Result<DateTime?, Failure>> firstReadingOn(String circleId) =>
+      guard(() async => null);
 
   @override
-  Future<List<MeasurementPlan>> plans(String circleId) async =>
-      const <MeasurementPlan>[];
+  Future<Result<List<MeasurementPlan>, Failure>> plans(String circleId) =>
+      guard(() async => const <MeasurementPlan>[]);
 
   @override
-  Future<List<MeasurementOccurrence>> occurrences(
+  Future<Result<List<MeasurementOccurrence>, Failure>> occurrences(
     String circleId,
     DateTime from,
     DateTime to,
-  ) async => const <MeasurementOccurrence>[];
+  ) => guard(() async => const <MeasurementOccurrence>[]);
 
   @override
-  Future<List<MeasurementReading>> readings(
+  Future<Result<List<MeasurementReading>, Failure>> readings(
     String circleId,
     DateTime from,
     DateTime to,
-  ) async => const <MeasurementReading>[];
+  ) => guard(() async => const <MeasurementReading>[]);
 }
 
-/// No appointments.
 class SmokeAppointmentsRepository extends Fake
+    with RepositoryGuard
     implements AppointmentsRepository {
   @override
   Stream<String> get changes => const Stream<String>.empty();
 
   @override
-  Future<List<CareAppointment>> appointments(String circleId) async =>
-      const <CareAppointment>[];
+  Future<Result<List<CareAppointment>, Failure>> appointments(
+    String circleId,
+  ) => guard(() async => const <CareAppointment>[]);
 }
 
-/// The phone's calendar stays untouched: the setting is off.
 class SmokeCalendarSync extends Fake implements CalendarSync {
   @override
   Future<bool> isEnabled(
@@ -177,7 +188,6 @@ class SmokeCalendarSync extends Fake implements CalendarSync {
   Future<void> clear() async {}
 }
 
-/// Fixed prayer times, without the server.
 class SmokePrayerTimes extends Fake implements PrayerTimesRemoteDataSource {
   @override
   Future<PrayerDayModel> getToday(String circleId) async => PrayerDayModel(
@@ -193,33 +203,4 @@ class SmokePrayerTimes extends Fake implements PrayerTimesRemoteDataSource {
       },
     ),
   );
-}
-
-/// No private photos.
-class SmokePhotoRepository implements PrivatePhotoRepository {
-  final ValueNotifier<int> _changes = ValueNotifier<int>(0);
-
-  @override
-  Listenable get changes => _changes;
-
-  @override
-  Future<Uint8List?> load(String path) async => null;
-
-  @override
-  Future<void> save(String path, Uint8List bytes) async {}
-
-  @override
-  Future<void> remove(String path) async {}
-
-  @override
-  Future<void> chooseAvatar(String path, String code) async {}
-
-  @override
-  void invalidateCache() {}
-
-  @override
-  void clear() {}
-
-  @override
-  void dispose() => _changes.dispose();
 }

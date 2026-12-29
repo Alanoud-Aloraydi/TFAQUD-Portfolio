@@ -1,19 +1,15 @@
-"""The parts of the medical file and of a change to it, and the checks of
-their codes and their «other» text."""
-
 from dataclasses import dataclass, field
 
-from app.errors import ValidationFailed
+from app.core.errors import ValidationFailed
 
 
 MAX_EMERGENCY_CONTACTS = 5
 
 
 class Unset:
-    """Marks a part of the profile that the request did not mention."""
+    """Marks a part of the profile that the request did not mention"""
 
     def __repr__(self):
-        """Show as UNSET in logs and tests."""
         return "UNSET"
 
 
@@ -22,7 +18,7 @@ UNSET = Unset()
 
 @dataclass(frozen=True)
 class Conditions:
-    """Chronic conditions. status is 'none' or 'listed'."""
+    """Chronic conditions"""
 
     status: str
     codes: tuple[str, ...] = ()
@@ -31,7 +27,7 @@ class Conditions:
 
 @dataclass(frozen=True)
 class Allergies:
-    """Allergies. status is 'none' or 'listed'."""
+    """Allergies"""
 
     status: str
     medication: tuple[str, ...] = ()
@@ -42,11 +38,7 @@ class Allergies:
 
 @dataclass(frozen=True)
 class MedicalUpdate:
-    """The parts of the profile to change.
-
-    A part left as UNSET is not touched. A part set to None is cleared, which
-    means "unknown" again (the app has not asked, or the user skipped it).
-    """
+    """The parts of the profile to change"""
 
     blood_type: str | None | Unset = UNSET
     conditions: Conditions | None | Unset = UNSET
@@ -55,7 +47,7 @@ class MedicalUpdate:
 
 @dataclass
 class MedicalProfile:
-    """The stored profile, in the shape the API returns."""
+    """The stored profile in the shape the API returns"""
 
     blood_type: str | None = None
     conditions: dict = field(
@@ -77,7 +69,7 @@ class MedicalProfile:
 
 
 def invalid(field_name: str, code: str, message: str) -> ValidationFailed:
-    """A validation error that names the field the app should highlight."""
+    """A validation error that names the field the app should highlight"""
     return ValidationFailed(
         message,
         code=code,
@@ -86,12 +78,12 @@ def invalid(field_name: str, code: str, message: str) -> ValidationFailed:
 
 
 def ordered(chosen, allowed) -> list[str]:
-    """Keep the order of the official list, so output never shuffles."""
+    """Keep the order of the official list so output never shuffles"""
     return [code for code in allowed if code in chosen]
 
 
 def check_codes(field_name: str, chosen, allowed) -> None:
-    """422 when a code is chosen twice or is not in `allowed`."""
+    """422 when a code is chosen twice or is not in `allowed`"""
     if len(set(chosen)) != len(chosen):
         raise invalid(
             field_name, "duplicate_choice", "Choose each item once."
@@ -101,10 +93,8 @@ def check_codes(field_name: str, chosen, allowed) -> None:
 
 
 def check_other(field_name: str, chosen, text: str | None) -> str | None:
-    """'other' needs the typed text; the text needs 'other'."""
+    """'other' needs the typed text; the text needs 'other'"""
     text = text.strip() if text else None
-    # «أخرى» needs 1 to 100 characters of words; words without «أخرى» are
-    # refused.
     if "other" in chosen:
         if not text or len(text) > 100:
             raise invalid(

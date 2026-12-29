@@ -2,9 +2,6 @@ import 'package:app/core/widgets/navigation/glass_filter_button.dart';
 import 'package:app/core/widgets/overlays/glass_menu_item.dart';
 import 'package:flutter/widgets.dart';
 
-/// A record filter: a round glass button without words that opens an
-/// anchored glass menu, the same on «الأدوية», «المواعيد» and «القياسات».
-/// The first option is «الكل»; any other fills the button.
 class WhiteFilterMenu<T extends Object> extends StatefulWidget {
   const WhiteFilterMenu({
     super.key,
@@ -25,9 +22,6 @@ class _WhiteFilterMenuState<T extends Object>
     extends State<WhiteFilterMenu<T>> {
   bool _menuOpen = false;
 
-  /// The chosen option's words. A choice that is no longer among the
-  /// options (its month read away, the person who recorded it gone) falls
-  /// back to the first, which is «الكل»: a filter is never worth a crash.
   String get _label =>
       widget.options[widget.selected] ?? widget.options.values.first;
 
@@ -35,7 +29,6 @@ class _WhiteFilterMenuState<T extends Object>
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
     child: Builder(
-      // Hidden while its menu is open: one piece of glass.
       builder: (anchorContext) => Opacity(
         opacity: _menuOpen ? 0 : 1,
         child: GlassFilterButton(

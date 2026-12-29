@@ -1,14 +1,19 @@
+import 'package:app/features/reminders/domain/entities/reminder_circle.dart';
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
+import 'package:app/core/utils/watched.dart';
+import 'package:app/core/network/repository_guard.dart';
+
 import 'dart:convert';
 
-import 'package:app/app/services/calendar_sync.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart'
-    show ReminderCircle, SnoozedTask, TaskSnooze;
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/localization/care_voice.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/domain/entities/appointment_reminder_lead.dart';
 import 'package:app/features/appointments/domain/repositories/appointments_repository.dart';
 import 'package:app/features/appointments/domain/usecases/appointments_use_case.dart';
+import 'package:app/features/calendar_sync/data/repositories/device_calendar_sync.dart';
+import 'package:app/features/calendar_sync/data/calendar_event_texts.dart';
+import 'package:app/features/calendar_sync/domain/repositories/calendar_sync.dart';
 import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
 import 'package:app/features/measurements/domain/entities/measurement_version.dart';
@@ -17,6 +22,8 @@ import 'package:app/features/measurements/domain/usecases/measurements_use_case.
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
 import 'package:app/features/medications/domain/repositories/medications_repository.dart';
 import 'package:app/features/medications/domain/usecases/medications_use_case.dart';
+import 'package:app/features/reminders/domain/usecases/dose_reminders.dart'
+    show ReminderCircle;
 import 'package:device_calendar_plus/device_calendar_plus.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -26,7 +33,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/widget_harness.dart';
 
-/// One event on the fake calendar.
 typedef _Event = ({
   String title,
   DateTime start,
@@ -39,7 +45,6 @@ typedef _Event = ({
   DateTime? until,
 });
 
-/// An event of an older version, in the phone's default calendar.
 _Event _older(String title, DateTime start) => (
   title: title,
   start: start,
@@ -53,7 +58,6 @@ _Event _older(String title, DateTime start) => (
 );
 
 extension on _Event {
-  /// The same event, in the calendar [id].
   _Event withCalendar(String id) => (
     title: title,
     start: start,
@@ -67,28 +71,22 @@ extension on _Event {
   );
 }
 
-/// The phone's calendar, in memory.
 class _Calendar extends Fake implements DeviceCalendar {
   final Map<String, _Event> events = <String, _Event>{};
 
-  /// The calendars made on the phone: id → name. The phone's default one
-  /// is not here (an event in it has no calendar).
   final Map<String, String> calendars = <String, String>{};
   int _next = 0;
 
-  /// The phone takes no new calendar (no account that allows one).
   bool noNewCalendars = false;
 
   CalendarPermissionStatus status = CalendarPermissionStatus.granted;
 
-  /// What the person answers when asked for full access.
   CalendarPermissionStatus answer = CalendarPermissionStatus.granted;
   int asked = 0;
 
   @override
   AutoPermissionMode? autoPermissions;
 
-  /// The calendar gives an event another id, as a synced account can.
   void renumber(String id) {
     events['moved-$id'] = events.remove(id)!;
   }
@@ -190,11 +188,9 @@ class _Calendar extends Fake implements DeviceCalendar {
         message: 'no such calendar',
       );
     }
-    // Its events go with it.
     events.removeWhere((String _, _Event e) => e.calendar == calendarId);
   }
 
-  /// The events in the calendar named [name].
   Iterable<_Event> inCalendar(String name) => events.values.where(
     (_Event e) => e.calendar != null && calendars[e.calendar] == name,
   );
@@ -253,17 +249,19 @@ class _Medications extends Fake implements MedicationsRepository {
   ) async => const Success(<MedicationPlan>[]);
 }
 
-class _Measurements extends Fake implements MeasurementsRepository {
+class _Measurements extends Fake
+    with RepositoryGuard
+    implements MeasurementsRepository {
   List<MeasurementPlan> list = const <MeasurementPlan>[];
 
   @override
   Stream<String> get changes => const Stream<String>.empty();
 
   @override
-  Future<List<MeasurementPlan>> plans(String circleId) async => list;
+  Future<Result<List<MeasurementPlan>, Failure>> plans(String circleId) =>
+      guard(() async => list);
 }
 
-/// A glucose reading every day at 08:00, from the first of November.
 final MeasurementPlan _reading = MeasurementPlan(
   id: 'plan-1',
   kind: MeasurementKind.glucose,
@@ -278,7 +276,9 @@ final MeasurementPlan _reading = MeasurementPlan(
   history: const <MeasurementVersion>[],
 );
 
-class _Appointments extends Fake implements AppointmentsRepository {
+class _Appointments extends Fake
+    with RepositoryGuard
+    implements AppointmentsRepository {
   final Map<String, List<CareAppointment>> visits =
       <String, List<CareAppointment>>{};
   bool offline = false;
@@ -287,13 +287,14 @@ class _Appointments extends Fake implements AppointmentsRepository {
   Stream<String> get changes => const Stream<String>.empty();
 
   @override
-  Future<List<CareAppointment>> appointments(String circleId) async {
+  Future<Result<List<CareAppointment>, Failure>> appointments(
+    String circleId,
+  ) => guard(() async {
     if (offline) throw Exception('offline');
     return visits[circleId] ?? const <CareAppointment>[];
-  }
+  });
 }
 
-/// A follow-up at «عيادة السكري» in three days at [time], at «الحبيب».
 CareAppointment _visit({String id = 'a-1', String time = '16:30'}) {
   final DateTime day = DateTime.now().add(const Duration(days: 3));
   return CareAppointment(
@@ -311,7 +312,6 @@ CareAppointment _visit({String id = 'a-1', String time = '16:30'}) {
   );
 }
 
-/// Nora's circle, on her own phone.
 const ReminderCircle _circle = ReminderCircle(
   id: 'c-1',
   name: 'دائرة نورة',
@@ -345,7 +345,7 @@ void main() {
       calendar = _Calendar();
       appointments = _Appointments()
         ..visits[_circle.id] = <CareAppointment>[_visit()];
-      sync = CalendarSync(
+      sync = DeviceCalendarSync(
         MedicationsUseCase(_Medications()),
         MeasurementsUseCase(_Measurements()),
         AppointmentsUseCase(appointments),
@@ -376,8 +376,6 @@ void main() {
         expect(event.note, 'at 16:30');
         expect(event.place, 'الحبيب');
         expect(event.repeats, isFalse);
-        // The same as its notifications: a day before, and the lead
-        // chosen for this visit (an hour unless it says otherwise).
         expect(event.reminders, const <Duration>[
           Duration(days: 1),
           Duration(minutes: defaultAppointmentLead),
@@ -388,9 +386,6 @@ void main() {
     test(
       "an event is at the patient's time, kept in the patient's zone",
       () async {
-        // The patient lives in London: the visit at 16:30 is 16:30 there,
-        // whatever zone this phone (the test machine) is in, and the calendar
-        // keeps it in London's zone across DST.
         const ReminderCircle london = ReminderCircle(
           id: 'c-1',
           name: 'دائرة نورة',
@@ -422,7 +417,7 @@ void main() {
         final DateTime at = _circle.clock
             .momentOf(visit.scheduledOn, visit.time)
             .toLocal();
-        final CalendarSync lateSync = CalendarSync(
+        final CalendarSync lateSync = DeviceCalendarSync(
           MedicationsUseCase(_Medications()),
           MeasurementsUseCase(_Measurements()),
           AppointmentsUseCase(appointments),
@@ -462,13 +457,11 @@ void main() {
           ..answer = CalendarPermissionStatus.writeOnly;
 
         await turnOff();
-        // Not allowed yet: the event stays, and is remembered.
         expect(calendar.asked, 1);
         expect(calendar.events, hasLength(1));
         await sync.refresh();
         expect(calendar.asked, 1);
 
-        // Allowed in the Settings app later.
         calendar.status = CalendarPermissionStatus.granted;
         await sync.refresh();
 
@@ -492,7 +485,6 @@ void main() {
       await sync.refresh();
       expect(calendar.events, hasLength(1));
 
-      // Turned off while offline: off the calendar all the same.
       await turnOff();
       expect(calendar.events, isEmpty);
     });
@@ -530,7 +522,7 @@ void main() {
 
     test('before the circles are known, nothing is taken off', () async {
       await turnOn();
-      final CalendarSync later = CalendarSync(
+      final CalendarSync later = DeviceCalendarSync(
         MedicationsUseCase(_Medications()),
         MeasurementsUseCase(_Measurements()),
         AppointmentsUseCase(appointments),
@@ -538,7 +530,6 @@ void main() {
         texts: _texts,
       );
 
-      // Another switch, on a page opened before the home data loaded.
       await later.setEnabled('c-2', CalendarSyncCategory.doses, true);
 
       expect(calendar.events, hasLength(1));
@@ -550,8 +541,6 @@ void main() {
       await sync.clear();
 
       expect(calendar.events, isEmpty);
-      // Signing back in puts them back: the person asked for this circle's
-      // appointments once and does not have to ask again.
       expect(
         await sync.isEnabled(_circle.id, CalendarSyncCategory.appointments),
         isTrue,
@@ -567,7 +556,6 @@ void main() {
 
     test('signing out deletes the whole «تفقُد» calendar', () async {
       await turnOn();
-      // One more, made before this version, in the default calendar.
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       final Map<String, dynamic> saved = jsonDecode(
         prefs.getString('calendar_sync_events')!,
@@ -594,7 +582,6 @@ void main() {
 
     test('a «تفقُد» calendar left by an earlier install goes first, with '
         'its events', () async {
-      // Deleting the app left its calendar; this install never made it.
       calendar.calendars['left'] = 'تفقُد';
       calendar.events['left-1'] = _older(
         'visit عيادة السكري',
@@ -648,7 +635,7 @@ void main() {
       setUp(() {
         now = DateTime.utc(2026, 11, 10, 9);
         measurements = _Measurements()..list = <MeasurementPlan>[_reading];
-        repeating = CalendarSync(
+        repeating = DeviceCalendarSync(
           MedicationsUseCase(_Medications()),
           MeasurementsUseCase(measurements),
           AppointmentsUseCase(_Appointments()),
@@ -679,12 +666,10 @@ void main() {
         await turnOnReadings();
         final String first = calendar.events.keys.single;
 
-        // Six days on: more than a week left, nothing changes.
         now = now.add(const Duration(days: 6));
         await repeating.refresh();
         expect(calendar.events.keys.single, first);
 
-        // Eight days on: less than a week left.
         now = now.add(const Duration(days: 2));
         await repeating.refresh();
         final _Event again = calendar.events.values.single;
@@ -731,7 +716,6 @@ void main() {
           startLocale: const Locale('ar'),
           path: 'assets/translations',
           assetLoader: const TestTranslations(),
-          // The translations load through the app's localization delegates.
           child: Builder(
             builder: (BuildContext context) => MaterialApp(
               locale: context.locale,
@@ -771,15 +755,15 @@ void main() {
     });
 
     group('a task put off', () {
-      late ValueNotifier<Map<String, TaskSnooze>> snoozes;
+      late WatchedValue<Map<String, TaskSnooze>> snoozes;
       late CalendarSync putOff;
 
       setUp(() {
         appointments.visits.clear();
-        snoozes = ValueNotifier<Map<String, TaskSnooze>>(
+        snoozes = WatchedValue<Map<String, TaskSnooze>>(
           const <String, TaskSnooze>{},
         );
-        putOff = CalendarSync(
+        putOff = DeviceCalendarSync(
           MedicationsUseCase(_Medications()),
           MeasurementsUseCase(_Measurements()),
           AppointmentsUseCase(appointments),
@@ -818,7 +802,6 @@ void main() {
         await pumpEventQueue();
         expect(calendar.events.values.single.start, again.at.toLocal());
 
-        // Recorded, or its time came.
         snoozes.value = const <String, TaskSnooze>{};
         await pumpEventQueue();
         expect(calendar.events, isEmpty);

@@ -1,20 +1,16 @@
-"""PUT /api/v1/circles/<circle_id>/task-snoozes: «ذكّرني لاحقًا»."""
+from flask import Blueprint
 
-from flask import Blueprint, jsonify
-
-from app.accounts import accounts_by_id
-from app.auth.decorators import current_auth
-from app.authz import require_circle_role
-from app.authz import CircleRole
-from app.background import run_at
-from app.database import transaction
-from app.extensions import get_clock
-from app.medications.routes import uuid_value
-from app.snoozes.due import remind_due_now
-from app.snoozes.service import SnoozeRequest
-from app.snoozes.queries import snooze_response
+from app.auth.decorators import current_account_id
+from app.care.authz import RECORDERS, require_circle_role
+from app.core.background import run_at
+from app.core.database import transaction
+from app.core.extensions import get_clock
+from app.core.responses import answer
+from app.core.validation import parse_json_body, parse_uuid
+from app.push.due_snoozes import remind_due_now
+from app.snoozes.inputs import SnoozeRequest
+from app.snoozes.queries import saved_snooze
 from app.snoozes.service import SnoozeService
-from app.validation import parse_json_body
 
 bp = Blueprint(
     "snoozes",
@@ -24,19 +20,15 @@ bp = Blueprint(
 
 
 @bp.put("/task-snoozes")
-@require_circle_role(CircleRole.MANAGER, CircleRole.SIMPLIFIED_PATIENT)
+@require_circle_role(*RECORDERS)
 def snooze_task(circle_id):
-    """Put a dose or a reading time off for some minutes, for the whole
-    circle; answer who put it off and until when. At that time every other
-    member is reminded (app/snoozes/due.py)."""
     body = parse_json_body(SnoozeRequest)
     now = get_clock().now()
     with transaction() as session:
         row = SnoozeService(session, now).snooze(
-            uuid_value(circle_id), uuid_value(current_auth().user_id), body
+            parse_uuid(circle_id), current_account_id(), body
         )
-        accounts = accounts_by_id(session, {row.snoozed_by_account_id})
-        value = snooze_response(row, accounts)
+        value = saved_snooze(session, row)
         remind_at = row.remind_at
     run_at(remind_at, now, remind_due_now)
-    return jsonify(snooze=value)
+    return answer({"snooze": value})

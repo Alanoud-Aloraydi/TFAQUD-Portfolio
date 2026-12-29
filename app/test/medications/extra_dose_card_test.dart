@@ -19,7 +19,6 @@ void main() {
     final ExtraDose dose = ExtraDose(
       id: 'e-1',
       planId: 'p-1',
-      // 16:48 in Riyadh.
       takenAt: DateTime.utc(2026, 11, 19, 13, 48),
       doseValue: 1,
       doseUnit: DoseUnit.tablet,

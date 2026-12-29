@@ -1,6 +1,8 @@
+import 'package:app/features/appointments/presentation/cubit/appointment_form_data.dart';
+
 import 'dart:async';
 
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/forms/field_with_error.dart';
 import 'package:app/core/widgets/layout/inset_block.dart';
@@ -8,7 +10,6 @@ import 'package:app/core/widgets/layout/inset_group.dart';
 import 'package:app/core/widgets/layout/inset_text_row.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/presentation/cubit/appointments_cubit.dart';
-import 'package:app/features/appointments/presentation/pages/appointment_form_fields.dart';
 import 'package:app/features/appointments/presentation/widgets/appointment_kind_choices.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
@@ -16,12 +17,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// «الموعد»: the kind of visit, its own name when it is «أخرى», and the
-/// clinic.
 class AppointmentKindGroup extends StatelessWidget {
   const AppointmentKindGroup({super.key, required this.form});
 
-  final AppointmentFormFields form;
+  final AppointmentFormData form;
 
   @override
   Widget build(BuildContext context) {
@@ -32,20 +31,21 @@ class AppointmentKindGroup extends StatelessWidget {
           semanticLabel: context.tr('appointments.type'),
           child: AppointmentKindChoices(
             selected: form.kind,
-            onSelected: (kind) => form.update(() {
-              form.kind = kind;
-              form.errorKey = null;
-            }),
+            onSelected: (kind) => form.answer(() => form.kind = kind),
           ),
         ),
         if (form.kind == AppointmentKind.other)
           FieldWithError(
-            error: form.fieldError('appointments.kind_required'),
+            error: fieldError(
+              context,
+              form.errorKey,
+              'appointments.kind_required',
+            ),
             child: InsetTextRow(
               label: context.tr('appointments.custom_kind'),
               controller: form.otherKind,
               maxLength: 80,
-              onChanged: (_) => form.update(() => form.errorKey = null),
+              onChanged: (_) => form.answer(() {}),
             ),
           ),
         InsetTextRow(
@@ -60,10 +60,6 @@ class AppointmentKindGroup extends StatelessWidget {
   }
 }
 
-/// «ورقة الزيارة» of an attended [visit], opened for writing when
-/// [canManage]: on its card, and beside each attended date of a booking in
-/// «المواعيد الأخرى». Back from it, the visits are read again: whether its
-/// paper has something in it decides whether «حضرت» can still change.
 class AppointmentVisitButton extends StatelessWidget {
   const AppointmentVisitButton({
     super.key,

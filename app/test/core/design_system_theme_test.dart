@@ -7,7 +7,6 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// WCAG 2 contrast ratio of two opaque colors.
 double contrast(Color a, Color b) {
   final double la = a.computeLuminance();
   final double lb = b.computeLuminance();
@@ -24,7 +23,6 @@ Color? resolve(
 void main() {
   group('palette', () {
     test('text pairs of the design system stay readable', () {
-      // Primary text on every approved ground.
       for (final Color ground in <Color>[
         AppColors.surface,
         AppColors.canvas,
@@ -35,12 +33,9 @@ void main() {
       ]) {
         expect(contrast(AppColors.ink, ground), greaterThanOrEqualTo(7));
       }
-      // White remains readable on inverse surfaces and navy containers.
       for (final Color fill in <Color>[AppColors.ink, AppColors.slate]) {
         expect(contrast(AppColors.surface, fill), greaterThanOrEqualTo(7));
       }
-      // Supporting text reaches 4.5:1 on the light grounds (and turns ink
-      // with Increased Contrast).
       for (final Color ground in <Color>[
         AppColors.surface,
         AppColors.canvas,
@@ -49,7 +44,6 @@ void main() {
       ]) {
         expect(contrast(AppColors.slate, ground), greaterThanOrEqualTo(4.5));
       }
-      // Status words on the grounds they are approved on.
       for (final Color status in <Color>[
         AppColors.success,
         AppColors.warning,
@@ -59,12 +53,10 @@ void main() {
         expect(contrast(status, AppColors.canvas), greaterThanOrEqualTo(4.5));
         expect(contrast(status, AppColors.leafTint), greaterThanOrEqualTo(4.5));
       }
-      // A destructive action in an alert: the red label on the grey capsule.
       expect(
         contrast(AppColors.error, AppColors.line),
         greaterThanOrEqualTo(4.5),
       );
-      // Control borders and focus reach 3:1.
       expect(
         contrast(AppColors.stone, AppColors.surface),
         greaterThanOrEqualTo(3),
@@ -73,7 +65,6 @@ void main() {
         contrast(AppColors.stone, AppColors.canvas),
         greaterThanOrEqualTo(3),
       );
-      // Focus stays distinct on the page and on the green action fill.
       expect(
         contrast(AppColors.slate, AppColors.canvas),
         greaterThanOrEqualTo(3),
@@ -164,7 +155,6 @@ void main() {
       expect(high.successText, AppColors.ink);
       expect(high.warningText, AppColors.ink);
       expect(high.errorText, AppColors.ink);
-      // Icons keep their status color.
       expect(high.success, AppColors.success);
       expect(high.error, AppColors.error);
     });
@@ -178,12 +168,10 @@ void main() {
     test('the text theme uses IBM Plex Sans Arabic, 11 or larger', () {
       final TextTheme text = AppTheme.lightTheme.textTheme;
       expect(text.bodyLarge!.fontFamily, 'IBMPlexSansArabic');
-      // Component styles that replace Material's own name the font too.
       expect(
         AppTheme.lightTheme.chipTheme.labelStyle!.fontFamily,
         'IBMPlexSansArabic',
       );
-      // Five sizes only, each with a line height on the 4-point grid.
       final List<TextStyle?> styles = <TextStyle?>[
         text.displaySmall,
         text.headlineLarge,

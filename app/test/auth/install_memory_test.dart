@@ -1,5 +1,5 @@
 import 'package:app/features/auth/data/datasources/auth_remote_data_source.dart';
-import 'package:app/features/auth/data/datasources/intro_memory.dart';
+import 'package:app/features/onboarding/data/datasources/intro_memory.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,7 +20,6 @@ void main() {
 
     test('stays the same for this install', () async {
       final String first = await DeviceId(storage).read();
-      // A new object over the same storage is the same install.
       expect(await DeviceId(storage).read(), first);
     });
 

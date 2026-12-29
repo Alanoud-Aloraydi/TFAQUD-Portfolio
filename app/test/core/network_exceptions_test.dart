@@ -1,3 +1,5 @@
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -116,6 +118,7 @@ void main() {
       401: const UnauthorizedFailure(),
       403: const ForbiddenFailure(),
       404: const NotFoundFailure(),
+      429: const TooManyRequestsFailure(),
       409: const ConflictFailure(),
       500: const ServerFailure(),
       502: const ServerFailure(),

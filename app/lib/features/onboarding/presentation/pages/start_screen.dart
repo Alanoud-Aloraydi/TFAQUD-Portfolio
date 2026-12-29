@@ -1,4 +1,4 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_motion.dart';
@@ -16,26 +16,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// Step 2 of 2 of the first account set-up («كيف تحب تستخدم تفقُد؟»), and
-/// the page the "+" next to the circles opens to add another circle
-/// ([addingCircle]: no steps, no «تخطي الآن», no invitations).
-///
-/// In the first set-up, the person's own pending invitations show above the
-/// choice ([PendingInvitesSection]): someone may have invited them before
-/// they opened the app. Accepting one leaves for «اليوم» with that circle,
-/// with no need to choose below. [InboxCubit] and [PendingInvitesSection]
-/// stay in the circles feature on purpose: invitations are circle logic,
-/// shared with the notifications page and the home bell.
-///
-/// The choice is kept in [OnboardingCubit] and decides the next page:
-/// «أتابع رعايتي بنفسي» opens the page that creates the person's own circle;
-/// «أتابع رعاية شخص آخر» then asks whether that person uses the app — if so,
-/// the next page sends them a request by phone number, otherwise it creates
-/// the circle directly.
 class StartScreen extends StatelessWidget {
   const StartScreen({super.key, this.addingCircle = false});
 
-  /// True when opened from the "+" to add another circle.
   final bool addingCircle;
 
   @override
@@ -71,7 +54,6 @@ class StartScreen extends StatelessWidget {
   }
 }
 
-/// «متابعة» under the choice, and «تخطي الآن» in the first set-up.
 class StartActions extends StatelessWidget {
   const StartActions({
     super.key,
@@ -81,10 +63,8 @@ class StartActions extends StatelessWidget {
 
   final OnboardingState state;
 
-  /// True when opened from the "+" to add another circle: no skip.
   final bool addingCircle;
 
-  /// Opens the page that matches the complete choice in [state].
   void _continue(BuildContext context) {
     if (state.careTarget == CareTarget.self) {
       context.push(Routes.createSelfCircle);
@@ -119,8 +99,6 @@ class StartActions extends StatelessWidget {
   }
 }
 
-/// The scrolling part of the start step: the header, any invitation waiting,
-/// and the choices.
 class StartContent extends StatelessWidget {
   const StartContent({
     super.key,
@@ -130,7 +108,6 @@ class StartContent extends StatelessWidget {
 
   final OnboardingState state;
 
-  /// True when opened from the "+" to add another circle.
   final bool addingCircle;
 
   @override
@@ -140,17 +117,11 @@ class StartContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           StepHeader(
-            // Step 2 of the first set-up; from the "+" it is
-            // one page, with no steps.
             step: addingCircle ? null : 2,
             totalSteps: addingCircle ? null : 2,
             title: context.tr('onboarding.start_title'),
-            // Back to the name page, whose answers stay, or
-            // from the "+" back to the circles.
             onBack: context.canPop() ? () => context.pop() : null,
           ),
-          // The steps and the question first, then any
-          // invitation waiting, then the two choices.
           if (!addingCircle) const StartInvites(),
           const SizedBox(height: AppSpacing.lg),
           StartChoices(state: state),
@@ -160,8 +131,6 @@ class StartContent extends StatelessWidget {
   }
 }
 
-/// The invitations waiting for the person, above the choice of the start
-/// step. Nothing waiting: nothing shows, and no gap either.
 class StartInvites extends StatelessWidget {
   const StartInvites({super.key});
 
@@ -175,14 +144,11 @@ class StartInvites extends StatelessWidget {
         }
         return Padding(
           padding: const EdgeInsets.only(top: AppSpacing.lg),
-          // Capped to a short teaser so many pending invitations don't push
-          // the choice below out of reach; "عرض الكل" opens the full
-          // notifications list for the rest.
+          // Capped so many pending invitations do not push the choice out of reach
           child: PendingInvitesSection(
             cubit: context.read<InboxCubit>(),
             state: inboxState,
             maxItems: 2,
-            // The circle is chosen: no reason to stay and pick "self/other".
             onAccepted: () => context.go(Routes.today),
           ),
         );
@@ -191,8 +157,6 @@ class StartInvites extends StatelessWidget {
   }
 }
 
-/// The two choices of the start step, and under «أتابع رعاية شخص آخر» the
-/// question whether that person uses the app.
 class StartChoices extends StatelessWidget {
   const StartChoices({super.key, required this.state});
 
@@ -231,9 +195,6 @@ class StartChoices extends StatelessWidget {
   }
 }
 
-/// The follow-up question under «أتابع رعاية شخص آخر»: whether the
-/// cared-for person uses the app, as two [ChoiceCard]s the width of the
-/// cards above.
 class PatientQuestion extends StatelessWidget {
   const PatientQuestion({super.key, required this.state});
 

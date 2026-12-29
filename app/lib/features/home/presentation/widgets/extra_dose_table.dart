@@ -12,8 +12,6 @@ import 'package:flutter/widgets.dart';
 
 const List<int> _columnFlex = <int>[3, 2, 4, 3, 3];
 
-/// «جرعات إضافية» in the exported record: every dose of «سجّل جرعة الآن»,
-/// oldest first, each with its medicine, on the patient's clock.
 RecordPdfTable extraDoseTable(BuildContext context, RecordExportData data) {
   final Map<String, String> names = <String, String>{
     for (final plan in data.plans) plan.id: plan.version.name,
@@ -50,9 +48,7 @@ RecordPdfTable extraDoseTable(BuildContext context, RecordExportData data) {
   );
 }
 
-/// The patient's data as label-value lines. The blood type is set left to
-/// right on its own, so the page never reverses it. The emergency contacts
-/// are not written: their names and numbers stay inside the app.
+// The blood type is set left to right on its own so the page never reverses it
 RecordPdfSection patientSection(BuildContext context, MedicalFile file) =>
     RecordPdfSection(
       title: context.tr('record_export.medical_file'),

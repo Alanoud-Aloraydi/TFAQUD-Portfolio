@@ -124,7 +124,6 @@ void main() {
   });
 }
 
-/// «بعد 45 دقيقة», as the sheet says it.
 String afterWords(int minutes) => 'today_dashboard.after'.tr(
   args: <String>[
     'counts.minutes.many'.tr(args: <String>['$minutes']),

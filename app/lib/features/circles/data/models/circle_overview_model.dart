@@ -1,9 +1,9 @@
+import 'package:app/features/circles/data/models/edit_access_model.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_overview.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 
-/// Maps the protected circle detail response to its display data.
 class CircleOverviewModel {
   const CircleOverviewModel(this.overview);
 
@@ -50,7 +50,7 @@ class CircleOverviewModel {
               isLeader: raw['is_leader'] as bool? ?? false,
               access: raw['edit_access'] == null
                   ? null
-                  : EditAccess.fromJson(
+                  : EditAccessModel.fromJson(
                       raw['edit_access'],
                       fallback: raw['can_edit'] as bool? ?? false,
                     ),
@@ -61,7 +61,7 @@ class CircleOverviewModel {
           for (final raw in invitations)
             CirclePendingInvitation(
               id: (raw as Map<String, dynamic>)['id'] as String,
-              phoneNumber: raw['invitee_phone_number'] as String,
+              addressee: raw['addressee'] as String,
               createdAt: DateTime.parse(raw['created_at'] as String),
               lastSentAt: DateTime.tryParse(
                 raw['last_sent_at'] as String? ?? '',
@@ -73,14 +73,6 @@ class CircleOverviewModel {
   }
 }
 
-/// Reads the answer of a circle call: `{"circle": {...}}`. Only the id and the
-/// name are kept; the other pages read the rest when they need it.
-///
-/// `complete_creation`'s answer alone also carries `account_app_mode`: the
-/// actor's own app mode right after it was committed, so the app can switch
-/// shells immediately instead of waiting for the next sign-in. The other
-/// answers leave it out and read as [CircleAppMode.detailed], the mode the
-/// server commits a circle's creator to.
 class CircleModel {
   const CircleModel(
     this._entity, {
@@ -104,9 +96,6 @@ class CircleModel {
   CareCircleSummary toEntity() => _entity;
 }
 
-/// Reads the answer of GET /api/v1/accounts/me: `{"account": {...}}`. The
-/// names, the phone number, the birth date and city from onboarding and the
-/// circle of the account's own care are kept.
 class AccountModel {
   const AccountModel(this._entity);
 
@@ -116,10 +105,11 @@ class AccountModel {
     final account = json['account'] as Map<String, dynamic>;
     return AccountModel(
       AccountSummary(
-        // The names are null until the account setup is finished.
         firstName: (account['first_name'] as String?) ?? '',
         lastName: (account['last_name'] as String?) ?? '',
         displayName: (account['display_name'] as String?) ?? '',
+        email: account['email'] as String?,
+        username: account['username'] as String?,
         phoneNumber: (account['phone_number'] as String?) ?? '',
         patientCircleId: account['patient_circle_id'] as String?,
         birthDate: DateTime.tryParse((account['birth_date'] as String?) ?? ''),

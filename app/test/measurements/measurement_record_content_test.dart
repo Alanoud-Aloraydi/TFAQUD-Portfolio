@@ -12,21 +12,24 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// [year]'s Gregorian [month], as the chart reads it.
 CalendarMonth _month(int year, int month) =>
     CalendarMonth.of(DateTime(year, month), DateCalendar.gregorian);
 
-MeasurementReading _reading(MeasurementKind kind, {String outcome = 'read'}) =>
-    MeasurementReading(
-      id: '${kind.name}-$outcome',
-      kind: kind,
-      outcome: outcome,
-      recordedAt: noonInRiyadh,
-      measuredAt: outcome == 'read' ? noonInRiyadh : null,
-      scheduledOn: DateTime(2026, 11, 9),
-      valueOne: outcome == 'read' ? 128 : null,
-      valueTwo: outcome == 'read' && kind == MeasurementKind.bp ? 80 : null,
-    );
+MeasurementReading _reading(
+  MeasurementKind kind, {
+  MeasurementOutcome outcome = MeasurementOutcome.read,
+}) => MeasurementReading(
+  id: '${kind.name}-$outcome',
+  kind: kind,
+  outcome: outcome,
+  recordedAt: noonInRiyadh,
+  measuredAt: outcome == MeasurementOutcome.read ? noonInRiyadh : null,
+  scheduledOn: DateTime(2026, 11, 9),
+  valueOne: outcome == MeasurementOutcome.read ? 128 : null,
+  valueTwo: outcome == MeasurementOutcome.read && kind == MeasurementKind.bp
+      ? 80
+      : null,
+);
 
 Future<void> _pump(
   WidgetTester tester,
@@ -96,7 +99,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await _pump(tester, <MeasurementReading>[
-        _reading(MeasurementKind.bp, outcome: 'skipped'),
+        _reading(MeasurementKind.bp, outcome: MeasurementOutcome.skipped),
       ]);
 
       expect(find.byType(MeasurementChartCard), findsNothing);

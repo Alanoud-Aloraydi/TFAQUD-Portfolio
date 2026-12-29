@@ -32,7 +32,6 @@ DoseOccurrence _at(DateTime day, String time) => DoseOccurrence(
   missedAfterMinutes: 120,
 );
 
-/// Taken at [hour] UTC: three hours later in Riyadh.
 ExtraDose _extra(DateTime day, int hour) => ExtraDose(
   id: 'e-$hour',
   planId: 'p-1',
@@ -51,7 +50,6 @@ void main() {
     final List<DoseHistoryEntry> entries = doseHistoryEntries(
       _riyadh,
       doses: <DoseOccurrence>[_at(ninth, '08:00'), _at(ninth, '20:00')],
-      // 13:00 and, the next day, 03:00 on the patient's clock.
       extras: <ExtraDose>[_extra(ninth, 10), _extra(tenth, 0)],
       medicine: _medicine,
     );

@@ -1,8 +1,9 @@
+import 'package:app/features/circles/domain/entities/circle_inbox.dart';
+import 'package:app/features/circles/domain/usecases/circle_requests_use_case.dart';
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/core/errors/auth_failures.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
 import 'package:app/features/circles/presentation/cubit/request_reply_cubit.dart';
 import 'package:app/features/circles/presentation/cubit/request_reply_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +19,7 @@ void main() {
     setUp(() {
       circles = CirclesFakeRepository();
       cubit = RequestReplyCubit(
-        CirclesUseCase(circles),
+        CircleRequestsUseCase(circles),
         CirclesFakeRepository.askedOfNoura,
       );
     });

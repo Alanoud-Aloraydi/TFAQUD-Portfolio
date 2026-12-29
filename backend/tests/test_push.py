@@ -1,7 +1,5 @@
-"""Push notifications without a database: choosing the sender, OneSignal's
-request and answers, and the scan command."""
-
 import json
+from uuid import UUID
 
 import httpx
 import pytest
@@ -18,8 +16,6 @@ from app.push import (
 from app.push.sender import FAILED, NO_DEVICE, SENT
 
 ACCOUNT = "6f1c2b9e-3a4d-4c5e-8f70-1a2b3c4d5e6f"
-# The same account as the app gives it to OneSignal.login: the id the API
-# answers has no dashes, and OneSignal matches it letter for letter.
 APP_ACCOUNT = "6f1c2b9e3a4d4c5e8f701a2b3c4d5e6f"
 MESSAGE = PushMessage("دعوة إلى دائرة رعاية", "دعوة من ريم.", "invitation")
 SETTINGS = {
@@ -35,9 +31,6 @@ def onesignal(handler):
         api_key=SETTINGS["ONESIGNAL_API_KEY"],
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
-
-
-# ---- choosing the sender --------------------------------------------------
 
 
 def test_nothing_is_sent_unless_set_up():
@@ -79,9 +72,6 @@ def test_the_app_can_be_given_a_sender():
     assert app.extensions["push_sender"] is sender
 
 
-# ---- OneSignal's request and answers ----------------------------------------
-
-
 def test_the_request_onesignal_expects():
     seen = []
 
@@ -111,8 +101,6 @@ def test_the_request_onesignal_expects():
 
 
 def test_a_task_due_now_is_time_sensitive_and_a_request_is_not():
-    """A missed or put-off task shows through a Focus on iOS; an
-    invitation waits like any other notification."""
     sender = onesignal(lambda request: httpx.Response(200, json={"id": "n"}))
     for kind in ("dose_missed", "measurement_snoozed", "appointment_missed"):
         message = PushMessage("t", "b", kind)
@@ -124,8 +112,6 @@ def test_a_task_due_now_is_time_sensitive_and_a_request_is_not():
 
 
 def test_a_reminder_stacks_by_circle_and_shows_its_button():
-    """A reminder at a task's time stacks with its circle's, as the phone's
-    own reminders do, and «ذكّرني لاحقًا» comes from the app's category."""
     sender = onesignal(lambda request: httpx.Response(200, json={"id": "n"}))
     message = PushMessage(
         "حان موعد الدواء", "…", "dose_reminder",
@@ -137,13 +123,10 @@ def test_a_reminder_stacks_by_circle_and_shows_its_button():
     assert body["thread_id"] == body["android_group"] == "circle-1"
     assert body["ios_category"] == "tafaqod.reminder"
     assert body["ios_interruption_level"] == "time_sensitive"
-    # Any other push has no buttons.
     assert "ios_category" not in sender.payload(ACCOUNT, MESSAGE)
 
 
 def test_a_refused_interruption_level_never_loses_the_push():
-    """OneSignal answered 400 to a level it did not know, and every missed
-    push of a day was lost: the push now goes again without the level."""
     bodies = []
 
     def handler(request):
@@ -163,10 +146,56 @@ def test_a_refused_interruption_level_never_loses_the_push():
     assert bodies[1]["contents"] == bodies[0]["contents"]
 
 
+def test_a_reminder_ends_after_an_hour_and_uses_the_apps_channel():
+    sender = onesignal(lambda request: httpx.Response(200, json={"id": "n"}))
+
+    reminder = sender.payload(ACCOUNT, PushMessage("t", "b", "dose_reminder"))
+    missed = sender.payload(ACCOUNT, PushMessage("t", "b", "dose_missed"))
+    invitation = sender.payload(ACCOUNT, MESSAGE)
+
+    assert reminder["ttl"] == 3600
+    assert reminder["existing_android_channel_id"] == "tafaqod.reminders"
+    assert missed["existing_android_channel_id"] == "tafaqod.reminders"
+    assert "ttl" not in missed
+    assert "existing_android_channel_id" not in invitation
+
+
+def test_a_push_tried_again_has_the_same_key_for_each_account():
+    sender = onesignal(lambda request: httpx.Response(200, json={"id": "n"}))
+    message = PushMessage("t", "b", "dose_missed", key="dose_missed|1")
+
+    first, again = sender.payload(ACCOUNT, message), sender.payload(
+        ACCOUNT, message
+    )
+    other = sender.payload("0" * 32, message)
+
+    assert UUID(first["idempotency_key"])
+    assert first["idempotency_key"] == again["idempotency_key"]
+    assert first["idempotency_key"] != other["idempotency_key"]
+    assert "idempotency_key" not in sender.payload(ACCOUNT, MESSAGE)
+
+
+def test_the_push_without_its_level_has_its_own_key():
+    keys = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        keys.append(body["idempotency_key"])
+        if "ios_interruption_level" in body:
+            return httpx.Response(400, json={"errors": [
+                "Ios interruption level iOS interruption level is invalid"
+            ]})
+        return httpx.Response(200, json={"id": "n-1"})
+
+    message = PushMessage("t", "b", "dose_missed", key="dose_missed|1")
+    for _ in range(2):
+        assert onesignal(handler).send(ACCOUNT, message) == SENT
+
+    assert keys[0] != keys[1]
+    assert keys[:2] == keys[2:]
+
+
 def test_known_phones_are_sent_to_by_their_subscriptions():
-    """The phones the account's sign-ins sent, the way OneSignal's own test
-    message reaches them: an external id the app never tied reaches
-    nothing."""
     seen = []
 
     def handler(request):
@@ -214,7 +243,6 @@ def test_the_item_a_push_is_about_goes_beside_its_kind():
 @pytest.mark.parametrize(
     ("status", "answer", "result"),
     [
-        # No phone of the account shows pushes: not a failure.
         (
             200,
             {"id": "", "errors": ["All included players are not subscribed"]},
@@ -241,9 +269,6 @@ def test_onesignal_out_of_reach():
     assert onesignal(handler).send(ACCOUNT, MESSAGE) == FAILED
 
 
-# ---- a sick OneSignal -------------------------------------------------------
-
-
 def test_after_three_failures_onesignal_is_not_called_for_a_while():
     calls = []
 
@@ -257,7 +282,6 @@ def test_after_three_failures_onesignal_is_not_called_for_a_while():
     for _ in range(3):
         assert sender.send(ACCOUNT, MESSAGE) == FAILED
 
-    # Answered at once.
     assert sender.send(ACCOUNT, MESSAGE) == FAILED
     assert len(calls) == 3
 
@@ -276,9 +300,6 @@ def test_an_answer_about_one_account_opens_nothing():
     assert len(calls) == 4
 
 
-# ---- phones whose app was deleted -------------------------------------------
-
-
 def test_onesignal_reports_the_phones_whose_app_was_deleted():
     seen = []
 
@@ -288,7 +309,6 @@ def test_onesignal_reports_the_phones_whose_app_was_deleted():
             "identity": {"external_id": APP_ACCOUNT},
             "subscriptions": [
                 {"id": "gone", "type": "iOSPush", "notification_types": -10},
-                # Notifications turned off: the app is still there.
                 {"id": "off", "type": "AndroidPush", "notification_types": 0},
                 {"id": "out", "type": "iOSPush", "notification_types": -2},
                 {"id": "on", "type": "AndroidPush", "notification_types": 1},
@@ -335,11 +355,7 @@ def test_without_a_push_service_no_app_is_deleted():
     assert NoPushSender().deleted_apps(ACCOUNT) == set()
 
 
-# ---- the scan command -------------------------------------------------------
-
-
 def test_the_scan_command_needs_the_database():
     app = create_app("testing")
     result = app.test_cli_runner().invoke(args=["tick"])
-    # Without a database the command is not there at all.
     assert result.exit_code != 0

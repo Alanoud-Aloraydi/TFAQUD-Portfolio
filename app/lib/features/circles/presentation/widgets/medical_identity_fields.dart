@@ -13,9 +13,6 @@ import 'package:app/features/circles/presentation/widgets/time_zone_list.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The birth date, the city, and the time zone. Every Saudi city has one
-/// zone; any other city needs one picked here, because all the circle's
-/// times follow it. The server's refusal of the birth date is under it.
 List<Widget> medicalIdentityFields(
   BuildContext context, {
   required MedicalFileEditState state,
@@ -65,9 +62,6 @@ List<Widget> medicalIdentityFields(
   ];
 }
 
-/// One question of the medical file: its heading, and the answers in the
-/// same white card as every other section, so none looks heavier than the
-/// one above it.
 class MedicalSection extends StatelessWidget {
   const MedicalSection({super.key, required this.title, required this.child});
 

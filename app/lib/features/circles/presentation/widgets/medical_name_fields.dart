@@ -8,8 +8,6 @@ import 'package:app/features/circles/presentation/widgets/read_only_field.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The patient's two name fields while they may still be edited, else the
-/// saved name with the note that says why it cannot be.
 class MedicalNameFields extends StatelessWidget {
   const MedicalNameFields({
     super.key,
@@ -64,9 +62,6 @@ class MedicalNameFields extends StatelessWidget {
   }
 }
 
-/// The typed text of the edit form: created from the saved values, and
-/// cleared again whenever the state clears it, which happens when «أخرى» is
-/// turned off or «لا توجد حساسية» is chosen.
 class MedicalFormFields {
   MedicalFormFields(MedicalFileEditState state)
     : firstName = TextEditingController(text: state.firstName),

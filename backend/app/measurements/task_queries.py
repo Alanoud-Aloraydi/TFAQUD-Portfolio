@@ -1,15 +1,12 @@
-"""The tasks of a range of days, worked out from the plans: the versions
-in force, the readings saved, and each task of each day as the API
-answers it."""
-
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from app.accounts import accounts_by_id
-from app.clock import local_moment, patient_zone
-from app.measurements.plans import circle_for, plan_times, plan_weekdays
+from app.care.lookup import find_circle
+from app.core.clock import local_moment, patient_zone
+from app.measurements.plans import plan_times, plan_weekdays
 from app.measurements.ranges import patient_codes
 from app.measurements.responses import reading_response
 from app.models import (
@@ -17,27 +14,26 @@ from app.models import (
     MeasurementPlanVersion,
     MeasurementReading,
 )
-from app.snoozes.queries import attach_snoozes
+from app.users.accounts import accounts_by_id
 
 
-class Tasks:
-    """Works out tasks."""
+class MeasurementTaskQueries:
+    """Works out the reading times of some days"""
+
+    def __init__(self, session: Session, now: datetime):
+        self.session = session
+        self.now = now
 
     def occurrences(
         self, circle_id: UUID, start: date, end: date
     ) -> list[dict]:
-        """Calculate expected tasks instead of persisting pending rows.
-        Reading times are wall clock in the patient's own zone."""
-        circle = circle_for(self.session, circle_id)
+        """Calculate expected tasks instead of persisting pending rows"""
+        circle = find_circle(self.session, circle_id)
         rows = self._versions_in_range(circle, start, end)
-        # Their reading times and weekdays, and the readings already recorded
-        # for them in the range.
         version_ids = [version.id for _, version in rows]
         times = plan_times(self.session, version_ids)
         weekdays = plan_weekdays(self.session, version_ids)
         saved = self._saved_readings(version_ids, start, end)
-        # Who recorded those readings, read once for all of them, and the
-        # patient's conditions that choose their ranges.
         context = (
             accounts_by_id(
                 self.session,
@@ -53,19 +49,12 @@ class Tasks:
             rows, (start, end), times, weekdays, saved, context,
             patient_zone(circle),
         )
-        # Who put each one off, and until when.
-        return attach_snoozes(
-            self.session, circle_id, "measurement",
-            sorted(
-                result,
-                key=lambda item: (item["scheduled_on"], item["time_of_day"]),
-            ),
-            start, end, self.now,
+        return sorted(
+            result,
+            key=lambda item: (item["scheduled_on"], item["time_of_day"]),
         )
 
     def _tasks(self, rows, days, times, weekdays, saved, context, zone):
-        """Each day: each version in force that day, on one of its weekdays,
-        gives one task per reading time."""
         start, end = days
         result = []
         day = start
@@ -90,10 +79,7 @@ class Tasks:
             day += timedelta(days=1)
         return result
 
-    # Reads versions and saved readings.
     def _versions_in_range(self, circle, start: date, end: date) -> list:
-        """The circle's plan versions in force on some day of the range,
-        each with its plan."""
         return list(
             self.session.execute(
                 select(MeasurementPlan, MeasurementPlanVersion)
@@ -114,8 +100,6 @@ class Tasks:
         )
 
     def _saved_readings(self, version_ids, start: date, end: date) -> dict:
-        """The readings recorded for those versions in the range, by
-        version, day and time."""
         if not version_ids:
             return {}
         readings = self.session.scalars(
@@ -130,23 +114,14 @@ class Tasks:
             for item in readings
         }
 
-    # Writes one task.
     def _occurrence(
         self, plan, version, reading_time, day, saved, people, zone
     ) -> dict | None:
-        """One reading time of a version on a day, as a task, or None when
-        the plan stopped before it. `deadline_at` keeps the offset of the
-        patient's `zone` on that day; `people` is who recorded readings and
-        the patient's condition codes."""
-        # The task's time and its deadline (its time plus the minutes after
-        # which it is missed).
         scheduled = local_moment(day, reading_time.time_of_day, zone)
         if plan.stopped_at is not None and scheduled >= plan.stopped_at:
             return None
         reading = saved.get((version.id, day, reading_time.time_of_day))
         deadline = scheduled + timedelta(minutes=version.missed_after_minutes)
-        # Its status: skipped, read, or read late when recorded; otherwise
-        # upcoming, due until the deadline, then missed.
         if reading is not None:
             status = (
                 "skipped"

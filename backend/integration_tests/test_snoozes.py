@@ -6,10 +6,10 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.clock import ManualClock
-from app.database import db
+from app.core.clock import ManualClock
+from app.core.database import db
 from app.push import RecordingPushSender
-from app.snoozes.due import send_due_snoozes
+from app.push.due_snoozes import send_due_snoozes
 from integration_tests.helpers import add_manager, error_code
 from integration_tests.helpers import offline_circle
 from integration_tests.test_medications import create_plan, plan_body
