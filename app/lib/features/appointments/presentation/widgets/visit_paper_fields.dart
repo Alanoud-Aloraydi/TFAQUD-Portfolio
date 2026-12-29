@@ -5,7 +5,6 @@ import 'package:app/features/appointments/domain/entities/visit_paper.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The three written answers of a visit paper, read only.
 Widget visitPaperGroup(BuildContext context, VisitPaper? paper) => InsetGroup(
   children: [
     InsetBlock(
@@ -32,7 +31,6 @@ Widget visitPaperGroup(BuildContext context, VisitPaper? paper) => InsetGroup(
   ],
 );
 
-/// One stop for the reader: the heading and its answer together.
 Widget visitPaperField(BuildContext context, String key, String? value) =>
     MergeSemantics(
       child: Column(
@@ -49,8 +47,6 @@ Widget visitPaperField(BuildContext context, String key, String? value) =>
       ),
     );
 
-/// The three texts of «ورقة الزيارة» while they are filled in: each with
-/// its heading's key, the most characters it holds, and its controller.
 class VisitPaperTexts {
   VisitPaperTexts(VisitPaper? paper)
     : fields = <(String, int, TextEditingController)>[
@@ -71,7 +67,6 @@ class VisitPaperTexts {
     String? text,
   ) => (key, limit, TextEditingController(text: text));
 
-  /// What «حفظ» sends.
   VisitPaperDraft get draft => VisitPaperDraft(
     summary: fields[0].$3.text,
     recommendations: fields[1].$3.text,

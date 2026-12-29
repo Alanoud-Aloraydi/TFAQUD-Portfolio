@@ -1,9 +1,12 @@
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/features/circles/data/models/circle_overview_model.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/circle_overview.dart';
 import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
@@ -12,6 +15,7 @@ import 'package:app/features/circles/presentation/cubit/circle_overview_state.da
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
+import '../support/home_fakes.dart';
 import '../support/circles_fakes.dart';
 
 Map<String, dynamic> _circle(List<Map<String, dynamic>> members) =>
@@ -33,7 +37,7 @@ Map<String, dynamic> _circle(List<Map<String, dynamic>> members) =>
         'pending_invitations': <dynamic>[
           <String, dynamic>{
             'id': 'i-1',
-            'invitee_phone_number': '+966559876543',
+            'addressee': 'sami@example.com',
             'created_at': '2026-10-31T09:00:00Z',
             'last_sent_at': '2026-11-01T10:00:00Z',
           },
@@ -82,8 +86,7 @@ void main() {
       expect(overview.members.first.isYou, isTrue);
       expect(overview.canManageMembers, isTrue);
       expect(overview.members.first.canEdit, isFalse);
-      expect(overview.pendingInvitations.single.phoneNumber, '+966559876543');
-      // Sent again: the row counts from the last time it was sent.
+      expect(overview.pendingInvitations.single.addressee, 'sami@example.com');
       expect(
         overview.pendingInvitations.single.sentAt,
         DateTime.parse('2026-11-01T10:00:00Z'),
@@ -115,7 +118,6 @@ void main() {
             'appointments': false,
           },
         },
-        // A server from before the areas: one answer for all three.
         <String, dynamic>{
           'display_name': 'خالد',
           'is_you': false,
@@ -175,7 +177,12 @@ void main() {
 
     setUp(() async {
       circles = CirclesFakeRepository();
-      cubit = CircleOverviewCubit(CirclesUseCase(circles), 'circle-1');
+      cubit = CircleOverviewCubit(
+        CirclesUseCase(circles),
+        'circle-1',
+        medicalFiles: MedicalFileUseCase(circles),
+        myCircles: MyCirclesUseCase(HomeFakeRepository()),
+      );
       await cubit.load();
     });
 
@@ -230,20 +237,20 @@ void main() {
       expect(cubit.state.status, CircleOverviewStatus.ready);
     });
 
-    test('an invitation sends the whole number and reads the circle', () async {
-      final int reads = circles.circleOverviewReads;
-      expect(await cubit.invite('501234567'), isNull);
-      expect(circles.memberCalls.single, 'invite:+966501234567');
-      expect(circles.circleOverviewReads, reads + 1);
-      expect(cubit.state.acting, isFalse);
-    });
+    test(
+      'an invitation sends the clean username and reads the circle',
+      () async {
+        final int reads = circles.circleOverviewReads;
+        expect(await cubit.invite(' @Sami_1'), isNull);
+        expect(circles.memberCalls.single, 'invite:sami_1');
+        expect(circles.circleOverviewReads, reads + 1);
+        expect(cubit.state.acting, isFalse);
+      },
+    );
 
-    test('an invitation to your own number shows its own text', () async {
+    test('an invitation to yourself shows its own text', () async {
       circles.invited = const Error(SelfInvitationFailure());
-      expect(
-        await cubit.invite('501234567'),
-        'circle_overview.self_invitation',
-      );
+      expect(await cubit.invite('reem_90'), 'circle_overview.self_invitation');
     });
 
     test('a second change while one is on its way sends nothing', () async {

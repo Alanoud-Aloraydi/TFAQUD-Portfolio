@@ -7,8 +7,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// A small button inside a row that shows a choice and opens [onPressed],
-/// such as the strength unit «ملغ». At least 44 high.
 class InsetChoiceButton extends StatelessWidget {
   const InsetChoiceButton({
     super.key,
@@ -20,13 +18,10 @@ class InsetChoiceButton extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
 
-  /// What VoiceOver reads, for example «وحدة التركيز: ملغ».
   final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
-    // The button's own label is only the unit; VoiceOver gets the full
-    // label, and keeps the tap action.
     return Semantics(
       button: true,
       label: spoken(semanticLabel),
@@ -47,8 +42,6 @@ class InsetChoiceButton extends StatelessWidget {
   }
 }
 
-/// iOS action sheet to pick one option. The current option is bold.
-/// Returns null when the person cancels.
 Future<T?> showOptionSheet<T>(
   BuildContext context, {
   required String title,

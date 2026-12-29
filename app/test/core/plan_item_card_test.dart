@@ -46,7 +46,6 @@ void main() {
 
       await tester.tap(find.text('تفاصيل الدواء'));
       await tester.pump();
-      // Sliding down, part of the way.
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('سارة'), findsOneWidget);
       await tester.pumpAndSettle();
@@ -116,7 +115,6 @@ void main() {
     expect(find.text('سارة'), findsOneWidget);
     final Text value = tester.widget<Text>(find.text('9:00 ص'));
     expect(value.style?.fontWeight, FontWeight.w700);
-    // The person's avatar beside their name.
     expect(find.byType(Image), findsOneWidget);
   });
 }

@@ -1,4 +1,4 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/features/simplified_mode/domain/entities/reminder_payload.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_cubit.dart';
@@ -13,13 +13,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The full-screen reminder a tapped notification or a home card opens,
-/// for a dose, a reading or a visit alike. Like a call: one calm dark
-/// colour, the task's picture, and one or two big round answers.
 class SimplifiedReminderScreen extends StatelessWidget {
   const SimplifiedReminderScreen({super.key, required this.request});
 
-  /// The task it asks about; while it waits, it is shown live from the day.
   final ReminderRequest request;
 
   @override
@@ -50,8 +46,6 @@ class SimplifiedReminderScreen extends StatelessWidget {
       );
 }
 
-/// «إغلاق» at the top: back to where the reminder opened over, answering
-/// nothing, so the task stays as it was.
 class SimplifiedReminderCloseBar extends StatelessWidget {
   const SimplifiedReminderCloseBar({super.key});
 
@@ -83,21 +77,16 @@ class SimplifiedReminderCloseBar extends StatelessWidget {
   }
 }
 
-/// The reminder itself: the picture first and as big as the screen
-/// allows, the words under it, the answers at the bottom.
 class SimplifiedReminderBody extends StatelessWidget {
   const SimplifiedReminderBody({super.key, required this.content});
 
   final SimplifiedReminderContent content;
 
-  /// What the words and the answers need under the picture.
   static const double _rest = 440;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      // The picture takes what is left, never smaller than a medicine's
-      // box reads at, never so tall the answers leave the screen.
       final double hero = (box.maxHeight - _rest).clamp(180.0, 340.0);
       return SingleChildScrollView(
         child: ConstrainedBox(
@@ -126,9 +115,6 @@ class SimplifiedReminderBody extends StatelessWidget {
   );
 }
 
-/// The reminder's one picture: as wide as the screen, in the honey edge,
-/// big enough to know the medicine by its box from across the room.
-/// Decorative: the words under it name the task.
 class SimplifiedReminderHero extends StatelessWidget {
   const SimplifiedReminderHero({
     super.key,
@@ -155,8 +141,6 @@ class SimplifiedReminderHero extends StatelessWidget {
   );
 }
 
-/// What the reminder asks, read as one sentence: «حان وقت»، the task's
-/// name, its line, who comes along, and its short notes.
 class SimplifiedReminderWords extends StatelessWidget {
   const SimplifiedReminderWords({super.key, required this.content});
 
@@ -201,8 +185,6 @@ class SimplifiedReminderWords extends StatelessWidget {
   );
 }
 
-/// The reminder's one or two round answers: the task's own («أخذته»,
-/// «حضرت») and, when it can be put off, «ذكّرني لاحقًا».
 class SimplifiedReminderAnswers extends StatelessWidget {
   const SimplifiedReminderAnswers({super.key, required this.content});
 

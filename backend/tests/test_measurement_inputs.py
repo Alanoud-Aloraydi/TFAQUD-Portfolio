@@ -1,5 +1,3 @@
-"""Measurement request validation independent of the database."""
-
 from datetime import date, datetime, time, timezone
 
 import pytest
@@ -9,8 +7,6 @@ from app.measurements.inputs import PlanRequest, ReadingRequest
 
 
 def test_plan_needs_no_target_and_unique_days():
-    """Fixed ranges judge readings (0049): a plan sends no target; an old
-    build's target is still accepted. Schedule days cannot repeat."""
     base = dict(
         kind="glucose",
         times=[{"time_of_day": time(8), "measurement_state": "fasting"}],
@@ -18,13 +14,12 @@ def test_plan_needs_no_target_and_unique_days():
         starts_on=date.today(),
     )
     assert PlanRequest(**base).weekdays == [1, 3]
-    assert PlanRequest(**base, glucose_low=80, glucose_high=140)
+    assert PlanRequest(**base)
     with pytest.raises(ValidationError):
         PlanRequest(**{**base, "weekdays": [1, 1]})
 
 
 def test_reading_shape_and_blood_pressure_order():
-    """Only an explicit valid outcome can be stored."""
     now = datetime.now(timezone.utc)
     with pytest.raises(ValidationError):
         ReadingRequest(
@@ -41,8 +36,6 @@ def test_reading_shape_and_blood_pressure_order():
 
 
 def test_a_reading_no_body_can_have_is_refused():
-    """A diastolic typed as 18 instead of 80 reached the health summary a
-    doctor reads, because 1 to 999 took it."""
     now = datetime.now(timezone.utc)
     for systolic, diastolic in ((150, 18), (300, 90), (40, 30)):
         with pytest.raises(ValidationError):
@@ -56,7 +49,6 @@ def test_a_reading_no_body_can_have_is_refused():
                 kind="glucose", outcome="read", measured_at=now,
                 glucose_value=glucose,
             )
-    # High enough to call an ambulance over, and still recorded.
     assert ReadingRequest(
         kind="blood_pressure", outcome="read", measured_at=now,
         systolic_value=240, diastolic_value=130,
@@ -130,7 +122,6 @@ def test_reading_times_are_valid(plan, message):
 
 
 def test_a_reading_keeps_its_conditions_as_sent():
-    """«ظروف القياس»: several at once, and words for «أخرى»."""
     now = datetime.now(timezone.utc)
     value = ReadingRequest(
         kind="glucose", outcome="read", measured_at=now, glucose_value=120,

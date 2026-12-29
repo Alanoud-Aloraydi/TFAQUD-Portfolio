@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.clock import ManualClock
-from app.database import db
+from app.core.clock import ManualClock
+from app.core.database import db
 from app.push import RecordingPushSender
 from integration_tests.helpers import Api, offline_circle
 from integration_tests.test_medications import (
@@ -122,7 +122,7 @@ def test_the_cron_command_keeps_the_api_awake(
     monkeypatch.setitem(
         database_app.config, "KEEP_AWAKE_URL", "https://api.test/health"
     )
-    monkeypatch.setattr("app.push.routes.keep_awake", asked.append)
+    monkeypatch.setattr("app.push.command.keep_awake", asked.append)
 
     result = database_app.test_cli_runner().invoke(args=["tick"])
 

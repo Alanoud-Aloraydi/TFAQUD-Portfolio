@@ -1,7 +1,3 @@
-"""What was done with the doses: each dose time taken or skipped
-(`medication_dose_record`), and doses taken outside the dose times
-(`medication_extra_dose`, «سجّل جرعة الآن»)."""
-
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
@@ -18,11 +14,11 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import db
+from app.core.database import db
 
 
 class MedicationDoseRecord(db.Model):
-    """One explicit outcome for a scheduled dose on a calendar date."""
+    """One explicit outcome for a scheduled dose on a calendar date"""
 
     __tablename__ = "medication_dose_record"
     __table_args__ = (
@@ -66,7 +62,6 @@ class MedicationDoseRecord(db.Model):
     schedule_id: Mapped[UUID] = mapped_column(
         ForeignKey("medication_schedule.id", ondelete="CASCADE"),
     )
-    # Indexed for the tick that deletes the days past three months.
     scheduled_on: Mapped[date] = mapped_column(Date, index=True)
     outcome: Mapped[str] = mapped_column(Text)
     taken_at: Mapped[datetime | None] = mapped_column(
@@ -85,8 +80,6 @@ class MedicationDoseRecord(db.Model):
 
 
 class MedicationExtraDose(db.Model):
-    """One dose of a medicine taken when the person chose, always on top of
-    its scheduled doses, which it never answers."""
 
     __tablename__ = "medication_extra_dose"
     __table_args__ = (

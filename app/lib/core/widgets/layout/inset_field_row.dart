@@ -4,8 +4,6 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/layout/inset_row.dart';
 import 'package:flutter/material.dart';
 
-/// A row that cannot be tapped, with the small label in its column and any
-/// widget as its value, such as a name read from the account.
 class InsetFieldRow extends StatelessWidget {
   const InsetFieldRow({
     super.key,
@@ -45,8 +43,6 @@ class InsetFieldRow extends StatelessWidget {
   }
 }
 
-/// The look of a text field inside a form row: no border and no fill (the
-/// card is its boundary), and a light [hint] while it is empty.
 InputDecoration insetFieldDecoration(TextTheme text, String? hint) =>
     InputDecoration(
       hintText: hint,

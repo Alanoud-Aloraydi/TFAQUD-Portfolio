@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.clock import ManualClock
+from app.core.clock import ManualClock
+from app.legal.policy import POLICY_VERSION
 from app.models import Account, CareCircle
 from integration_tests.helpers import Api, BIRTH, add_manager, count
 from integration_tests.helpers import error_code, offline_circle, run
@@ -26,11 +27,15 @@ def test_the_account_page_reads_the_real_account(
     assert response.status_code == 200
     assert response.json["account"] == {
         "id": owner.id.hex,
+        "email": owner.email,
+        "username": owner.username,
         "phone_number": owner.phone_number,
         "first_name": "Reem",
         "last_name": "Family",
         "display_name": "Reem",
         "profile_complete": True,
+        "policy_version": POLICY_VERSION,
+        "policy_accepted": False,
         "app_mode": "detailed",
         "birth_date": None,
         "city": None,

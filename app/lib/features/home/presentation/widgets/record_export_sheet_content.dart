@@ -6,13 +6,11 @@ import 'package:app/core/widgets/overlays/glass_menu_item.dart';
 import 'package:app/core/widgets/pickers/birth_date_sheet.dart';
 import 'package:app/features/home/domain/entities/export_period.dart';
 import 'package:app/features/home/domain/entities/record_export_data.dart';
-import 'package:app/features/home/presentation/cubit/record_export_collecting.dart';
+import 'package:app/features/home/presentation/cubit/record_export_state.dart';
 import 'package:app/features/home/presentation/widgets/record_export_sheet_body.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The export sheet's rows: the period, the parts of the record, why the
-/// last try failed, and the share button.
 class RecordExportSheetContent extends StatelessWidget {
   const RecordExportSheetContent({
     super.key,
@@ -47,7 +45,6 @@ class RecordExportSheetContent extends StatelessWidget {
       ),
       if (state.errorKey != null) ...[
         const SizedBox(height: AppSpacing.sm),
-        // Lined up with the text of the rows above.
         InsetText(
           context.tr(state.errorKey!),
           style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -67,8 +64,6 @@ class RecordExportSheetContent extends StatelessWidget {
   );
 }
 
-/// «الفترة»: a row that opens the glass menu of the ready-made spans and
-/// «فترة مخصصة», like every other menu of the app.
 class RecordExportRangeField extends StatelessWidget {
   const RecordExportRangeField({
     super.key,
@@ -125,8 +120,6 @@ class RecordExportRangeField extends StatelessWidget {
   }
 }
 
-/// The sections of «الملخص الصحي» the person includes, as rows with a check
-/// on each chosen one. The file always carries the full detail.
 class RecordExportOptionsList extends StatelessWidget {
   const RecordExportOptionsList({
     super.key,
@@ -137,7 +130,6 @@ class RecordExportOptionsList extends StatelessWidget {
 
   final RecordExportOptions options;
 
-  /// Without the patient's file loaded there is nothing to include for it.
   final bool hasMedicalFile;
   final ValueChanged<RecordExportOptions> onChanged;
 

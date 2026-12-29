@@ -6,10 +6,6 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/layout/plan_fact_row.dart';
 import 'package:flutter/material.dart';
 
-/// One titled group of a plan card's opened details: «الجدول», «عن الدواء»,
-/// «الأشخاص». Related facts sit together in one tinted box, divided by
-/// lines, as Apple groups them in its lists, so the eye finds a group
-/// first, then the fact.
 class PlanFactGroup extends StatelessWidget {
   const PlanFactGroup({super.key, required this.title, required this.children});
 
@@ -60,15 +56,11 @@ class PlanFactGroup extends StatelessWidget {
   );
 }
 
-/// The bordered box inside a plan or record card that groups what belongs
-/// together: the times, the target, the place. Same radius and padding in
-/// every card, so a medicine, a measurement and an appointment line up.
 class PlanInfoBox extends StatelessWidget {
   const PlanInfoBox({super.key, required this.child, this.emphasis = false});
 
   final Widget child;
 
-  /// A heavier border for a change that waits for later.
   final bool emphasis;
 
   @override

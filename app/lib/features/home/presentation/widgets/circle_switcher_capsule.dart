@@ -1,17 +1,15 @@
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/media/person_photo.dart';
-import 'package:app/core/network/circle_endpoints.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/navigation/glass_capsule_button.dart';
 import 'package:app/core/widgets/overlays/glass_menu_item.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The capsule of the circle switcher: the patient's photo, the circle's
-/// name and a down chevron.
 class CircleSwitcherCapsule extends StatelessWidget {
   const CircleSwitcherCapsule({
     super.key,
@@ -27,11 +25,9 @@ class CircleSwitcherCapsule extends StatelessWidget {
     final String name = selected.name;
     return GlassCapsuleButton(
       label: name,
-      // Display only here: editing the patient's photo happens in the
-      // circle tab, never from the switcher.
       leading: PersonPhoto(
         name: name,
-        photoPath: CircleEndpoints.patientPhoto(selected.id),
+        photo: PatientPhoto(selected.id),
         avatarCode: selected.patientAvatarCode,
         size: 26,
       ),
@@ -45,10 +41,6 @@ class CircleSwitcherCapsule extends StatelessWidget {
   }
 }
 
-/// Opens the circle menu from the capsule of [selected] and does what is
-/// picked: «إضافة دائرة», another circle, or nothing. [setMenuOpen] hides
-/// the capsule while the menu is open; [isMounted] says whether the
-/// capsule is still in the tree when the menu closes.
 Future<void> chooseCircle(
   BuildContext context, {
   required List<CareCircleSummary> circles,
@@ -76,12 +68,9 @@ Future<void> chooseCircle(
   }
 }
 
-/// What the menu returns for «إضافة دائرة». Circle ids never look like it.
+// Circle ids never look like it
 const String addCircleChoice = '\u0000add-circle';
 
-/// The glass menu of the circle switcher, grown out of its capsule: every
-/// circle, a check mark on [selectedId], and «إضافة دائرة» when
-/// [canAddCircle]. Returns the id picked, [addCircleChoice], or null.
 Future<String?> showCircleMenu(
   BuildContext context, {
   required List<CareCircleSummary> circles,
@@ -91,7 +80,6 @@ Future<String?> showCircleMenu(
 }) => showGlassMenu<String>(
   anchorContext: context,
   semanticLabel: context.tr('topbar.circles_title'),
-  // The capsule's own content, which blurs away as the glass grows.
   anchorContent: CircleMenuAnchor(name: name),
   sections: <List<GlassMenuItem<String>>>[
     <GlassMenuItem<String>>[
@@ -113,8 +101,6 @@ Future<String?> showCircleMenu(
   ],
 );
 
-/// The circle switcher capsule's own content, drawn at the top of its menu:
-/// the circle's name and the down chevron.
 class CircleMenuAnchor extends StatelessWidget {
   const CircleMenuAnchor({super.key, required this.name});
 

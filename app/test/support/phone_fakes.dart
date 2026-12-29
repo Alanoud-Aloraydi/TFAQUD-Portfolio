@@ -1,14 +1,26 @@
+import 'package:app/features/account/domain/usecases/signed_in_phone.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
+import 'package:app/core/media/kept_photos.dart';
+import 'package:app/core/media/photo_repository.dart';
+import 'package:flutter/foundation.dart';
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/core/errors/network_failures.dart';
+import 'package:app/features/push/domain/repositories/push_subscriptions.dart';
+import 'package:app/core/utils/watched.dart';
+
 import 'dart:async';
 
-import 'package:app/app/services/calendar_sync.dart';
-import 'package:app/app/services/permissions/app_permission.dart';
-import 'package:app/app/services/phone_notifications.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart';
-import 'package:app/app/services/remote_push.dart';
+import 'package:app/core/storage/shared_preferences_store.dart';
+import 'package:app/features/calendar_sync/domain/repositories/calendar_sync.dart';
+import 'package:app/features/push/domain/repositories/remote_push.dart';
+import 'package:app/features/reminders/domain/entities/app_permission.dart';
+import 'package:app/features/reminders/domain/repositories/phone_notifications.dart';
+import 'package:app/features/reminders/domain/usecases/dose_reminders.dart';
+import 'package:app/features/reminders/domain/usecases/reminders_enabled.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The phone's notifications, kept in memory: what is scheduled, how often
-/// the app asked for permission, and taps the test sends.
 class FakePhoneNotifications implements PhoneNotifications {
   final Map<int, ScheduledNotification> scheduled =
       <int, ScheduledNotification>{};
@@ -19,7 +31,6 @@ class FakePhoneNotifications implements PhoneNotifications {
   int cancelAlls = 0;
   String? launchTap;
 
-  /// The scheduled notifications, the soonest first.
   List<ScheduledNotification> get inOrder => scheduled.values.toList()
     ..sort(
       (ScheduledNotification a, ScheduledNotification b) =>
@@ -29,7 +40,6 @@ class FakePhoneNotifications implements PhoneNotifications {
   @override
   Future<void> initialize() async {}
 
-  /// What [permission] answers; granted unless a test sets another.
   AppPermission allowed = AppPermission.granted;
 
   @override
@@ -40,6 +50,18 @@ class FakePhoneNotifications implements PhoneNotifications {
 
   @override
   Future<AppPermission> permission() async => allowed;
+
+  bool onTime = true;
+  int onTimeRequests = 0;
+
+  @override
+  Future<bool> comesOnTime() async => onTime;
+
+  @override
+  Future<void> allowOnTime() async {
+    onTimeRequests++;
+    onTime = true;
+  }
 
   @override
   Future<Map<int, String>> pending() async => <int, String>{
@@ -74,13 +96,37 @@ class FakePhoneNotifications implements PhoneNotifications {
   }
 }
 
-/// The dose reminders, kept in memory: what was synced, refreshed, cleared
-/// and snoozed from a notification tap.
 class FakeDoseReminders extends Fake implements DoseReminders {
-  /// What [snoozeTap] answers.
+  FakeDoseReminders([FakePhoneNotifications? phone])
+    : phone = phone ?? FakePhoneNotifications();
+
+  final FakePhoneNotifications phone;
   bool result = true;
 
-  /// What [canRemindLater] answers: false while the notifications are off.
+  @override
+  Stream<String> get taps => phone.taps;
+
+  @override
+  String? takeLaunchTap() => phone.takeLaunchTap();
+
+  @override
+  final WatchedValue<AppPermission?> allowed = WatchedValue<AppPermission?>(
+    null,
+  );
+
+  @override
+  final RemindersEnabled enabled = RemindersEnabled(
+    const SharedPreferencesStore(),
+  );
+
+  @override
+  final WatchedValue<Map<String, TaskSnooze>> snoozes =
+      WatchedValue<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
+
+  @override
+  Future<AppPermission> refreshPermission() async =>
+      allowed.value ?? phone.allowed;
+
   bool remindLater = true;
   final List<String> snoozed = <String>[];
   final List<List<ReminderCircle>> synced = <List<ReminderCircle>>[];
@@ -104,14 +150,22 @@ class FakeDoseReminders extends Fake implements DoseReminders {
   Future<bool> canRemindLater() async => remindLater;
 
   @override
+  final WatchedValue<bool> onTime = WatchedValue<bool>(true);
+  bool offered = false;
+
+  @override
+  Future<bool> offerOnTime() async => offered;
+
+  @override
+  Future<void> allowOnTime() => phone.allowOnTime();
+
+  @override
   Future<bool> snoozeTap(String tap) async {
     snoozed.add(tap);
     return result;
   }
 }
 
-/// The calendar sync, kept in memory. [on] holds the switched-on
-/// `circleId:category` pairs; everything else is counted.
 class FakeCalendarSync extends Fake implements CalendarSync {
   FakeCalendarSync([Set<String>? on, this.access = AppPermission.granted])
     : on = on ?? <String>{};
@@ -121,16 +175,10 @@ class FakeCalendarSync extends Fake implements CalendarSync {
   int refreshes = 0;
   int clears = 0;
 
-  /// What the phone's calendar answers. A test of a refused calendar sets
-  /// it to [AppPermission.denied] before the ask, or to
-  /// [AppPermission.notAsked] to have [requestPermission] decide.
   AppPermission access;
 
-  /// What [requestPermission] gives once asked; null keeps [access].
   AppPermission? grantOnRequest;
 
-  /// How many times the phone was asked, so a test can tell «asked and
-  /// allowed» from «allowed all along».
   int requests = 0;
 
   @override
@@ -190,8 +238,6 @@ class FakeCalendarSync extends Fake implements CalendarSync {
   Future<void> clear() async => clears++;
 }
 
-/// The server's pushes (OneSignal), in memory: who signed in and out, the
-/// permission asks, and a subscription id the test sets with [register].
 class FakeRemotePush implements RemotePush {
   final StreamController<String> tapController =
       StreamController<String>.broadcast();
@@ -201,7 +247,6 @@ class FakeRemotePush implements RemotePush {
   int permissionRequests = 0;
   String? id;
 
-  /// OneSignal's servers give this phone [subscriptionId].
   void register(String subscriptionId) {
     id = subscriptionId;
     for (final RemotePushObserver observer in List.of(observers)) {
@@ -213,15 +258,20 @@ class FakeRemotePush implements RemotePush {
   Future<void> initialize() async {}
 
   @override
-  Future<void> signIn(String accountId) async => signIns.add(accountId);
+  Future<Result<void, Failure>> signIn(String accountId) async {
+    signIns.add(accountId);
+    return const Success(null);
+  }
 
   @override
-  Future<void> signOut() async => signOuts++;
+  Future<Result<void, Failure>> signOut() async {
+    signOuts++;
+    return const Success(null);
+  }
 
   @override
   String? get subscriptionId => id;
 
-  /// Whether OneSignal shows this phone the pushes (opted in).
   @override
   bool receivesPushes = true;
 
@@ -239,7 +289,6 @@ class FakeRemotePush implements RemotePush {
     return true;
   }
 
-  /// Each [setWanted], in order.
   final List<bool> wanted = <bool>[];
 
   @override
@@ -247,4 +296,47 @@ class FakeRemotePush implements RemotePush {
 
   @override
   Stream<String> get taps => tapController.stream;
+}
+
+class FakePushSubscriptions implements PushSubscriptions {
+  final List<String> sent = <String>[];
+  int tries = 0;
+  int failures = 0;
+
+  @override
+  Future<Result<bool, Failure>> register(
+    String subscriptionId, {
+    required bool receives,
+  }) async {
+    if (++tries <= failures) return const Error(NetworkFailure());
+    sent.add(subscriptionId);
+    return const Success(false);
+  }
+}
+
+class FakeSignedInPhone extends Fake implements SignedInPhone {
+  final List<List<CareCircleSummary>> kept = <List<CareCircleSummary>>[];
+  int refreshes = 0;
+
+  @override
+  Future<void> keep(String accountId, List<CareCircleSummary> circles) async =>
+      kept.add(circles);
+
+  @override
+  Future<void> refresh() async => refreshes++;
+}
+
+class FakePhotoCache implements PhotoCache, KeptPhotos {
+  int invalidations = 0;
+
+  @override
+  final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
+  @override
+  void invalidateCache() => invalidations++;
+
+  int forgotten = 0;
+
+  @override
+  Future<void> forget() async => forgotten++;
 }

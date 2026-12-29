@@ -5,10 +5,7 @@ import 'package:app/core/storage/token_storage.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
-/// Attaches the access token and renews it when the API reports it expired.
-///
-/// Queued renewal shares credentials only within the originating session.
-class AuthInterceptor extends QueuedInterceptor with AuthSessionScope {
+class AuthInterceptor extends QueuedInterceptor {
   AuthInterceptor(this._tokens);
 
   final TokenStorage _tokens;
@@ -16,18 +13,11 @@ class AuthInterceptor extends QueuedInterceptor with AuthSessionScope {
       StreamController<void>.broadcast();
   Dio? _plainDio;
 
-  /// Emits when the tokens were cleared because the session can no longer be
-  /// renewed. The user has to sign in again.
   Stream<void> get sessionEnded => _sessionEnded.stream;
 
-  @override
-  TokenStorage get tokens => _tokens;
+  Dio get _plain => _plainDio ??= Dio(buildApiOptions());
 
-  @override
-  Dio get plain => _plainDio ??= Dio(buildApiOptions());
-
-  @override
-  void notifySessionEnded() {
+  void _notifySessionEnded() {
     if (!_sessionEnded.isClosed) _sessionEnded.add(null);
   }
 
@@ -43,8 +33,8 @@ class AuthInterceptor extends QueuedInterceptor with AuthSessionScope {
     try {
       if (!ApiEndpoints.withoutAccessToken.contains(options.path)) {
         final token = await _tokens.readAccessToken();
-        if (!sameSession(options)) {
-          handler.reject(cancelled(options));
+        if (!_sameSession(options)) {
+          handler.reject(_cancelled(options));
           return;
         }
         if (token != null && token.isNotEmpty) {
@@ -63,7 +53,7 @@ class AuthInterceptor extends QueuedInterceptor with AuthSessionScope {
     ErrorInterceptorHandler handler,
   ) async {
     try {
-      await recover(err, handler);
+      await _recover(err, handler);
     } on TokenStorageException catch (error) {
       handler.reject(
         DioException(requestOptions: err.requestOptions, error: error),
@@ -71,29 +61,28 @@ class AuthInterceptor extends QueuedInterceptor with AuthSessionScope {
     }
   }
 
-  /// Returns a usable access token, or null when the session cannot be renewed.
-  /// Throws a [DioException] when the renewal request itself fails to complete.
-  Future<String?> renewedAccessToken(RequestOptions failed) async {
-    final String? current = await tokens.readAccessToken();
-    if (!sameSession(failed)) throw cancelled(failed);
-    // An earlier request in the queue may already have renewed the token.
+  Future<String?> _renewedAccessToken(RequestOptions failed) async {
+    final String? current = await _tokens.readAccessToken();
+    if (!_sameSession(failed)) throw _cancelled(failed);
+    // An earlier request in the queue may already have renewed the token
     if (current != null &&
         current.isNotEmpty &&
         failed.headers['Authorization'] != 'Bearer $current') {
       return current;
     }
 
-    final String? refresh = await tokens.readRefreshToken();
-    if (!sameSession(failed)) throw cancelled(failed);
+    final String? refresh = await _tokens.readRefreshToken();
+    if (!_sameSession(failed)) throw _cancelled(failed);
     if (refresh == null || refresh.isEmpty) return null;
 
     try {
-      final Response<dynamic> response = await plain.post<dynamic>(
+      final Response<dynamic> response = await _plain.post<dynamic>(
         AuthEndpoints.refreshToken,
         data: <String, String>{'refresh_token': refresh},
       );
       final Object? body = response.data;
       final Object? token = body is Map ? body['access_token'] : null;
+      final Object? following = body is Map ? body['refresh_token'] : null;
       if (token is! String || token.isEmpty) {
         throw DioException(
           requestOptions: failed,
@@ -101,26 +90,27 @@ class AuthInterceptor extends QueuedInterceptor with AuthSessionScope {
           error: const FormatException('Missing refreshed access token.'),
         );
       }
-      await tokens.saveAccessToken(
+      await _tokens.renewTokens(
         token,
+        refreshToken: following is String ? following : null,
         expectedRevision: failed.extra[authRevisionKey] as int,
       );
-      if (!sameSession(failed)) throw cancelled(failed);
+      if (!_sameSession(failed)) throw _cancelled(failed);
       return token;
     } on DioException catch (error) {
-      // The API rejected the refresh token: the session is over.
+      // The API rejected the refresh token so the session is over
       if (error.response?.statusCode == 401) return null;
       rethrow;
     }
   }
 
-  Future<void> retry(
+  Future<void> _retry(
     RequestOptions request,
     String token,
     ErrorInterceptorHandler handler,
   ) async {
-    if (!sameSession(request)) {
-      handler.reject(cancelled(request));
+    if (!_sameSession(request)) {
+      handler.reject(_cancelled(request));
       return;
     }
     final RequestOptions retry = request.copyWith(
@@ -131,27 +121,26 @@ class AuthInterceptor extends QueuedInterceptor with AuthSessionScope {
       extra: <String, dynamic>{...request.extra, authRetriedKey: true},
     );
     try {
-      final response = await plain.fetch<dynamic>(retry);
-      if (!sameSession(request)) {
-        handler.reject(cancelled(request));
+      final response = await _plain.fetch<dynamic>(retry);
+      if (!_sameSession(request)) {
+        handler.reject(_cancelled(request));
         return;
       }
       handler.resolve(response);
     } on DioException catch (error) {
-      if (!sameSession(request)) {
-        handler.reject(cancelled(request));
+      if (!_sameSession(request)) {
+        handler.reject(_cancelled(request));
         return;
       }
       if (error.response?.statusCode == 401 &&
           authSessionEndingCodes.contains(apiErrorCode(error.response?.data))) {
-        await endSession(request);
+        await _endSession(request);
       }
       handler.reject(error);
     }
   }
 
-  /// Decides whether a failed request is renewed, retried or ends the session.
-  Future<void> recover(
+  Future<void> _recover(
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
@@ -164,8 +153,8 @@ class AuthInterceptor extends QueuedInterceptor with AuthSessionScope {
       handler.next(err);
       return;
     }
-    if (!sameSession(request)) {
-      handler.next(cancelled(request));
+    if (!_sameSession(request)) {
+      handler.next(_cancelled(request));
       return;
     }
 
@@ -173,73 +162,60 @@ class AuthInterceptor extends QueuedInterceptor with AuthSessionScope {
     if (code == ApiErrorCodes.accessTokenExpired) {
       final String? token;
       try {
-        token = await renewedAccessToken(request);
+        token = await _renewedAccessToken(request);
       } on DioException catch (error) {
         handler.next(error);
         return;
       }
-      if (!sameSession(request)) {
-        handler.next(cancelled(request));
+      if (!_sameSession(request)) {
+        handler.next(_cancelled(request));
         return;
       }
       if (token == null) {
-        await endSession(request);
+        await _endSession(request);
         handler.next(err);
         return;
       }
-      await retry(request, token, handler);
+      await _retry(request, token, handler);
       return;
     }
 
     if (authSessionEndingCodes.contains(code)) {
-      await endSession(request);
+      await _endSession(request);
     }
     handler.next(err);
   }
+
+  bool _sameSession(RequestOptions request) =>
+      request.extra[authRevisionKey] == _tokens.revision;
+
+  DioException _cancelled(RequestOptions request) =>
+      DioException(requestOptions: request, type: DioExceptionType.cancel);
+
+  Future<void> _endSession(RequestOptions request) async {
+    if (!_sameSession(request)) return;
+    final revision = _tokens.revision;
+    await _tokens.clear(expectedRevision: revision);
+    if (_tokens.revision == revision + 1) _notifySessionEnded();
+  }
 }
 
-/// The sign-in routes of the API (backend/app/auth/routes.py): the code by
-/// SMS, the session and its renewal.
 abstract final class AuthEndpoints {
   static const String refreshToken = '/auth/refresh';
   static const String signOut = '/auth/sign-out';
   static const String session = '/auth/session';
   static const String requestCode = '/auth/request-code';
   static const String verifyCode = '/auth/verify-code';
+  static const String identity = '/auth/identity';
+  static const String confirmEmail = '/auth/confirm-email';
 }
 
 const String authRetriedKey = 'auth_retried';
 const String authRevisionKey = 'auth_session_revision';
 
-/// 401 codes after which the stored tokens can no longer be used.
 const Set<String> authSessionEndingCodes = <String>{
   ApiErrorCodes.missingToken,
   ApiErrorCodes.invalidToken,
   ApiErrorCodes.sessionRevoked,
   ApiErrorCodes.invalidRefreshToken,
 };
-
-/// What the auth interceptor parts share: the tokens, the plain client and
-/// the session checks.
-mixin AuthSessionScope {
-  TokenStorage get tokens;
-
-  /// Client without the interceptor, for the renewal and the retry.
-  Dio get plain;
-
-  /// Emits when the tokens were cleared and the user has to sign in again.
-  void notifySessionEnded();
-
-  bool sameSession(RequestOptions request) =>
-      request.extra[authRevisionKey] == tokens.revision;
-
-  DioException cancelled(RequestOptions request) =>
-      DioException(requestOptions: request, type: DioExceptionType.cancel);
-
-  Future<void> endSession(RequestOptions request) async {
-    if (!sameSession(request)) return;
-    final revision = tokens.revision;
-    await tokens.clear(expectedRevision: revision);
-    if (tokens.revision == revision + 1) notifySessionEnded();
-  }
-}

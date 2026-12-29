@@ -18,8 +18,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The fields and the save button. It is created once the file is loaded and
-/// keeps the typed text, which starts from the saved values.
 class MedicalFileEditForm extends StatefulWidget {
   const MedicalFileEditForm({
     super.key,
@@ -30,11 +28,8 @@ class MedicalFileEditForm extends StatefulWidget {
 
   final MedicalFileEditState state;
 
-  /// Where to go once the file is saved, when the page was opened on its way
-  /// somewhere; `null` goes back to the page under this one.
   final String? savedTo;
 
-  /// The medical file, for a save with no page under this one.
   final String fileRoute;
 
   @override
@@ -47,8 +42,6 @@ class _EditFormState extends State<MedicalFileEditForm> {
   @override
   void didUpdateWidget(MedicalFileEditForm oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // The typed text of «أخرى» is cleared in the state when «أخرى» is
-    // turned off or «لا توجد حساسية» is chosen; the fields follow it.
     _fields.syncWith(widget.state.form);
   }
 
@@ -67,8 +60,6 @@ class _EditFormState extends State<MedicalFileEditForm> {
   );
 }
 
-/// The text under a group of chips that «أخرى» asks for. [invalid] marks it
-/// red once the person tried to save it empty.
 class MedicalOtherField extends StatelessWidget {
   const MedicalOtherField({
     super.key,
@@ -92,8 +83,6 @@ class MedicalOtherField extends StatelessWidget {
   );
 }
 
-/// The questions of the medical file, scrolling, with «حفظ» under them that
-/// stays in place.
 class MedicalFileEditBody extends StatelessWidget {
   const MedicalFileEditBody({
     super.key,
@@ -143,9 +132,6 @@ class MedicalFileEditBody extends StatelessWidget {
   }
 }
 
-/// Saves the medical file and, once it is saved, says so and leaves: for
-/// [savedTo] when the page was opened on its way somewhere, else back to
-/// the page under this one, else to the file itself.
 Future<void> saveMedicalFile(
   BuildContext context,
   MedicalFileEditCubit cubit, {
@@ -166,9 +152,6 @@ Future<void> saveMedicalFile(
   }
 }
 
-/// Everything the edit page scrolls through, in order: who the patient is,
-/// then the questions about them. A refused save is a toast, but for the
-/// birth date, which is shown under its field.
 List<Widget> medicalFileEditSections(
   BuildContext context, {
   required MedicalFileEditState state,
@@ -192,7 +175,6 @@ List<Widget> medicalFileEditSections(
   ),
 ];
 
-/// «فصيلة الدم»: one chip per blood type, one of them chosen.
 Widget bloodTypeSection(
   BuildContext context, {
   required MedicalForm form,
@@ -209,8 +191,6 @@ Widget bloodTypeSection(
   ),
 );
 
-/// «الأمراض المزمنة»: the chips, «لا يوجد» and «أخرى» among them, and the
-/// text «أخرى» asks for.
 Widget conditionsSection(
   BuildContext context, {
   required MedicalFileEditState state,

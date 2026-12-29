@@ -3,9 +3,6 @@ import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/measurements/domain/entities/measurement_occurrence.dart';
 import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 
-/// The wall times of every task of [today]: its doses, readings and
-/// visits, answered or not. A visit past its time stays the task of the
-/// moment until the next of these comes (`overtakenAt`).
 List<DateTime> dayTaskTimes(
   DateTime today, {
   required Iterable<DoseOccurrence> doses,

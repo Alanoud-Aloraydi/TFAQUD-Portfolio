@@ -1,5 +1,3 @@
-"""Browser access (CORS): only in development, only for this computer."""
-
 import pytest
 
 from app import create_app
@@ -37,8 +35,6 @@ def test_the_browser_check_before_a_call_is_answered(dev_client):
 
 
 def test_the_browser_may_use_every_method_the_api_has(dev_client):
-    # A method missing here is blocked by Chrome before the call leaves the
-    # page, and the app only sees "no internet connection".
     used = {
         method
         for rule in dev_client.application.url_map.iter_rules()
@@ -67,7 +63,6 @@ def test_addresses_of_this_computer_are_allowed(dev_client, origin):
 
 
 def test_error_answers_carry_the_headers_too(dev_client):
-    # The page can only read an error if the error answer is allowed as well.
     response = dev_client.post(URL, json={}, headers={"Origin": ORIGIN})
 
     assert response.status_code == 422

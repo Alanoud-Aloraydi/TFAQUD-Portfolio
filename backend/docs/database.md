@@ -1,8 +1,9 @@
 # The database
 
-PostgreSQL 18 holds everything the server keeps. There are 31 tables.
+PostgreSQL 18 holds everything the server keeps. There are 33 tables.
 The SQLAlchemy models in `app/models` describe them, and they match the
-migrated database exactly (the same columns, checks, indexes and comments).
+migrated database (the same columns, checks, indexes and comments), except
+the functions and triggers, which only the migrations create.
 
 ## The tables
 
@@ -13,11 +14,12 @@ a `date` in the patient's own time zone (`care_circle.time_zone`).
 
 | Table | One row is |
 |---|---|
-| `account` | A person, known by one phone number. The names, birth date, city and avatar come from onboarding. `app_mode` is `detailed` or `simplified`, and once set it never changes. |
-| `account_photo` | The account's own photo, as a cropped PNG. |
-| `account_session` | One sign-in: the hash of its refresh token, and the phone's OneSignal subscription. It ends when it is signed out (`revoked_at`). |
-| `otp_request` | A request for a sign-in code to a phone number. The code itself is never stored. |
-| `otp_send` | One SMS sent for a request, with its state. |
+| `account` | A person, known by one verified email and one username. The phone number is optional and nobody verifies it. `policy_version` and `policy_accepted_at` are the terms and privacy policy they agreed to. The names, birth date, city and avatar come from onboarding. `app_mode` is `detailed` or `simplified`, and once set it never changes. |
+| `account_identity` | One Google or Apple sign-in of an account, by the provider's id of the person. Apple's refresh token ends that sign-in when the account is deleted. |
+| `account_photo` | Which file is the account's own photo. |
+| `account_session` | One sign-in: the hashes of its refresh token and of the one before it, and the phone's OneSignal subscription. It ends when it is signed out (`revoked_at`). |
+| `otp_request` | A request for a sign-in code to an email. Only a hash of the last code is stored. |
+| `otp_send` | One email sent for a request, with its state. |
 
 ### Circles (`app/models/circle.py`, `circle_request.py`, `medical.py`)
 
@@ -25,8 +27,8 @@ a `date` in the patient's own time zone (`care_circle.time_zone`).
 |---|---|
 | `care_circle` | A circle, which is one patient. A patient with an account is that account (`account_id`); a patient without one keeps their own names here. It also holds the zone, the place, the blood type and whether conditions and allergies were answered. |
 | `care_circle_manager` | An account that manages a circle, and what it may edit there. |
-| `care_circle_photo` | The photo of a patient without an account. |
-| `care_circle_invitation` | An invitation to manage a circle, sent to a phone number. |
+| `care_circle_photo` | Which file is the photo of a patient without an account. |
+| `care_circle_invitation` | An invitation to manage a circle: the email or username it was sent to (`addressee`), and that account once it has one. |
 | `care_circle_request` | A request to make a circle for a patient who has an account. The patient's acceptance is their consent. |
 | `patient_condition` | One chronic condition of the patient. |
 | `patient_allergy` | One allergy of the patient (a medicine or a food). |
@@ -38,7 +40,7 @@ a `date` in the patient's own time zone (`care_circle.time_zone`).
 |---|---|
 | `medication_plan` | A medicine of the patient. Stopping it sets `stopped_at`. |
 | `medication_plan_version` | One version of a medicine. A version never changes: an edit makes a new version from a day on. |
-| `medication_plan_photo` | The photo of a medicine. |
+| `medication_plan_photo` | Which file is the photo of a medicine. |
 | `medication_schedule` | One dose time of a version: weekly, monthly, or every few days. |
 | `medication_schedule_day` | A weekday of a weekly dose time (1 Monday to 7 Sunday). |
 | `medication_schedule_month_day` | A day of the month of a monthly dose time. |
@@ -65,16 +67,23 @@ No table keeps a target.
 
 | Table | One row is |
 |---|---|
-| `appointment` | A visit, with its kind, day, time and place, and its status: `scheduled`, `completed` or `cancelled`. |
+| `appointment` | A visit (`series_id` only groups the visits made together, it has no table), with its kind, day, time and place, and its status: `scheduled`, `completed` or `cancelled`. |
 | `appointment_companion` | A member who goes with the patient to a visit. |
-| `appointment_visit` | The visit paper of an attended visit: its summary, recommendations, follow-up and voice note. |
+| `appointment_visit` | The visit paper of an attended visit: its summary, recommendations, follow-up, and which file is its voice note. |
 
 ### Reminders (`app/models/notification.py`)
 
 | Table | One row is |
 |---|---|
-| `notification_log` | A push that the scheduled scan sent, so that it never goes twice. |
+| `notification_log` | A push of the scheduled scan: sent, or still being tried (`retry_at`), so that it is never lost and never goes twice. |
+| `push_outbox` | A push about something a member did (a skipped dose, an invitation), saved with the change itself until it reaches one account. |
 | `task_snooze` | A task put off with «ذكّرني لاحقًا», and when to remind again. |
+
+### Files (`app/models/file.py`)
+
+| Table | One row is |
+|---|---|
+| `stored_file` | A photo or a voice note. `data` holds its bytes until the bucket has them, and then it is null. Without a bucket the bytes stay here. A file never changes: a new photo is a new file. |
 
 ## Rules the database keeps
 
@@ -93,11 +102,13 @@ for good, the rows that nothing reads any more:
 |---|---|
 | Sign-in code requests, with their sends | 30 days |
 | Notification claims (`notification_log`) | 14 days |
+| Pushes that could not be sent (`push_outbox`) | 6 hours |
 | Sessions that were signed out | 30 days |
 | Snoozes whose reminder time and day passed | 2 days |
 | Invitations that were declined or cancelled | 30 days (the bell shows 30 days) |
 | Requests that were declined, cancelled or superseded | 30 days |
 | Dose records and extra doses | 3 months |
+| Files that no photo or visit names any more, here and in the bucket | the next scan (`tidy_files` in `app/files/service.py`) |
 
 An accepted invitation and a completed request stay: they record who joined
 a circle and that the patient agreed. Everything else stays until its
@@ -112,6 +123,10 @@ The tables are made and changed only by migrations (`migrations/versions`).
 | `0070` | The whole database in one step (`0070_schema.sql`). It replaces the first 70 migrations, so a database made before it is already at 0070. |
 | `0071` | Removes what nothing read: the old `measurement_target` table, the four old target columns of plan versions and readings, and `task_snooze.snoozed_at`. |
 | `0072` | Removes `care_circle.latitude` and `longitude`: the weather follows the account's own city, whose centre the server reads from the city list (`app.cities`). |
+| `0073` | Checks the appointment reminder lead, allows one open version per measurement plan, drops the duplicate reading key and appointment index, adds the reading list and purge indexes, and requires an answer time on answered requests and invitations. |
+| `0074` | Adds `push_outbox`, and when to try an unsent push again to `notification_log` and `task_snooze`. |
+| `0075` | Adds `stored_file`, and moves to it the bytes of the photos and voice notes from the rows of their owners. |
+| `0076` | Adds `account_session.previous_refresh_hash`: a refresh replaces the token, and the one before works until the new one is used. |
 
 A new change is a new migration that comes after the last one. Never edit a
 migration that already ran on the server.

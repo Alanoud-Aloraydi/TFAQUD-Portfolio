@@ -2,7 +2,6 @@ import 'package:app/features/measurements/domain/entities/measurement.dart';
 import 'package:app/features/measurements/domain/entities/measurement_occurrence.dart';
 import 'package:equatable/equatable.dart';
 
-/// The day's measurement tasks on screen.
 class MeasurementTasksState extends Equatable {
   const MeasurementTasksState({
     this.status = MeasurementLoadStatus.initial,

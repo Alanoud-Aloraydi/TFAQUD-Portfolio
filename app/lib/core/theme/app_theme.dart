@@ -11,12 +11,6 @@ import 'package:app/core/theme/materials/surface_style.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// The TFAQUD theme (design system "TFAQUD"): light only, plus the variant the
-/// app uses when iOS Increase Contrast is on.
-///
-/// [ColorScheme.primary] is ink: Material paints text, icons, selection marks
-/// in it. Filled actions have their own green brand roles so inline text
-/// and small selection marks retain readable contrast.
 abstract class AppTheme {
   AppTheme._();
 
@@ -46,21 +40,14 @@ abstract class AppTheme {
       listTileTheme: AppSurfaceThemes.listTile(tokens),
       checkboxTheme: AppSelectionThemes.checkbox(tokens),
       radioTheme: AppSelectionThemes.radio,
-      // iOS shows a press as a short dim, not a ripple.
       splashFactory: NoSplash.splashFactory,
-      // iOS push and pop (with the swipe back) on every platform, the web
-      // preview included, so testing in Chrome feels like the phone.
       pageTransitionsTheme: iosPageTransitions,
-      // The back and close buttons Material draws by itself (the app bar of
-      // a medicine's pages) use Apple's symbols, as every icon in the app.
       actionIconTheme: ActionIconThemeData(
         backButtonIconBuilder: (BuildContext context) =>
             const Icon(ArrowIcons.back),
         closeButtonIconBuilder: (BuildContext context) =>
             const Icon(ActionIcons.x),
       ),
-      // Cupertino widgets (pickers, action sheets, dialogs) use the app font
-      // and ink instead of the system blue.
       cupertinoOverrideTheme: const NoDefaultCupertinoThemeData(
         primaryColor: AppSemanticColors.textPrimary,
         scaffoldBackgroundColor: AppSemanticColors.background,
@@ -76,12 +63,9 @@ abstract class AppTheme {
 
   static final ThemeData lightTheme = _build(AppTokens.light);
 
-  /// Used by MaterialApp when iOS Increase Contrast is on: secondary text and
-  /// status words turn ink, control borders turn slate.
   static final ThemeData highContrastTheme = _build(AppTokens.contrast);
 }
 
-/// iOS push and pop on every platform.
 const PageTransitionsTheme iosPageTransitions = PageTransitionsTheme(
   builders: <TargetPlatform, PageTransitionsBuilder>{
     TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -93,7 +77,6 @@ const PageTransitionsTheme iosPageTransitions = PageTransitionsTheme(
   },
 );
 
-/// Shared field themes for the current application appearance.
 abstract class AppFieldThemes {
   AppFieldThemes._();
 
@@ -104,8 +87,6 @@ abstract class AppFieldThemes {
     );
   }
 
-  /// Fields: 52 high (a 28 line, 12 above and below), radius-s, a control
-  /// border; focus and error are 2px.
   static InputDecorationThemeData inputDecoration(AppTokens tokens) {
     return InputDecorationThemeData(
       filled: true,
@@ -117,8 +98,7 @@ abstract class AppFieldThemes {
       focusedBorder: _outline(tokens.focus, 2),
       errorBorder: _outline(tokens.error, 2),
       focusedErrorBorder: _outline(tokens.error, 2),
-      // Every style names the app font: a component style that leaves it out
-      // can fall back to the system font.
+      // A component style without the app font falls back to the system font
       hintStyle: TextStyle(
         fontFamily: AppTextTheme.fontFamily,
         color: tokens.textSecondary,
@@ -155,7 +135,6 @@ abstract class AppFieldThemes {
   }
 }
 
-/// Shared feedback themes for the current application appearance.
 abstract class AppFeedbackThemes {
   AppFeedbackThemes._();
 
@@ -178,11 +157,9 @@ abstract class AppFeedbackThemes {
   );
 }
 
-/// Shared surface themes for the current application appearance.
 abstract class AppSurfaceThemes {
   AppSurfaceThemes._();
 
-  /// Opaque cards on canvas: surface, radius-l, a 1px line edge, no shadow.
   static final CardThemeData card = CardThemeData(
     color: AppSemanticColors.surfaceContent,
     elevation: 0,
@@ -226,7 +203,6 @@ abstract class AppSurfaceThemes {
   }
 }
 
-/// Shared selection themes for the current application appearance.
 abstract class AppSelectionThemes {
   AppSelectionThemes._();
 
@@ -236,9 +212,6 @@ abstract class AppSelectionThemes {
       selectedColor: AppSemanticColors.selectedSurface,
       checkmarkColor: AppSemanticColors.textPrimary,
       disabledColor: AppSemanticColors.borderSubtle,
-      // A chosen chip's line is a deeper shade of its own violet fill,
-      // not a grey ruled around it. An unchosen chip is white, so it
-      // keeps the control grey that makes it read as a thing to press.
       side: WidgetStateBorderSide.resolveWith(
         (Set<WidgetState> states) => BorderSide(
           color: states.contains(WidgetState.selected)
@@ -248,9 +221,7 @@ abstract class AppSelectionThemes {
       ),
       shape: const StadiumBorder(),
       showCheckmark: true,
-      // The chip theme's label style replaces Material's default, so it must
-      // name the app font itself; without it the options of «الأمراض
-      // المزمنة» and «الحساسية» showed in the system font.
+      // The chip label style replaces the default so it must name the app font
       labelStyle: const TextStyle(
         fontFamily: AppTextTheme.fontFamily,
         color: AppSemanticColors.textPrimary,

@@ -1,3 +1,4 @@
+import 'package:app/core/constants/plan_status.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/localization/medication_format.dart';
@@ -6,7 +7,6 @@ import 'package:app/core/widgets/display/weekday_strip.dart';
 import 'package:app/core/widgets/feedback/app_toast.dart';
 import 'package:app/core/widgets/layout/plan_facts.dart';
 import 'package:app/core/widgets/overlays/app_alert.dart';
-import 'package:app/core/widgets/status/plan_status_badge.dart';
 import 'package:app/core/widgets/status/status_badge.dart';
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
@@ -17,11 +17,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// What a medicine's plan card opens, in groups: «الجدول» (each time in
-/// bold with its dose and days), «عن الدواء» (the reason, the instructions,
-/// when a dose counts as missed), «الأشخاص» (who added and last changed it,
-/// with their pictures), and, for a member who manages medicines, «إيقاف
-/// الدواء» in red while the plan runs or is still to come.
 List<Widget> medicationPlanDetails(
   BuildContext context, {
   required String circleId,
@@ -57,9 +52,6 @@ List<Widget> medicationPlanDetails(
   ];
 }
 
-/// «الأشخاص»: who added the medicine and who changed it last, with their
-/// pictures. The last editor is left out while it is the person who added
-/// it, so one name is not read twice.
 Widget medicationPeopleGroup(
   BuildContext context, {
   required String circleId,
@@ -89,26 +81,20 @@ Widget medicationPeopleGroup(
   );
 }
 
-/// Which plans «السجل» shows: every one, the ones still running, or the
-/// ones already behind.
 enum MedicationRecordFilter {
   all,
   current,
   previous;
 
-  /// Whether [plan] belongs in the list on [today].
   bool keeps(MedicationPlan plan, DateTime today) => switch (this) {
     all => true,
     current => !plan.isPreviousOn(today),
     MedicationRecordFilter.previous => plan.isPreviousOn(today),
   };
 
-  /// The key of its words, under `medications.filter`.
   String get labelKey => 'medications.filter.$name';
 }
 
-/// One schedule of a medicine in its opened details: the time in bold, the
-/// dose as a badge at the end, and the days it repeats on under the time.
 class MedicationScheduleLine extends StatelessWidget {
   const MedicationScheduleLine({super.key, required this.schedule});
 
@@ -144,8 +130,6 @@ class MedicationScheduleLine extends StatelessWidget {
   }
 }
 
-/// Asks to confirm, then stops [plan] and says how it went; true once it
-/// is stopped. [context] must stay mounted while the answer is awaited.
 Future<bool> discontinueMedication(
   BuildContext context,
   MedicationPlan plan,

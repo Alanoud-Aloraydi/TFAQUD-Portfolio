@@ -3,10 +3,6 @@ import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 import 'package:app/features/medications/domain/entities/extra_dose.dart';
 import 'package:app/features/medications/domain/entities/medication_version.dart';
 
-/// One dose in «سجل الجرعات»: a dose of a dose time, or one more of
-/// «سجّل جرعة الآن». [day] is the patient's day it sits under, [at] its
-/// wall-clock moment for the order, and [recorder] who recorded it, for
-/// the filter.
 sealed class DoseHistoryEntry {
   const DoseHistoryEntry();
 
@@ -43,14 +39,12 @@ final class ScheduledDoseEntry extends DoseHistoryEntry {
   );
 }
 
-/// An extra dose, with the medicine it was of as its page shows it.
 final class ExtraDoseEntry extends DoseHistoryEntry {
   const ExtraDoseEntry(this.dose, this.medicine, {required this.at});
 
   final ExtraDose dose;
   final MedicationVersion medicine;
 
-  /// When it was taken, on the patient's wall clock.
   @override
   final DateTime at;
 
@@ -62,8 +56,6 @@ final class ExtraDoseEntry extends DoseHistoryEntry {
       (dose.recordedByAccountId, dose.recordedByName);
 }
 
-/// [doses] and [extras] of [medicine] in one history, newest first. Only
-/// the extras from [from] on: the days before are not read yet («أقدم»).
 List<DoseHistoryEntry> doseHistoryEntries(
   PatientClock clock, {
   required Iterable<DoseOccurrence> doses,

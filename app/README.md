@@ -38,8 +38,7 @@ The tests cover every feature under `lib/features/`, the token handling (header 
 
 ## Structure
 
-The app follows the Cleany layout (feature-based clean architecture). The
-full rules are in `docs/code-conventions.md`.
+The app follows the Cleany layout (feature-based clean architecture).
 
 ```text
 lib/

@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 import pytest
 from sqlalchemy.orm import Session
 
-from app.clock import ManualClock
-from app.database import db
+from app.core.clock import ManualClock
+from app.core.database import db
 from app.models import PatientCondition
 from integration_tests.helpers import offline_circle
 from integration_tests.test_measurement_times import plan

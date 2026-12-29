@@ -1,10 +1,6 @@
 import 'package:app/core/constants/app_icons.dart';
 import 'package:flutter/widgets.dart';
 
-/// A tab of the bottom bar: its label, its icons (filled while selected,
-/// outlined otherwise), and the names of the same drawings in the iOS
-/// asset catalog for the native bar ([symbol], [selectedSymbol]). They are
-/// images, not system symbols: iOS fills every system symbol of a tab bar.
 typedef ShellTab = ({
   String labelKey,
   IconData icon,

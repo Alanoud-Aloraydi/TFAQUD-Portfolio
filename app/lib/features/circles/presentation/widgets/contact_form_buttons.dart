@@ -1,19 +1,18 @@
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/media/photo_ref.dart';
+import 'package:app/features/circles/presentation/cubit/contact_choice.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/media/person_photo.dart';
-import 'package:app/core/media/person_photo_editor.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/buttons/pill_button.dart';
-import 'package:app/features/circles/presentation/cubit/contact_deleting.dart';
 import 'package:app/features/circles/presentation/cubit/contact_form.dart';
 import 'package:app/features/circles/presentation/widgets/contact_form_props.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «حفظ» and «إلغاء» side by side, and «حذف» under them for a contact that
-/// already exists.
 List<Widget> contactFormButtons(
   BuildContext context,
   ContactFormProps props,
@@ -47,8 +46,6 @@ List<Widget> contactFormButtons(
     const SizedBox(height: AppSpacing.sm),
     Align(
       alignment: AlignmentDirectional.centerStart,
-      // Deleting is a destructive action: the error red. No start padding,
-      // so the trash sits on the card's content edge.
       child: TextButton.icon(
         onPressed: props.form.saving ? null : props.onDelete,
         icon: const Icon(ActionIcons.trash, size: AppSizes.iconSmall),
@@ -62,8 +59,6 @@ List<Widget> contactFormButtons(
   ],
 ];
 
-/// The circle's members a new contact can be picked from: a tap fills the
-/// name and the number with theirs. Empty for a contact that already exists.
 List<Widget> contactMemberChoices(
   BuildContext context,
   ContactFormProps props, {
@@ -95,8 +90,6 @@ List<Widget> contactMemberChoices(
   ];
 }
 
-/// One circle member to pick: their picture and name in a pill, marked when
-/// the form holds their name and number.
 class ContactMemberChip extends StatelessWidget {
   const ContactMemberChip({
     super.key,
@@ -153,7 +146,6 @@ class ContactMemberChip extends StatelessWidget {
   );
 }
 
-/// The picture of a circle member inside the pill that picks them.
 class ContactChoicePhoto extends StatelessWidget {
   const ContactChoicePhoto({
     super.key,
@@ -161,7 +153,6 @@ class ContactChoicePhoto extends StatelessWidget {
     required this.circleId,
   });
 
-  /// Small enough to sit inside a pill the height of a touch area.
   static const double size = 32;
 
   final ContactChoice choice;
@@ -172,9 +163,9 @@ class ContactChoicePhoto extends StatelessWidget {
     borderRadius: BorderRadius.circular(AppRadius.capsule),
     child: PersonPhoto(
       name: choice.name,
-      photoPath: choice.accountId == null
-          ? ''
-          : personPhotoPath(circleId, choice.accountId),
+      photo: choice.accountId == null
+          ? null
+          : PhotoRef.person(circleId, choice.accountId),
       avatarCode: choice.avatarCode,
       size: size,
     ),

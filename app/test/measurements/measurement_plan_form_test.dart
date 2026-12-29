@@ -1,7 +1,12 @@
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/core/network/repository_guard.dart';
+
 import 'dart:async';
 
 import 'package:app/core/widgets/forms/missed_after_field.dart';
 import 'package:app/core/widgets/pickers/ruler_picker.dart';
+import 'package:app/features/measurements/data/models/measurement_plan_draft_model.dart';
 import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
 import 'package:app/features/measurements/domain/entities/measurement_plan_draft.dart';
@@ -9,7 +14,8 @@ import 'package:app/features/measurements/domain/entities/normal_range.dart';
 import 'package:app/features/measurements/domain/repositories/measurements_repository.dart';
 import 'package:app/features/measurements/domain/usecases/measurements_use_case.dart';
 import 'package:app/features/measurements/presentation/cubit/measurement_plans_cubit.dart';
-import 'package:app/features/measurements/presentation/pages/measurement_plan_form_filling.dart';
+import 'package:app/features/measurements/presentation/cubit/measurement_ranges_cubit.dart';
+import 'package:app/features/measurements/presentation/pages/measurement_plan_form_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -20,25 +26,27 @@ import 'package:go_router/go_router.dart';
 import '../support/normal_ranges.dart';
 import '../support/widget_harness.dart';
 
-/// No plans yet; remembers the plans the form saves.
-class _Measurements extends Fake implements MeasurementsRepository {
+class _Measurements extends Fake
+    with RepositoryGuard
+    implements MeasurementsRepository {
   final List<MeasurementPlanDraft> created = <MeasurementPlanDraft>[];
 
   @override
   Stream<String> get changes => const Stream<String>.empty();
 
   @override
-  Future<List<MeasurementPlan>> plans(String circleId) async =>
-      const <MeasurementPlan>[];
+  Future<Result<List<MeasurementPlan>, Failure>> plans(String circleId) =>
+      guard(() async => const <MeasurementPlan>[]);
 
   @override
-  Future<NormalRanges> ranges(String circleId) async => generalRanges();
+  Future<Result<NormalRanges, Failure>> ranges(String circleId) =>
+      guard(() async => generalRanges());
 
   @override
-  Future<MeasurementPlan> createPlan(
+  Future<Result<MeasurementPlan, Failure>> createPlan(
     String circleId,
     MeasurementPlanDraft draft,
-  ) async {
+  ) => guard(() async {
     created.add(draft);
     return MeasurementPlan(
       id: 'plan-1',
@@ -53,19 +61,18 @@ class _Measurements extends Fake implements MeasurementsRepository {
       ),
       history: const <MeasurementVersion>[],
     );
-  }
+  });
 }
 
 void main() {
   setUpAll(initTestLocalization);
 
-  /// The form for a new plan, opened over a home page so that leaving it
-  /// has somewhere to go.
   Future<_Measurements> open(WidgetTester tester) async {
     final _Measurements repository = _Measurements();
-    // The form reads the normal ranges itself.
-    GetIt.I.registerSingleton<MeasurementsRepository>(repository);
-    addTearDown(() => GetIt.I.unregister<MeasurementsRepository>());
+    GetIt.I.registerFactory<MeasurementRangesCubit>(
+      () => MeasurementRangesCubit(MeasurementsUseCase(repository)),
+    );
+    addTearDown(() => GetIt.I.unregister<MeasurementRangesCubit>());
     final MeasurementPlansCubit cubit = MeasurementPlansCubit(
       MeasurementsUseCase(repository),
     );
@@ -79,11 +86,15 @@ void main() {
         ),
         GoRoute(
           path: '/form',
-          builder: (context, state) =>
-              BlocProvider<MeasurementPlansCubit>.value(
-                value: cubit,
-                child: const MeasurementPlanFormPage(circleId: 'c-1'),
+          builder: (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider<MeasurementPlansCubit>.value(value: cubit),
+              BlocProvider(
+                create: (_) => GetIt.I<MeasurementRangesCubit>()..load('c-1'),
               ),
+            ],
+            child: const MeasurementPlanFormScreen(circleId: 'c-1'),
+          ),
         ),
       ],
     );
@@ -98,12 +109,9 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    // The ranges sit at the end of the form, past the first screen: a
-    // long drag lands there, and the list builds them.
     await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
     await tester.pumpAndSettle();
 
-    // The default glucose time is fasting: the fasting range only.
     expect(find.text('measurements.normal_range'.tr()), findsWidgets);
     expect(find.textContaining('70–100'), findsWidgets);
     expect(find.textContaining('70–140'), findsNothing);
@@ -121,7 +129,6 @@ void main() {
     final MeasurementPlanDraft draft = repository.created.single;
     expect(draft.kind, MeasurementKind.glucose);
     expect(draft.toJson().containsKey('glucose_low'), isFalse);
-    // Noon in Riyadh on 9 November, whatever zone the test machine is in.
     expect(draft.startsOn, DateTime(2026, 11, 9));
     expect(find.text('home'), findsOneWidget);
   });

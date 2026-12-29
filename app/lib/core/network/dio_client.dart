@@ -2,7 +2,6 @@ import 'package:app/core/network/api_endpoints.dart';
 import 'package:app/core/network/auth_interceptor.dart';
 import 'package:dio/dio.dart';
 
-/// Configures the authenticated HTTP client.
 class DioClient {
   late final Dio _dio;
 

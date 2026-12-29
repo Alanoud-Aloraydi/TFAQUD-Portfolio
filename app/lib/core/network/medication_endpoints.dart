@@ -1,4 +1,3 @@
-/// The medication plans of one circle, their doses and their photos.
 abstract final class MedicationEndpoints {
   static String medicationPlans(String circleId) =>
       '/circles/$circleId/medication-plans';
@@ -17,7 +16,6 @@ abstract final class MedicationEndpoints {
   static String medicationOccurrences(String circleId) =>
       '/circles/$circleId/medication-occurrences';
 
-  /// «سجّل جرعة الآن»: POST one, GET those of some days.
   static String medicationExtraDoses(String circleId) =>
       '/circles/$circleId/medication-extra-doses';
 

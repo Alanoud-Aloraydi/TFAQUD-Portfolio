@@ -1,10 +1,6 @@
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// The large title at the top of each tab, under the floating glass
-/// controls (design system TopBar): the tab's name in large-title (34 bold),
-/// and an optional line under it, such as today's date. It scrolls with the
-/// content.
 class LargeTitle extends StatelessWidget {
   const LargeTitle({
     super.key,
@@ -16,8 +12,6 @@ class LargeTitle extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// Beside [subtitle] on its line, such as the weather by the date; it
-  /// wraps under it when the line is full.
   final Widget? subtitleTrailing;
 
   @override

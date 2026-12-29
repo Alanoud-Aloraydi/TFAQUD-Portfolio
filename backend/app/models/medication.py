@@ -1,7 +1,3 @@
-"""Medication plans and their immutable versions (`medication_plan`,
-`medication_plan_version`), and the dose schedules of each version
-(`medication_schedule` with its weekdays and month days)."""
-
 from datetime import date, datetime, time
 from decimal import Decimal
 from uuid import UUID
@@ -22,8 +18,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import db
-from app.plan_limits import MISSED_AFTER_CHECK
+from app.core.database import db
+from app.core.plan_limits import MISSED_AFTER_CHECK
 
 
 VERSION_TABLE_ARGS = (
@@ -98,7 +94,7 @@ VERSION_TABLE_ARGS = (
 
 
 class MedicationPlan(db.Model):
-    """Stable medication identity for one circle's patient."""
+    """Stable medication identity for one circle's patient"""
 
     __tablename__ = "medication_plan"
     __table_args__ = (
@@ -115,7 +111,6 @@ class MedicationPlan(db.Model):
     care_circle_id: Mapped[UUID] = mapped_column(
         ForeignKey("care_circle.id", ondelete="CASCADE"), index=True
     )
-    # Null after that account was deleted.
     created_by_account_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("account.id", ondelete="SET NULL"),
         index=True,
@@ -124,11 +119,9 @@ class MedicationPlan(db.Model):
         DateTime(timezone=True),
         server_default=text("now()"),
     )
-    # Null while the medicine is in use.
     stopped_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
-    # Null while in use, or after that account was deleted.
     stopped_by_account_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("account.id", ondelete="SET NULL"),
         index=True,
@@ -136,7 +129,7 @@ class MedicationPlan(db.Model):
 
 
 class MedicationPlanVersion(db.Model):
-    """One immutable version of medication details and treatment dates."""
+    """One immutable version of medication details and treatment dates"""
 
     __tablename__ = "medication_plan_version"
     __table_args__ = VERSION_TABLE_ARGS
@@ -150,8 +143,6 @@ class MedicationPlanVersion(db.Model):
     )
     version_number: Mapped[int] = mapped_column(Integer)
     name: Mapped[str] = mapped_column(Text)
-    # Derived key of `name` (NFKC, casefold, one space) that the overlap
-    # rule compares; kept because SQL cannot reproduce it exactly.
     normalized_name: Mapped[str] = mapped_column(
         Text,
         comment=(
@@ -166,12 +157,9 @@ class MedicationPlanVersion(db.Model):
     instructions: Mapped[str | None] = mapped_column(Text)
     missed_after_minutes: Mapped[int] = mapped_column(SmallInteger)
     treatment_starts_on: Mapped[date] = mapped_column(Date)
-    # Null for a treatment with no end.
     treatment_ends_on: Mapped[date | None] = mapped_column(Date)
     effective_from_on: Mapped[date] = mapped_column(Date)
-    # Null for the version in force with no successor.
     effective_until_on: Mapped[date | None] = mapped_column(Date)
-    # Null unless an edit replaced this version before it started.
     cancelled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
@@ -186,9 +174,6 @@ class MedicationPlanVersion(db.Model):
 
 
 class MedicationSchedule(db.Model):
-    """Dose amount and local wall-clock time, repeated weekly on selected
-    weekdays, monthly on selected days of the month, or every few days from
-    the treatment's start."""
 
     __tablename__ = "medication_schedule"
     __table_args__ = (
@@ -226,9 +211,6 @@ class MedicationSchedule(db.Model):
     dose_value: Mapped[Decimal] = mapped_column(Numeric(10, 3))
     dose_unit: Mapped[str] = mapped_column(Text)
     instructions: Mapped[str | None] = mapped_column(Text)
-    # Weekly: the days are in medication_schedule_day. Monthly: they are in
-    # medication_schedule_month_day. Interval: every `interval_days` days
-    # from the version's treatment_starts_on.
     repeat: Mapped[str] = mapped_column(
         Text, server_default=text("'weekly'")
     )
@@ -236,7 +218,7 @@ class MedicationSchedule(db.Model):
 
 
 class MedicationScheduleDay(db.Model):
-    """One ISO weekday on which a medication schedule applies."""
+    """One ISO weekday on which a medication schedule applies"""
 
     __tablename__ = "medication_schedule_day"
     __table_args__ = (
@@ -251,8 +233,6 @@ class MedicationScheduleDay(db.Model):
 
 
 class MedicationScheduleMonthDay(db.Model):
-    """One day of the month (1 to 28, the days every month has) on which a
-    monthly schedule applies."""
 
     __tablename__ = "medication_schedule_month_day"
     __table_args__ = (

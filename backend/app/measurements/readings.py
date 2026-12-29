@@ -1,20 +1,14 @@
-"""Recording a reading or a skip, outside a plan or for one of its
-tasks (which must be due), and following up an out-of-range reading."""
-
-from datetime import date, time
+from datetime import date, datetime, time
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from app.clock import as_utc, local_moment, patient_today, patient_zone
-from app.errors import Conflict, NotFound, ValidationFailed
+from app.care.lookup import find_circle
+from app.core.clock import as_utc, local_moment, patient_today, patient_zone
+from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.measurements.inputs import ReadingRequest
-from app.measurements.plans import (
-    circle_for,
-    plan_times,
-    plan_weekdays,
-    planned_state,
-)
+from app.measurements.plans import plan_times, plan_weekdays, planned_state
 from app.measurements.ranges import judge, patient_codes
 from app.models import (
     CareCircle,
@@ -24,8 +18,12 @@ from app.models import (
 )
 
 
-class ReadingRecord:
-    """Records readings."""
+class MeasurementReadingService:
+    """Records readings and acknowledges them"""
+
+    def __init__(self, session: Session, now: datetime):
+        self.session = session
+        self.now = now
 
     def record(
         self,
@@ -37,24 +35,16 @@ class ReadingRecord:
         scheduled_on: date | None = None,
         scheduled_time: time | None = None,
     ) -> MeasurementReading:
-        """Write one outcome, linked to a task or as a reading outside a
-        plan. A task is a version's reading time on a day; a version with
-        one reading time needs no `scheduled_time`.
-        """
-        circle = circle_for(self.session, circle_id)
-        # A reading's time carries its offset and is not in the future.
+        """Write one outcome linked to a task or as a reading outside a plan"""
+        circle = find_circle(self.session, circle_id)
         if body.measured_at is not None:
             if body.measured_at.tzinfo is None:
                 raise ValidationFailed(code="measurement_time_offset_required")
             if body.measured_at > self.now:
                 raise ValidationFailed(code="future_measurement")
-        # Outside a plan: only «read», with no day of a plan. Fixed ranges
-        # judge every reading, so none carries a target.
         if plan_version_id is None:
             if scheduled_on is not None or body.outcome != "read":
                 raise ValidationFailed(code="measurement_link_required")
-        # A reading of a plan's task: the task must exist that day, and it is
-        # recorded once.
         else:
             if scheduled_on is None:
                 raise ValidationFailed(code="measurement_date_required")
@@ -73,7 +63,6 @@ class ReadingRecord:
             )
             if existing is not None:
                 raise Conflict(code="measurement_reading_conflict")
-        # Save the outcome.
         linked = plan_version_id is not None
         reading = MeasurementReading(
             care_circle_id=circle.id,
@@ -98,7 +87,6 @@ class ReadingRecord:
         self.session.flush()
         return reading
 
-    # Finds the task a reading answers.
     def _require_task(
         self,
         circle: CareCircle,
@@ -107,11 +95,8 @@ class ReadingRecord:
         kind: str,
         scheduled_time: time | None,
     ) -> time:
-        """The reading time this task is, after checking the task exists."""
         if scheduled_on > patient_today(circle, self.now):
             raise ValidationFailed(code="future_measurement_task")
-        # The circle's plan of this kind with this version, its plan row
-        # locked so the task is recorded once.
         row = self.session.execute(
             select(MeasurementPlan, MeasurementPlanVersion)
             .join(
@@ -129,7 +114,6 @@ class ReadingRecord:
         if row is None:
             raise NotFound()
         plan, version = row
-        # Without a time: fine while the version has one reading time.
         times = [
             item.time_of_day
             for item in plan_times(self.session, [version.id])[version.id]
@@ -138,8 +122,6 @@ class ReadingRecord:
             if len(times) != 1:
                 raise ValidationFailed(code="measurement_time_required")
             scheduled_time = times[0]
-        # The task exists only at one of the version's times, on a day it is in
-        # force and one of its weekdays, and before the plan was stopped.
         weekdays = plan_weekdays(self.session, [version.id])[version.id]
         if (
             scheduled_time not in times
@@ -159,13 +141,11 @@ class ReadingRecord:
             raise NotFound()
         return scheduled_time
 
-    # Marks readings reviewed.
     def follow_up(
         self, circle_id: UUID, reading_id: UUID
     ) -> MeasurementReading:
-        """Acknowledge a saved reading without changing its numeric result."""
-        # The patient's reading (not a skip), locked.
-        circle = circle_for(self.session, circle_id)
+        """Acknowledge a saved reading without changing its numeric result"""
+        circle = find_circle(self.session, circle_id)
         reading = self.session.scalar(
             select(MeasurementReading)
             .where(
@@ -177,8 +157,6 @@ class ReadingRecord:
         )
         if reading is None:
             raise NotFound()
-        # Only a reading outside its normal range is followed up; marking it
-        # again keeps the first time.
         level, _ = judge(
             reading, patient_codes(self.session, circle.id),
             planned_state(self.session, reading),

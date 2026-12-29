@@ -1,7 +1,6 @@
 import 'package:app/core/widgets/navigation/glass.dart';
 import 'package:flutter/cupertino.dart';
 
-/// The round glass camera at the corner of the photo being edited.
 class PhotoCameraBadge extends StatelessWidget {
   const PhotoCameraBadge({super.key});
 
@@ -17,5 +16,4 @@ class PhotoCameraBadge extends StatelessWidget {
   }
 }
 
-/// Where a new photo comes from, or [remove] to delete the current one.
-enum PhotoSource { camera, library, remove }
+enum PhotoSource { recovered, camera, library, remove }

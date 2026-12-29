@@ -5,17 +5,32 @@ from datetime import date, datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.care import CareService
+from app.care.circles import CircleService
+from app.care.deletion import AccountDeletion
+from app.care.invitations import InvitationService
+from app.care.members import MemberService
+from app.care.requests import CircleRequestService
 
 NOW = datetime(2026, 10, 21, 12, tzinfo=timezone.utc)
 BIRTH = date(1954, 6, 5)
+
+
+def care_service(session, method):
+    """The care service that has this method at the test's time."""
+    for service in (CircleService, InvitationService, CircleRequestService):
+        if hasattr(service, method):
+            return service(session, NOW)
+    if hasattr(MemberService, method):
+        return MemberService(session)
+    return AccountDeletion(session)
 
 
 def run(engine, method, *args, **kwargs):
     """Run a business operation with an independent commit boundary."""
     with Session(engine, expire_on_commit=False) as session:
         with session.begin():
-            return getattr(CareService(session, NOW), method)(*args, **kwargs)
+            service = care_service(session, method)
+            return getattr(service, method)(*args, **kwargs)
 
 
 def count(engine, model):
@@ -40,7 +55,7 @@ def offline_circle(engine, owner):
 def add_manager(engine, owner, circle, target):
     """Use the real invitation workflow to add a manager."""
     invitation = run(
-        engine, "invite_manager", owner.id, circle.id, target.phone_number
+        engine, "invite_manager", owner.id, circle.id, target.email
     )
     run(engine, "respond_invitation", target.id, invitation.id, True)
     return invitation
@@ -49,7 +64,7 @@ def add_manager(engine, owner, circle, target):
 class Api:
     """Call the real endpoints as one signed-in account.
 
-    The session is a real persisted session, issued without sending an SMS,
+    The session is a real persisted session, issued without sending an email,
     like the `signed_in` helper of test_home.py.
     """
 

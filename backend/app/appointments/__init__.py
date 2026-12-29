@@ -1,1 +1,1 @@
-"""Appointment scheduling and history."""
+"""Appointment scheduling and history"""

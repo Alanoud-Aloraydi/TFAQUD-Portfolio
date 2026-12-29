@@ -1,7 +1,8 @@
-import 'package:app/core/reminders/shared_snooze.dart';
+import 'package:app/core/network/api_names.dart';
+import 'package:app/core/reminders/shared_snooze_model.dart';
+import 'package:app/features/medications/data/models/medication_names.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 
-/// Maps dose occurrence data between the API and app.
 class DoseOccurrenceModel {
   const DoseOccurrenceModel(this._entity);
 
@@ -9,9 +10,6 @@ class DoseOccurrenceModel {
 
   factory DoseOccurrenceModel.fromJson(Map<String, dynamic> json) {
     final recordJson = json['record'] as Map<String, dynamic>?;
-    final unit = json['dose_unit'] == 'mL'
-        ? DoseUnit.milliliter
-        : DoseUnit.values.byName(json['dose_unit'] as String);
     return DoseOccurrenceModel(
       DoseOccurrence(
         planId: json['plan_id'] as String,
@@ -20,10 +18,10 @@ class DoseOccurrenceModel {
         time: json['time_of_day'] as String,
         name: json['name'] as String,
         strengthValue: double.parse(json['strength_value'] as String),
-        strengthUnit: StrengthUnit.fromApi(json['strength_unit'] as String),
+        strengthUnit: strengthUnitOf(json['strength_unit']),
         dosageForm: DosageForm.values.byName(json['dosage_form'] as String),
         doseValue: double.parse(json['dose_value'] as String),
-        doseUnit: unit,
+        doseUnit: doseUnitOf(json['dose_unit']),
         missedAfterMinutes: json['missed_after_minutes'] as int? ?? 60,
         instructions: json['instructions'] as String?,
         reason: json['reason_for_use'] as String?,
@@ -33,7 +31,7 @@ class DoseOccurrenceModel {
         record: recordJson == null
             ? null
             : DoseRecordModel.fromJson(recordJson).toEntity(),
-        snooze: SharedSnooze.fromJson(json['snooze']),
+        snooze: SharedSnoozeModel.fromJson(json['snooze']),
       ),
     );
   }
@@ -41,7 +39,6 @@ class DoseOccurrenceModel {
   DoseOccurrence toEntity() => _entity;
 }
 
-/// Maps dose record data between the API and app.
 class DoseRecordModel {
   const DoseRecordModel(this._entity);
 
@@ -55,7 +52,7 @@ class DoseRecordModel {
         id: json['id'] as String,
         outcome: DoseOutcome.values.byName(json['outcome'] as String),
         takenAt: takenAt == null ? null : DateTime.parse(takenAt).toLocal(),
-        skipReasonCode: json['skip_reason_code'] as String?,
+        skipReason: doseSkipReasonOf(json['skip_reason_code']),
         skipReasonNote: json['skip_reason_note'] as String?,
         recordedAt: DateTime.parse(json['recorded_at'] as String).toLocal(),
         recordedByAccountId: recordedBy?['account_id'] as String?,
@@ -66,4 +63,13 @@ class DoseRecordModel {
   }
 
   DoseRecord toEntity() => _entity;
+}
+
+extension DoseRecordDraftJson on DoseRecordDraft {
+  Map<String, Object?> toJson() => {
+    'outcome': outcome.name,
+    'taken_at': takenAt?.toUtc().toIso8601String(),
+    'skip_reason_code': skipReason?.apiName,
+    'skip_reason_note': skipReasonNote,
+  };
 }

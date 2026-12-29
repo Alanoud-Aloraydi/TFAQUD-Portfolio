@@ -35,7 +35,6 @@ void main() {
       test('a decimal field turns «٫» and a comma into a point', () {
         expect(format('٢٫٥', decimal: true).text, '2.5');
         expect(format('2,5', decimal: true).text, '2.5');
-        // Not a decimal field: the separator stays as typed.
         expect(format('٢٫٥').text, '2٫5');
       });
     });
@@ -60,7 +59,6 @@ void main() {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    // The medicine form keeps only 0-9 and the point.
                     inputFormatters: <TextInputFormatter>[
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                     ],

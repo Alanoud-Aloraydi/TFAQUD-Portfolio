@@ -1,8 +1,9 @@
+import 'package:app/features/medications/data/models/medication_names.dart';
+import 'package:app/features/medications/data/models/medication_schedule_draft_model.dart';
 import 'package:app/core/constants/plan_limits.dart';
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 
-/// Maps medication plan data between the API and app.
 class MedicationPlanModel {
   const MedicationPlanModel(this._entity);
 
@@ -45,8 +46,6 @@ class MedicationPlanModel {
   MedicationPlan toEntity() => _entity;
 }
 
-/// The last dose explicitly answered, as the API sends it with the plan;
-/// null when none was.
 MedicationLastRecord? medicationLastRecordFromJson(Map<String, dynamic>? json) {
   if (json == null) return null;
   final recordedBy = json['recorded_by'] as Map<String, dynamic>?;
@@ -55,7 +54,7 @@ MedicationLastRecord? medicationLastRecordFromJson(Map<String, dynamic>? json) {
     scheduledOn: DateTime.parse(json['scheduled_on'] as String),
     time: json['time_of_day'] as String,
     takenAt: optionalApiMoment(json['taken_at']),
-    skipReasonCode: json['skip_reason_code'] as String?,
+    skipReason: doseSkipReasonOf(json['skip_reason_code']),
     skipReasonNote: json['skip_reason_note'] as String?,
     recordedByAccountId: recordedBy?['account_id'] as String?,
     recordedByName: recordedBy?['name'] as String?,
@@ -63,15 +62,13 @@ MedicationLastRecord? medicationLastRecordFromJson(Map<String, dynamic>? json) {
   );
 }
 
-/// One version of a medicine, as the API sends it: what it was, for how
-/// long, and the dose times it had.
 MedicationVersion medicationVersionFromJson(Map<String, dynamic> json) {
   final schedulesJson = json['schedules'] as List<dynamic>? ?? const [];
   return MedicationVersion(
     number: json['version_number'] as int,
     name: json['name'] as String,
     strengthValue: double.parse(json['strength_value'] as String),
-    strengthUnit: StrengthUnit.fromApi(json['strength_unit'] as String),
+    strengthUnit: strengthUnitOf(json['strength_unit']),
     dosageForm: DosageForm.values.byName(json['dosage_form'] as String),
     reason: json['reason_for_use'] as String?,
     instructions: json['instructions'] as String?,
@@ -88,19 +85,15 @@ MedicationVersion medicationVersionFromJson(Map<String, dynamic> json) {
   );
 }
 
-/// One dose time of a version, as the API sends it.
 MedicationSchedule medicationScheduleFromJson(Map<String, dynamic> json) {
-  final unit = json['dose_unit'] == 'mL'
-      ? DoseUnit.milliliter
-      : DoseUnit.values.byName(json['dose_unit'] as String);
   return MedicationSchedule(
     id: json['id'] as String,
     time: json['time_of_day'] as String,
     doseValue: double.parse(json['dose_value'] as String),
-    doseUnit: unit,
+    doseUnit: doseUnitOf(json['dose_unit']),
     instructions: json['instructions'] as String?,
     weekdays: (json['weekdays'] as List<dynamic>).cast<int>(),
-    // An older server sends neither: every schedule is weekly there.
+    // An older server sends neither so every schedule is weekly
     repeat: switch (json['repeat']) {
       'monthly' => ScheduleRepeat.monthly,
       'interval' => ScheduleRepeat.interval,
@@ -112,10 +105,30 @@ MedicationSchedule medicationScheduleFromJson(Map<String, dynamic> json) {
   );
 }
 
-/// A date the API sends without a time («YYYY-MM-DD»), or null.
 DateTime? optionalApiDate(Object? value) =>
     value == null ? null : DateTime.parse(value as String);
 
-/// A moment the API sends in UTC, on this phone's clock, or null.
 DateTime? optionalApiMoment(Object? value) =>
     value == null ? null : DateTime.parse(value as String).toLocal();
+
+extension MedicationPlanDraftJson on MedicationPlanDraft {
+  Map<String, Object?> toJson({int? expectedVersion}) => {
+    'name': name,
+    'strength_value': strengthValue,
+    'strength_unit': strengthUnit.symbol,
+    'dosage_form': dosageForm.name,
+    'reason_for_use': reason,
+    'instructions': instructions,
+    'missed_after_minutes': missedAfterMinutes,
+    'treatment_starts_on': _date(startsOn),
+    'treatment_ends_on': endsOn == null ? null : _date(endsOn!),
+    'schedules': schedules.map((item) => item.toJson()).toList(),
+    'expected_version_number': ?expectedVersion,
+    if (effectiveFromOn != null) 'effective_from_on': _date(effectiveFromOn!),
+  };
+}
+
+String _date(DateTime value) =>
+    '${value.year.toString().padLeft(4, '0')}-'
+    '${value.month.toString().padLeft(2, '0')}-'
+    '${value.day.toString().padLeft(2, '0')}';

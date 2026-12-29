@@ -1,25 +1,13 @@
-"""Circle requests and circle invitations: the two ways someone joins
-care.
-
-A circle request asks a phone number to become the patient of a new circle
-(acceptance is consent; completion creates the circle). A circle
-invitation asks a phone number to manage an existing circle."""
-
 from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import db
+from app.core.database import db
 
-
-PHONE_FORMAT = "~ '^\\+[1-9][0-9]{1,14}$'"
 
 REQUEST_TABLE_ARGS = (
-    CheckConstraint(
-        f"patient_phone_number {PHONE_FORMAT}", name="phone_format"
-    ),
     CheckConstraint(
         "proposed_app_mode IN ('detailed', 'simplified')",
         name="proposed_app_mode",
@@ -37,14 +25,15 @@ REQUEST_TABLE_ARGS = (
         name="completion",
     ),
     CheckConstraint(
-        "status <> 'accepted' OR (responded_by_account_id IS NOT NULL "
-        "AND responded_at IS NOT NULL)",
+        "(status <> 'accepted' OR responded_by_account_id IS NOT NULL) "
+        "AND (status NOT IN ('accepted', 'completed', 'declined') "
+        "OR responded_at IS NOT NULL)",
         name="consent",
     ),
     Index(
-        "uq_care_circle_request_requested_by_patient_phone_number_open",
+        "uq_care_circle_request_requested_by_addressee_open",
         "requested_by_account_id",
-        "patient_phone_number",
+        "addressee",
         unique=True,
         postgresql_where=text("status IN ('pending', 'accepted')"),
     ),
@@ -54,15 +43,12 @@ REQUEST_TABLE_ARGS = (
         unique=True,
         postgresql_where=text("status = 'accepted'"),
     ),
-    Index(
-        "ix_care_circle_request_patient_phone_number",
-        "patient_phone_number",
-    ),
+    Index("ix_care_circle_request_addressee", "addressee"),
 )
 
 
 class CareCircleRequest(db.Model):
-    """The ``care_circle_request`` table (API: /circle-requests)."""
+    """The ``care_circle_request`` table (API: /circle-requests)"""
 
     __tablename__ = "care_circle_request"
     __table_args__ = REQUEST_TABLE_ARGS
@@ -75,15 +61,20 @@ class CareCircleRequest(db.Model):
         ForeignKey("account.id", ondelete="CASCADE"),
         index=True,
     )
-    patient_phone_number: Mapped[str] = mapped_column(Text)
+    addressee: Mapped[str] = mapped_column(
+        Text, comment="The email or username the requester wrote."
+    )
+    addressee_account_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("account.id", ondelete="SET NULL"),
+        index=True,
+        comment="Null while the email has no account.",
+    )
     proposed_app_mode: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="pending")
-    # The circle the request made; null until it is completed.
     care_circle_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("care_circle.id", ondelete="CASCADE"),
         unique=True,
     )
-    # Who answered; null until answered, or after that account was deleted.
     responded_by_account_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("account.id", ondelete="SET NULL"),
         index=True,
@@ -101,29 +92,26 @@ class CareCircleRequest(db.Model):
 
 
 class CareCircleInvitation(db.Model):
-    """The ``care_circle_invitation`` table (API: /invitations): one
-    pending invitation per circle and phone number."""
 
     __tablename__ = "care_circle_invitation"
     __table_args__ = (
-        CheckConstraint(
-            f"invitee_phone_number {PHONE_FORMAT}", name="phone_format"
-        ),
         CheckConstraint(
             "status IN ('pending', 'accepted', 'declined', 'cancelled')",
             name="status",
         ),
         Index(
-            "uq_care_circle_invitation_circle_invitee_phone_number_pending",
+            "uq_care_circle_invitation_care_circle_id_addressee_pending",
             "care_circle_id",
-            "invitee_phone_number",
+            "addressee",
             unique=True,
             postgresql_where=text("status = 'pending'"),
         ),
-        Index(
-            "ix_care_circle_invitation_invitee_phone_number",
-            "invitee_phone_number",
+        CheckConstraint(
+            "status NOT IN ('accepted', 'declined') "
+            "OR responded_at IS NOT NULL",
+            name="responded_state",
         ),
+        Index("ix_care_circle_invitation_addressee", "addressee"),
     )
 
     id: Mapped[UUID] = mapped_column(
@@ -134,14 +122,19 @@ class CareCircleInvitation(db.Model):
         ForeignKey("care_circle.id", ondelete="CASCADE"),
         index=True,
     )
-    # Null after the inviting account was deleted.
     invited_by_account_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("account.id", ondelete="SET NULL"),
         index=True,
     )
-    invitee_phone_number: Mapped[str] = mapped_column(Text)
+    addressee: Mapped[str] = mapped_column(
+        Text, comment="The email or username the manager wrote."
+    )
+    addressee_account_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("account.id", ondelete="SET NULL"),
+        index=True,
+        comment="Null while the email has no account.",
+    )
     status: Mapped[str] = mapped_column(Text, server_default="pending")
-    # Null until answered, or after that account was deleted.
     responded_by_account_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("account.id", ondelete="SET NULL"),
         index=True,

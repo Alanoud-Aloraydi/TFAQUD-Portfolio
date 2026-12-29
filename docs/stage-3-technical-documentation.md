@@ -76,16 +76,16 @@ The circle holds one patient. A patient with an account uses the account's ident
 
 | Class | Responsibility |
 |---|---|
-| `CareService` | Circle creation, membership, and consent workflows |
+| `CircleService`, `InvitationService`, and `CircleRequestService` | Circle creation, membership, and consent workflows |
 | `MedicationPlanService` and `MedicationDoseService` | Plan versions, schedules, and dose records |
-| `MeasurementService` | Measurement plans and readings |
+| `MeasurementPlanService` and `MeasurementReadingService` | Measurement plans and readings |
 | `AppointmentService` and `VisitService` | Appointments, companions, and visit records |
 
 ```mermaid
 classDiagram
-    CareService ..> CareCircle : coordinates
+    CircleService ..> CareCircle : coordinates
     MedicationPlanService ..> MedicationPlan : versions
-    MeasurementService ..> MeasurementPlan : schedules
+    MeasurementPlanService ..> MeasurementPlan : schedules
     AppointmentService ..> Appointment : manages
     VisitService ..> AppointmentVisit : records
 ```

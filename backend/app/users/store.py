@@ -1,51 +1,46 @@
-"""Accounts as the sign-in and the account endpoints see them (`User`), the
-interface of their store, and the store in memory for tests and for a
-local server without a database.
-
-A profile stays incomplete until its names are saved."""
-
 import threading
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 
+from app.core.errors import Conflict
+from app.legal.policy import POLICY_VERSION
+
 
 @dataclass(frozen=True)
 class User:
-    """One account as the sign-in code sees it: the phone number and the
-    profile the person filled in.
-    """
 
     id: str
-    phone: str  # international format, +9665XXXXXXXX
     created_at: datetime
+    email: str | None = None  # None only for an account from before emails
+    username: str | None = None
+    phone_number: str | None = None
     first_name: str | None = None
     last_name: str | None = None
     display_name: str | None = None
     app_mode: str | None = None
     birth_date: date | None = None
     city: str | None = None
+    accepted_policy: str | None = None
 
     @property
     def profile_complete(self) -> bool:
-        """True once the three names are saved; the app then skips onboarding.
-
-        Birth date and city are left out on purpose: accounts made before
-        onboarding asked for them give them when they create their own
-        circle.
-        """
         return bool(self.first_name and self.last_name and self.display_name)
 
     def to_dict(self) -> dict:
-        """The user as the API returns it."""
+        """The user as the API returns it"""
         return {
             "id": self.id,
-            "phone_number": self.phone,
+            "email": self.email,
+            "username": self.username,
+            "phone_number": self.phone_number,
             "first_name": self.first_name,
             "last_name": self.last_name,
             "display_name": self.display_name,
             "profile_complete": self.profile_complete,
+            "policy_version": POLICY_VERSION,
+            "policy_accepted": self.accepted_policy == POLICY_VERSION,
             "app_mode": self.app_mode,
             "birth_date": (
                 self.birth_date.isoformat() if self.birth_date else None
@@ -54,103 +49,129 @@ class User:
         }
 
 
-class UserStore(ABC):
-    """Where accounts are found by phone number, made, read and given a
-    profile, by the auth and users routes.
+def email_taken() -> Conflict:
+    return Conflict("Another account has this email.", code="email_taken")
 
-    PostgresUserStore backs the app; InMemoryUserStore backs unit tests.
-    The profile endpoint writes through update_profile.
-    """
+
+def username_taken() -> Conflict:
+    return Conflict(
+        "Another account has this username.", code="username_taken"
+    )
+
+
+class UserStore(ABC):
 
     @abstractmethod
-    def get_or_create_by_phone(
-        self, phone: str, now: datetime
+    def get_or_create_by_email(
+        self, email: str, now: datetime
     ) -> tuple[User, bool]:
-        """Return the user of this phone number, creating it if there is none.
+        """The account of a verified email made when there is none"""
 
-        The second value is True when this call created the user. Two calls at
-        the same time for the same phone number must give the same user.
-        """
-
-    # The account with this id, or None.
     @abstractmethod
     def get(self, user_id: str) -> User | None: ...
 
     @abstractmethod
-    def update_profile(
+    def find_by_username(self, username: str) -> User | None: ...
+
+    @abstractmethod
+    def find_by_identity(self, provider: str, subject: str) -> User | None: ...
+
+    @abstractmethod
+    def link_identity(
         self,
         user_id: str,
-        first_name: str,
-        last_name: str,
-        display_name: str,
-        birth_date: date | None = None,
-        city: str | None = None,
-        time_zone: str | None = None,
-    ) -> User | None:
-        """Replace all three names, or return None for an unknown account.
+        provider: str,
+        subject: str,
+        refresh_token: str | None,
+    ) -> None:
+        """Let this Google or Apple person sign in to the account"""
 
-        A birth date or city that is None keeps the saved one. `time_zone`
-        comes with a new city: it becomes the zone of the circle the
-        account is the patient of, which lives in that city.
-        """
+    @abstractmethod
+    def identity_tokens(self, user_id: str) -> list[str]:
+        """The tokens Apple must end when the account goes"""
+
+    @abstractmethod
+    def set_email(self, user_id: str, email: str) -> User:
+        """Give an account that has no email its verified one"""
+
+    @abstractmethod
+    def accept_policy(self, user_id: str, now: datetime) -> User | None:
+        """Record that the person agreed to the policy of today"""
+
+    @abstractmethod
+    def update_profile(
+        self, user_id: str, *, time_zone: str | None = None, **changes
+    ) -> User | None:
+        """Change these fields or return None for an unknown account"""
 
 
 class InMemoryUserStore(UserStore):
-    """The accounts in memory, behind one lock: for tests and for a local
-    server without a database.
-    """
 
     def __init__(self):
-        """No accounts yet; one map by id, one by phone number."""
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._by_id: dict[str, User] = {}
-        self._id_by_phone: dict[str, str] = {}
+        self._identities: dict[tuple[str, str], tuple[str, str | None]] = {}
 
-    def get_or_create_by_phone(
-        self, phone: str, now: datetime
-    ) -> tuple[User, bool]:
-        """The account of `phone`, made now when there is none; True as the
-        second value when this call made it.
-        """
+    def _find(self, **wanted) -> User | None:
+        (field, value), = wanted.items()
+        return next(
+            (u for u in self._by_id.values() if getattr(u, field) == value),
+            None,
+        )
+
+    def _change(self, user_id: str, **changes) -> User | None:
+        user = self._by_id.get(user_id)
+        if user is not None:
+            user = self._by_id[user_id] = replace(user, **changes)
+        return user
+
+    def get_or_create_by_email(self, email, now):
         with self._lock:
-            existing_id = self._id_by_phone.get(phone)
-            if existing_id is not None:
-                return self._by_id[existing_id], False
-            user = User(id=uuid.uuid4().hex, phone=phone, created_at=now)
+            user = self._find(email=email)
+            if user is not None:
+                return user, False
+            user = User(id=uuid.uuid4().hex, email=email, created_at=now)
             self._by_id[user.id] = user
-            self._id_by_phone[phone] = user.id
             return user, True
 
-    def get(self, user_id: str) -> User | None:
-        """The account with this id, or None."""
+    def get(self, user_id):
         with self._lock:
             return self._by_id.get(user_id)
 
-    def update_profile(
-        self,
-        user_id: str,
-        first_name: str,
-        last_name: str,
-        display_name: str,
-        birth_date: date | None = None,
-        city: str | None = None,
-        time_zone: str | None = None,
-    ) -> User | None:
-        """Save the names, and the birth date and city when given; None when
-        there is no such account. There are no circles here, so `time_zone`
-        has nothing to change.
-        """
+    def find_by_username(self, username):
         with self._lock:
-            user = self._by_id.get(user_id)
-            if user is None:
-                return None
-            user = replace(
-                user,
-                first_name=first_name,
-                last_name=last_name,
-                display_name=display_name,
-                birth_date=birth_date or user.birth_date,
-                city=city or user.city,
-            )
-            self._by_id[user_id] = user
-            return user
+            return self._find(username=username)
+
+    def find_by_identity(self, provider, subject):
+        with self._lock:
+            owner = self._identities.get((provider, subject))
+            return self._by_id.get(owner[0]) if owner else None
+
+    def link_identity(self, user_id, provider, subject, refresh_token):
+        with self._lock:
+            self._identities[provider, subject] = user_id, refresh_token
+
+    def identity_tokens(self, user_id):
+        with self._lock:
+            return [
+                token for owner, token in self._identities.values()
+                if owner == user_id and token
+            ]
+
+    def set_email(self, user_id, email):
+        with self._lock:
+            if self._find(email=email) or self._by_id[user_id].email:
+                raise email_taken()
+            return self._change(user_id, email=email)
+
+    def accept_policy(self, user_id, now):
+        with self._lock:
+            return self._change(user_id, accepted_policy=POLICY_VERSION)
+
+    def update_profile(self, user_id, *, time_zone=None, **changes):
+        with self._lock:
+            name = changes.get("username")
+            owner = self._find(username=name) if name else None
+            if owner is not None and owner.id != user_id:
+                raise username_taken()
+            return self._change(user_id, **changes)

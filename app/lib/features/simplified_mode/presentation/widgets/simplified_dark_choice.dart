@@ -1,9 +1,6 @@
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:flutter/material.dart';
 
-/// One answer on a dark screen («نسيتها»): a wide, quiet card with its
-/// words in the middle, at least 76 high and taller when a large text
-/// wraps. Disabled ([onTap] null) while an answer is being saved.
 class SimplifiedDarkChoice extends StatelessWidget {
   const SimplifiedDarkChoice({super.key, required this.label, this.onTap});
 
@@ -47,9 +44,6 @@ class SimplifiedDarkChoice extends StatelessWidget {
   }
 }
 
-/// A full dark screen of this mode, in one colour: [child] at the top,
-/// [actions] at the bottom when there is room, and the whole of it
-/// scrolling when the text is large, so nothing is cut off.
 class SimplifiedDarkPage extends StatelessWidget {
   const SimplifiedDarkPage({
     super.key,

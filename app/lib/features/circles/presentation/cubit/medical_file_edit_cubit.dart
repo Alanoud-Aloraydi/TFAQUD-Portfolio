@@ -1,31 +1,23 @@
-import 'package:app/core/constants/saudi_cities.dart';
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/core/constants/cities/cities.dart';
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/features/circles/domain/entities/medical_file.dart';
 import 'package:app/features/circles/domain/entities/medical_form.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
 import 'package:app/features/circles/presentation/cubit/medical_file_edit_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The edit page of the medical file (CIRCLE-05, "تعديل"): the birth date, the
-/// city and its time zone, the names of a patient without an account, the
-/// blood type, the chronic
-/// conditions and the allergies. Each part is saved with the call of its own,
-/// and only the parts that changed are sent.
 class MedicalFileEditCubit extends Cubit<MedicalFileEditState> {
-  MedicalFileEditCubit(this.circles, this.circleId)
+  MedicalFileEditCubit(this._medicalFiles, this.circleId)
     : super(const MedicalFileEditState());
 
-  final CirclesUseCase circles;
+  final MedicalFileUseCase _medicalFiles;
 
   final String circleId;
 
-  /// Whether the session itself ended, which the page answers by leaving.
   bool endedSession(Failure failure) =>
       failure is UnauthorizedFailure || failure is SessionExpiredFailure;
 
-  /// A refused save: the page stops saving and says why. Always false, so a
-  /// save can return it.
   bool failed(Failure failure) {
     emit(
       state.copyWith(
@@ -37,8 +29,6 @@ class MedicalFileEditCubit extends Cubit<MedicalFileEditState> {
     return false;
   }
 
-  /// Fills the page with [file], the file the medical file page already
-  /// shows, so the page opens at once without reading it again.
   void start(MedicalFile file) => emit(
     MedicalFileEditState(
       status: MedicalFileEditStatus.ready,
@@ -52,11 +42,9 @@ class MedicalFileEditCubit extends Cubit<MedicalFileEditState> {
     ),
   );
 
-  /// Reads the file and fills the page with it (when the page is opened
-  /// from its address, without the file).
   Future<void> load() async {
     emit(const MedicalFileEditState());
-    final result = await circles.getMedicalFile(circleId);
+    final result = await _medicalFiles.getMedicalFile(circleId);
     if (isClosed) return;
     result.when(
       start,
@@ -79,11 +67,8 @@ class MedicalFileEditCubit extends Cubit<MedicalFileEditState> {
   void birthDateChanged(DateTime value) =>
       emit(state.copyWith(birthDate: value, clearError: true));
 
-  /// A city of the Saudi list brings its zone; a city typed by hand leaves
-  /// the zone empty, to be picked ([timeZoneChanged]). Keeping the old
-  /// zone would read every plan and reminder on the wrong clock.
   void cityChanged(String value) {
-    final String? zone = SaudiCities.zoneOf(value);
+    final String? zone = Cities.zoneOf(value);
     emit(
       state.copyWith(
         city: value,
@@ -94,7 +79,6 @@ class MedicalFileEditCubit extends Cubit<MedicalFileEditState> {
     );
   }
 
-  /// The IANA zone where the patient lives, picked by hand.
   void timeZoneChanged(String value) =>
       emit(state.copyWith(timeZone: value, clearError: true));
 
@@ -120,12 +104,6 @@ class MedicalFileEditCubit extends Cubit<MedicalFileEditState> {
   void _form(MedicalForm form) =>
       emit(state.copyWith(form: form, clearError: true));
 
-  /// Saves what changed. Returns true when everything the user changed is
-  /// saved (or nothing changed), so the page can leave.
-  ///
-  /// The basic data and the health answers are two calls. When the first is
-  /// saved and the second fails, the first is kept: the page keeps the
-  /// answers and a second try sends only the part that failed.
   Future<bool> save() async {
     final MedicalFile? file = state.file;
     final DateTime? birthDate = state.birthDate;
@@ -152,24 +130,27 @@ class MedicalFileEditCubit extends Cubit<MedicalFileEditState> {
     MedicalFile saved = file;
 
     if (changes.basicsChanged) {
-      final result = await circles.updatePatient(circleId, changes.update);
+      final result = await _medicalFiles.updatePatient(
+        circleId,
+        changes.update,
+      );
       if (isClosed) return false;
       if (result.isError()) return failed(result.tryGetError()!);
       saved = saved.copyWith(patient: changes.patient);
       emit(state.copyWith(file: saved));
-      // Kept even when the health answers fail next.
-      circles.medicalFileSaved(circleId, saved);
+      // Kept even when the health answers fail next
+      _medicalFiles.medicalFileSaved(circleId, saved);
     }
 
     if (changes.profileChanged) {
-      final result = await circles.updateMedicalProfile(
+      final result = await _medicalFiles.updateMedicalProfile(
         circleId,
         changes.profile,
       );
       if (isClosed) return false;
       if (result.isError()) return failed(result.tryGetError()!);
       saved = saved.copyWith(profile: result.tryGetSuccess()!);
-      circles.medicalFileSaved(circleId, saved);
+      _medicalFiles.medicalFileSaved(circleId, saved);
     }
 
     emit(state.copyWith(file: saved, saving: false));
@@ -177,9 +158,6 @@ class MedicalFileEditCubit extends Cubit<MedicalFileEditState> {
   }
 }
 
-/// What the edit page changed against the saved [MedicalFile], worked out
-/// once before saving: which of the two calls are needed, and what each
-/// sends.
 class MedicalFileChanges {
   MedicalFileChanges(
     MedicalFileEditState state,
@@ -193,7 +171,7 @@ class MedicalFileChanges {
     final String lastName = editNames ? state.lastName.trim() : '';
     final bool cityChanged = city != before.city;
     final String timeZone =
-        state.timeZone ?? SaudiCities.zoneOf(city) ?? before.timeZone;
+        state.timeZone ?? Cities.zoneOf(city) ?? before.timeZone;
     basicsChanged =
         birthDate != before.birthDate ||
         cityChanged ||
@@ -218,13 +196,10 @@ class MedicalFileChanges {
     );
   }
 
-  /// The health answers to save.
   final MedicalProfileDraft profile;
 
-  /// The patient as the page will show them once the basic data is saved.
   late final PatientBasics patient;
 
-  /// The body of the call that saves the basic data.
   late final PatientUpdate update;
 
   late final bool basicsChanged;

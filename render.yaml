@@ -1,7 +1,7 @@
 # Render Blueprint: the TFAQUD API and its PostgreSQL database, as the team's
-# shared test server (APP_ENV=staging). Sign-in codes go out by SMS through
-# Authentica; the demo numbers and the team's own (DEMO_SIGN_IN_PHONES) sign
-# in with DEMO_SIGN_IN_CODE instead.
+# shared test server (APP_ENV=staging). Sign-in codes go out by email through
+# Brevo; the demo accounts and the team's own (DEMO_SIGN_IN_EMAILS) sign in
+# with DEMO_SIGN_IN_CODE instead.
 #
 # In Render: New, then Blueprint, then pick this repository and a branch.
 # Render reads this file from that branch, asks for the values marked
@@ -57,45 +57,51 @@ services:
         fromDatabase:
           name: tfaqud-db
           property: connectionString
-      # Real SMS through Authentica for every tester. AUTHENTICA_API_KEY is
-      # typed in Render (Environment), never in git: the API does not start
-      # with authentica and no key. "fake" writes each code in Render's log
-      # instead ("FAKE SMS ... Your code is ..."), with FAKE_SMS_LOG_CODES
-      # "true".
-      - key: SMS_BACKEND
-        value: authentica
-      - key: AUTHENTICA_API_KEY
+      # Real emails through Brevo's HTTPS API: the free plan blocks SMTP. The
+      # key and the sender address Brevo verified are typed in Render
+      # (Environment), never in git: the API does not start without them.
+      # "fake" writes each code in Render's log instead ("FAKE EMAIL"), with
+      # FAKE_EMAIL_LOG_CODES "true".
+      - key: EMAIL_BACKEND
+        value: brevo
+      - key: BREVO_API_KEY
         sync: false
-      # Keys of other Authentica accounts, comma-separated, typed in Render
-      # (Environment) like the main one: when an account has fewer points
-      # than AUTHENTICA_LOW_BALANCE, codes go out with the next key at once.
-      - key: AUTHENTICA_BACKUP_API_KEYS
+      - key: EMAIL_FROM
         sync: false
-      - key: AUTHENTICA_LOW_BALANCE
-        value: "20"
-      - key: FAKE_SMS_LOG_CODES
+      - key: FAKE_EMAIL_LOG_CODES
         value: "false"
-      # The demo accounts (0500000001 detailed, 0500000004 simplified) and
-      # 0500000003: their numbers are made up, so they get no SMS and sign
-      # in with DEMO_SIGN_IN_CODE, six digits typed in Render (Environment),
-      # never in git. The start makes the demo when it is missing;
+      # Google sign-in: the web client id of the Google Cloud project, which
+      # the app asks its ID tokens for. Empty: no Google button works.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # The key of Sign in with Apple, all three or none: with it, deleting
+      # an account ends its Apple sign-in too, as the App Store asks.
+      - key: APPLE_TEAM_ID
+        sync: false
+      - key: APPLE_KEY_ID
+        sync: false
+      - key: APPLE_PRIVATE_KEY
+        sync: false
+      # The demo accounts (demo_lina detailed, demo_khaled simplified): their
+      # emails are made up, so they get none and sign in with
+      # DEMO_SIGN_IN_CODE, six digits typed in Render (Environment), never
+      # in git. The start makes the demo when it is missing;
       # .github/workflows/demo-refresh.yml makes it fresh again only when
       # run by hand. Without the code, nothing of the demo runs.
       - key: DEMO_DATA
         value: "true"
       - key: DEMO_SIGN_IN_CODE
         sync: false
-      # The team's own phones that sign in with that code too, with no SMS:
-      # 5XXXXXXXX, comma-separated, typed in Render only (they are people's
-      # numbers). Anyone who knows one of them and the code can open its
-      # account, so the code stays inside the team.
-      - key: DEMO_SIGN_IN_PHONES
+      # The team's own emails that sign in with that code too, with no email:
+      # comma-separated, typed in Render only. Anyone who knows one of them
+      # and the code can open its account, so the code stays inside the team.
+      - key: DEMO_SIGN_IN_EMAILS
         sync: false
       # The App Store and Google Play reviewers' sign-in, allowed in
-      # production too: a number (5XXXXXXXX) that gets no SMS and the six
-      # digits it signs in with. Typed in Render only, never in git, and
-      # given to the reviewers in the stores' review notes.
-      - key: REVIEW_SIGN_IN_PHONES
+      # production too: an address that gets no email and the six digits it
+      # signs in with. Typed in Render only, never in git, and given to the
+      # reviewers in the stores' review notes.
+      - key: REVIEW_SIGN_IN_EMAILS
         sync: false
       - key: REVIEW_SIGN_IN_CODE
         sync: false
@@ -108,6 +114,19 @@ services:
       - key: ONESIGNAL_APP_ID
         value: 50e5581f-1938-47b7-a23a-c65c70c4a26d
       - key: ONESIGNAL_API_KEY
+        sync: false
+      # The private bucket of the photos and voice notes (Backblaze B2), typed
+      # in Render only: all five or none. With none, the database keeps the
+      # files. Only the API moves files: the cron job below has none of these.
+      - key: BUCKET_ENDPOINT
+        sync: false
+      - key: BUCKET_NAME
+        sync: false
+      - key: BUCKET_REGION
+        sync: false
+      - key: BUCKET_ACCESS_KEY_ID
+        sync: false
+      - key: BUCKET_SECRET_ACCESS_KEY
         sync: false
       # The reminders at a task's time, from the server, to the phones whose
       # app asks for them. "false" stops them: each app sets its own again
@@ -144,8 +163,8 @@ services:
         fromDatabase:
           name: tfaqud-db
           property: connectionString
-      # The scan sends no SMS: no Authentica key here.
-      - key: SMS_BACKEND
+      # The scan sends no email: no Brevo key here.
+      - key: EMAIL_BACKEND
         value: fake
       # The same secret key and push settings as the API.
       - key: SECRET_KEY

@@ -6,18 +6,11 @@ import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/widgets/loading/pulsing_logo.dart';
 import 'package:flutter/material.dart';
 
-/// The launch screen kept over the app as it starts: white, and the logo
-/// breathing where iOS's own launch screen put it (160 points, centred).
-/// It stays [AppMotion.launchHold] at least, and until the first page knows
-/// where to go ([ready]); then it fades away in place, so the app appears
-/// under it instead of sliding in from the side.
 class LaunchCurtain extends StatefulWidget {
   const LaunchCurtain({super.key, required this.child});
 
   final Widget child;
 
-  /// Set by the first page once it is going somewhere, or has something to
-  /// show (the retry when the session could not be checked).
   static final ValueNotifier<bool> ready = ValueNotifier<bool>(false);
 
   @override

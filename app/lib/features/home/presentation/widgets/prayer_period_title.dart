@@ -9,10 +9,6 @@ import 'package:app/core/widgets/status/status_badge.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The title of a prayer row: the name at the start, then the time in a slot
-/// of one width, then the task count in a slot that is kept even when empty.
-/// So the times of all prayers end on one line, whatever the name, the badge
-/// or the text size.
 class PrayerPeriodTitle extends StatelessWidget {
   const PrayerPeriodTitle({
     super.key,
@@ -43,8 +39,6 @@ class PrayerPeriodTitle extends StatelessWidget {
   );
 }
 
-/// The prayer name, with the «الحالية» badge beside it (below it when the
-/// text is large and the line is full).
 class PrayerNameBadge extends StatelessWidget {
   const PrayerNameBadge({super.key, required this.name, required this.current});
 
@@ -67,9 +61,6 @@ class PrayerNameBadge extends StatelessWidget {
   );
 }
 
-/// The number of all tasks in a prayer period. It is deliberately the same
-/// yellow circle for medication, measurement and appointment counts; task
-/// state stays on each row instead of changing the meaning of this number.
 class TaskCountBadge extends StatelessWidget {
   const TaskCountBadge({super.key, required this.count});
 
@@ -96,14 +87,8 @@ class TaskCountBadge extends StatelessWidget {
   );
 }
 
-/// Two times with the widest text of a 12-hour clock, one for each of
-/// «ص» and «م»: the slot is as wide as the wider of them.
 const List<String> _widestClockTimes = <String>['10:00', '22:00'];
 
-/// A clock time in a slot that is the same width in every row and ends the
-/// text at the end side, so a column of them lines up. Digits are tabular,
-/// and the slot is measured at the current text size instead of using a
-/// fixed offset, so it grows with large text.
 class ClockTimeSlot extends StatelessWidget {
   const ClockTimeSlot({super.key, required this.time});
 

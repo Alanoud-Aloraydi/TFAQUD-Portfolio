@@ -1,18 +1,22 @@
-"""The visit paper endpoints: its text, and its voice note."""
+from flask import Blueprint, request
 
-from uuid import UUID
-
-from flask import Blueprint, Response, jsonify, request
-from pydantic import Field
-
-from app.appointments.visits import MAX_AUDIO_BYTES, VisitService, visit_view
-from app.auth.decorators import current_auth
-from app.authz import require_circle_role
-from app.authz import CircleRole
-from app.database import transaction
-from app.errors import NotFound, ValidationFailed
-from app.extensions import get_clock
-from app.validation import Dto, parse_json_body
+from app.appointments.inputs import VisitRequest
+from app.appointments.visits import (
+    AUDIO_TYPE,
+    MAX_AUDIO_BYTES,
+    VisitService,
+    visit_view,
+)
+from app.auth.decorators import current_account_id
+from app.care.authz import CircleRole, READERS, require_circle_role
+from app.core.database import transaction
+from app.core.errors import ValidationFailed
+from app.core.extensions import get_clock
+from app.core.protection import uploaded_bytes
+from app.core.responses import answer
+from app.core.validation import parse_json_body, parse_uuid
+from app.files.service import tidy_soon
+from app.files.support import file_answer
 
 
 bp = Blueprint(
@@ -23,99 +27,77 @@ bp = Blueprint(
     ),
 )
 
-MEMBERS = (
-    CircleRole.MANAGER,
-    CircleRole.SIMPLIFIED_PATIENT,
-    CircleRole.MEMBER,
-)
-
-
-class VisitRequest(Dto):
-    """The three editable fields visible in the visit paper."""
-
-    summary: str | None = Field(default=None, max_length=2000)
-    recommendations: str | None = Field(default=None, max_length=2000)
-    follow_up: str | None = Field(default=None, max_length=500)
-
-
-def parse_uuid(value: str) -> UUID:
-    """Hide malformed identifiers behind the not-found response."""
-    try:
-        return UUID(value)
-    except (ValueError, TypeError, AttributeError):
-        raise NotFound() from None
-
 
 @bp.get("/audio")
-@require_circle_role(*MEMBERS)
+@require_circle_role(*READERS)
 def get_visit_audio(circle_id, appointment_id):
-    """Stream the authorized M4A note without caching it."""
+    """The voice note for whoever may read the visit"""
     with transaction() as session:
-        visit = VisitService(session, get_clock().now()).get(
+        file_id = VisitService(session, get_clock().now()).audio_file_id(
             parse_uuid(circle_id), parse_uuid(appointment_id)
         )
-        if visit is None or visit.audio is None:
-            raise NotFound()
-        audio = bytes(visit.audio)
-    response = Response(audio, mimetype="audio/mp4")
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["Content-Disposition"] = 'inline; filename="visit.m4a"'
-    return response
+        return file_answer(session, file_id)
 
 
 @bp.put("/audio")
 @require_circle_role(CircleRole.MANAGER)
 def save_visit_audio(circle_id, appointment_id):
-    """Accept a bounded iOS M4A recording for one completed visit."""
-    if request.mimetype != "audio/mp4":
+    """Accept a bounded iOS M4A recording for one completed visit"""
+    if request.mimetype != AUDIO_TYPE:
         raise ValidationFailed(code="appointment_invalid_audio")
-    audio = request.stream.read(MAX_AUDIO_BYTES + 1)
+    audio = uploaded_bytes(MAX_AUDIO_BYTES)
     with transaction() as session:
         visit = VisitService(session, get_clock().now()).save_audio(
-            parse_uuid(circle_id), parse_uuid(appointment_id),
-            parse_uuid(current_auth().user_id), audio,
+            parse_uuid(circle_id),
+            parse_uuid(appointment_id),
+            current_account_id(),
+            audio,
         )
         value = visit_view(visit)
-    return jsonify(visit=value)
+    tidy_soon()
+    return answer({"visit": value})
 
 
 @bp.delete("/audio")
 @require_circle_role(CircleRole.MANAGER)
 def remove_visit_audio(circle_id, appointment_id):
-    """Remove a voice note without deleting the visit paper."""
+    """Remove a voice note without deleting the visit paper"""
     with transaction() as session:
         visit = VisitService(session, get_clock().now()).remove_audio(
-            parse_uuid(circle_id), parse_uuid(appointment_id),
-            parse_uuid(current_auth().user_id),
+            parse_uuid(circle_id),
+            parse_uuid(appointment_id),
+            current_account_id(),
         )
         value = visit_view(visit)
-    return jsonify(visit=value)
+    tidy_soon()
+    return answer({"visit": value})
 
 
 @bp.get("")
-@require_circle_role(*MEMBERS)
+@require_circle_role(*READERS)
 def get_visit(circle_id, appointment_id):
-    """Return the visit paper without sending its audio in JSON."""
+    """Return the visit paper without sending its audio in JSON"""
     with transaction() as session:
         visit = VisitService(session, get_clock().now()).get(
             parse_uuid(circle_id), parse_uuid(appointment_id)
         )
         value = visit_view(visit)
-    response = jsonify(visit=value)
-    response.headers["Cache-Control"] = "no-store"
-    return response
+    return answer({"visit": value})
 
 
 @bp.put("")
 @require_circle_role(CircleRole.MANAGER)
 def save_visit(circle_id, appointment_id):
-    """Save the written fields for an attended appointment."""
+    """Save the written fields for an attended appointment"""
     body = parse_json_body(VisitRequest)
     with transaction() as session:
         visit = VisitService(session, get_clock().now()).save_text(
-            parse_uuid(circle_id), parse_uuid(appointment_id),
-            parse_uuid(current_auth().user_id), body.summary,
-            body.recommendations, body.follow_up,
+            parse_uuid(circle_id),
+            parse_uuid(appointment_id),
+            current_account_id(),
+            body.summary,
+            body.recommendations,
+            body.follow_up,
         )
         value = visit_view(visit)
-    return jsonify(visit=value)
+    return answer({"visit": value})

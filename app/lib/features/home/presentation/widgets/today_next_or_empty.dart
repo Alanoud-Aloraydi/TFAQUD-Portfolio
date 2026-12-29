@@ -18,8 +18,6 @@ import 'package:app/features/medications/presentation/widgets/today_medication_a
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The next-task card, or the note that nothing is planned (or left) today.
-/// The notes show only once [settled]: everything is read, with no failure.
 class TodayNextOrEmpty extends StatelessWidget {
   const TodayNextOrEmpty({
     super.key,
@@ -37,8 +35,6 @@ class TodayNextOrEmpty extends StatelessWidget {
   final String circleId;
   final bool canManage;
 
-  /// Opens the add sheet; null for a member who only reads, and the notes
-  /// then have no button.
   final VoidCallback? onAdd;
 
   @override
@@ -76,8 +72,6 @@ class TodayNextOrEmpty extends StatelessWidget {
   }
 }
 
-/// A note on «اليوم» that nothing is planned (or left), with the button
-/// that opens the add sheet when [onAdd] is not null.
 class TodayEmptyNote extends StatelessWidget {
   const TodayEmptyNote(this.text, {super.key, required this.onAdd});
 
@@ -95,8 +89,6 @@ class TodayEmptyNote extends StatelessWidget {
   );
 }
 
-/// «المهمة القادمة»: the dose to act on now, or the next task with the time
-/// left, and what can be answered on it already ([NextTaskAction]).
 class NextTaskCard extends StatelessWidget {
   const NextTaskCard({
     super.key,
@@ -146,9 +138,6 @@ class NextTaskCard extends StatelessWidget {
   }
 }
 
-/// What «المهمة القادمة» answers on the card itself: a reading that can be
-/// recorded already, or a visit's buttons as its row in «اليوم» has them
-/// ([appointmentTodayActions]).
 class NextTaskAction extends StatelessWidget {
   const NextTaskAction({
     super.key,
@@ -184,7 +173,6 @@ class NextTaskAction extends StatelessWidget {
           scheduledAt: wallClockAt(measurement.scheduledOn, measurement.time),
           now: now,
         )) {
-      // The tasks read again by themselves when the answer is saved.
       return FilledButton(
         onPressed: () => unawaited(
           showMeasurementReadingSheet(context, occurrence: measurement),

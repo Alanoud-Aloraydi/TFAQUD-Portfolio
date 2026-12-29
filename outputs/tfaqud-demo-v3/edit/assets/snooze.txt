@@ -1,3 +1,0 @@
-file 'snooze-0.mp4'
-file 'snooze-1.mp4'
-file 'snooze-2.mp4'

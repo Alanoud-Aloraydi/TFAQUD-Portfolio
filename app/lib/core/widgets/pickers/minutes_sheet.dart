@@ -6,11 +6,6 @@ import 'package:app/core/widgets/pickers/ruler_picker.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// A length of time chosen on the ruler of «ذكّرني لاحقًا»: 5 minutes a
-/// mark from [min] to [max], a long mark every half hour and the hours
-/// written under them. Above it, [headline] says the length («بعد ساعة»,
-/// «قبل ساعة») and [subline] what it means («الساعة 9:00 ص»). Returns the
-/// minutes, or null when the sheet is closed.
 Future<int?> showMinutesSheet(
   BuildContext context, {
   required String title,
@@ -32,8 +27,6 @@ Future<int?> showMinutesSheet(
   ),
 );
 
-/// What the minutes sheet holds: the length as said, what it
-/// means, the ruler, and «تأكيد».
 class MinutesSheetBody extends StatefulWidget {
   const MinutesSheetBody({
     super.key,

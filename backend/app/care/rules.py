@@ -1,14 +1,11 @@
-"""The rules every care workflow checks, under locks: the accounts and the
-circle it changes are locked and read again, and who may do what is
-checked (a finished profile, one patient circle, a manager, the leader, a
-member, at most MAX_CIRCLES circles per person)."""
-
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import Session
 
-from app.circles.leader import leader_id
-from app.errors import Forbidden, NotFound, ValidationFailed
+from app.care.leader import leader_id
+from app.care.lookup import find_circle
+from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.models import (
     Account,
     CareCircle,
@@ -18,16 +15,16 @@ from app.models import (
 )
 
 
-# The circles a person can be in at once, counting the requests that may
-# still become one.
 MAX_CIRCLES = 6
 
 
 class CareRules:
-    """Refuses an actor who may not do the workflow."""
+    """Locks what a change needs and refuses who may not make it"""
 
-    def _require_complete_profile(self, account: Account) -> None:
-        """Require completed onboarding before participating in care."""
+    def __init__(self, session: Session):
+        self.session = session
+
+    def require_complete_profile(self, account: Account) -> None:
         if (
             not account.first_name
             or not account.last_name
@@ -38,9 +35,8 @@ class CareRules:
                 code="profile_incomplete",
             )
 
-    def _assign_app_mode(self, account: Account, mode: str) -> None:
-        """Assign a mode once; never overwrite an established choice."""
-        self._require_complete_profile(account)
+    def assign_app_mode(self, account: Account, mode: str) -> None:
+        self.require_complete_profile(account)
         if mode not in {"detailed", "simplified"}:
             raise ValidationFailed(
                 "Unknown account mode.", code="invalid_mode"
@@ -52,8 +48,7 @@ class CareRules:
         account.app_mode = mode
         self.session.flush()
 
-    def _require_no_patient(self, account_id: UUID) -> None:
-        """Recheck patient uniqueness after acquiring the account lock."""
+    def require_no_patient(self, account_id: UUID) -> None:
         circle_id = self.session.scalar(
             select(CareCircle.id).where(CareCircle.account_id == account_id)
         )
@@ -63,9 +58,7 @@ class CareRules:
                 code="already_has_circle",
             )
 
-    def _require_manager(self, actor_id: UUID, circle_id: UUID) -> None:
-        """Require a membership that edits something: one the leader lets
-        edit nothing only reads (`app.circles.leader`)."""
+    def require_manager(self, actor_id: UUID, circle_id: UUID) -> None:
         membership = self.session.scalar(
             select(CareCircleManager).where(
                 CareCircleManager.account_id == actor_id,
@@ -78,19 +71,16 @@ class CareRules:
             raise Forbidden("A current manager membership is required.")
 
     def _leads(self, actor_id: UUID, circle_id: UUID) -> bool:
-        """Whether the actor leads the circle now."""
         circle = self.session.get(CareCircle, circle_id)
         return circle is not None and leader_id(self.session, circle) == (
             actor_id
         )
 
-    def _require_leader(self, actor_id: UUID, circle: CareCircle) -> None:
-        """Only the circle's leader manages its members."""
+    def require_leader(self, actor_id: UUID, circle: CareCircle) -> None:
         if leader_id(self.session, circle) != actor_id:
             raise Forbidden("Only the circle's leader manages its members.")
 
-    def _require_membership(self, actor_id: UUID, circle_id: UUID) -> None:
-        """Require any membership, including one whose editing is paused."""
+    def require_membership(self, actor_id: UUID, circle_id: UUID) -> None:
         member_id = self.session.scalar(
             select(CareCircleManager.id).where(
                 CareCircleManager.account_id == actor_id,
@@ -100,9 +90,7 @@ class CareRules:
         if member_id is None:
             raise Forbidden("A circle membership is required.")
 
-    # Locks rows in a stable order and reads them again.
-    def _lock_accounts(self, *account_ids: UUID) -> dict[UUID, Account]:
-        """Lock accounts in stable order and refresh previously read values."""
+    def lock_accounts(self, *account_ids: UUID) -> dict[UUID, Account]:
         accounts = self.session.scalars(
             select(Account)
             .where(Account.id.in_(set(account_ids)))
@@ -114,26 +102,22 @@ class CareRules:
             raise NotFound("An account does not exist.")
         return {account.id: account for account in accounts}
 
-    def _lock_circle(self, circle_id: UUID) -> CareCircle:
-        """Serialize lifecycle operations on an existing circle."""
-        circle = self.session.get(
-            CareCircle, circle_id, with_for_update=True, populate_existing=True
-        )
-        if circle is None:
-            raise NotFound("The care circle does not exist.")
+    def lock_circle(self, circle_id: UUID) -> CareCircle:
+        return find_circle(self.session, circle_id, lock=True)
+
+    def open_for(
+        self, actor_id: UUID, circle_id: UUID, *, lock: bool
+    ) -> CareCircle:
+        """Open the circle for its patient or a manager only"""
+        self.lock_accounts(actor_id)
+        circle = find_circle(self.session, circle_id, lock=lock)
+        if circle.account_id != actor_id:
+            self.require_manager(actor_id, circle_id)
         return circle
 
-    def _get_circle(self, circle_id: UUID) -> CareCircle:
-        """Return the circle (which is its patient) or raise NotFound."""
-        circle = self.session.get(CareCircle, circle_id)
-        if circle is None:
-            raise NotFound("The care circle does not exist.")
-        return circle
-
-    def _get_creation_request(
+    def get_creation_request(
         self, request_id: UUID, *, lock: bool = False
     ) -> CareCircleRequest:
-        """Refresh a circle request and reject a concurrently deleted row."""
         request = self.session.get(
             CareCircleRequest,
             request_id,
@@ -144,10 +128,9 @@ class CareRules:
             raise NotFound("The circle request does not exist.")
         return request
 
-    def _get_invitation(
+    def get_invitation(
         self, invitation_id: UUID, *, lock: bool = False
     ) -> CareCircleInvitation:
-        """Refresh an invitation and reject a missing row."""
         invitation = self.session.get(
             CareCircleInvitation,
             invitation_id,
@@ -158,11 +141,7 @@ class CareRules:
             raise NotFound("The invitation does not exist.")
         return invitation
 
-    # Refuses a seventh circle.
-    def _require_room_for_circle(self, account_id: UUID) -> None:
-        """Count the circles the account manages or is the patient of, and
-        the requests it sent or accepted that are still open; refuse when
-        they already make MAX_CIRCLES. Call it after locking the account."""
+    def require_room_for_circle(self, account_id: UUID) -> None:
         circles = set(
             self.session.scalars(
                 select(CareCircleManager.care_circle_id).where(

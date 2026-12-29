@@ -1,5 +1,5 @@
 import 'package:app/core/constants/app_icons.dart';
-import 'package:app/core/constants/saudi_cities.dart';
+import 'package:app/core/constants/cities/cities.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_text_theme.dart';
 import 'package:app/core/theme/app_tokens.dart';
@@ -11,10 +11,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Opens the "اختر مدينتك" sheet (CREAT-01B). Returns the confirmed city, or
-/// null when the sheet is closed without confirming. [titleKey] is the
-/// translation key of the title; the circle of another person asks for the
-/// city of the patient.
 Future<String?> showCitySheet(
   BuildContext context, {
   String? selected,
@@ -27,10 +23,6 @@ Future<String?> showCitySheet(
   );
 }
 
-/// The content of the city sheet: a search field, the list of cities and
-/// the confirm button. A tap on a city
-/// only marks it; the confirm button returns it. A city not in the list (a
-/// patient anywhere in the world) is offered as typed, first in the list.
 class CitySheet extends StatefulWidget {
   const CitySheet({super.key, this.selected});
 
@@ -41,19 +33,20 @@ class CitySheet extends StatefulWidget {
 }
 
 class _CitySheetState extends State<CitySheet> {
-  late String? _selected = widget.selected;
+  late final City? _saved = Cities.find(widget.selected);
+  late String? _selected = _saved?.name ?? widget.selected;
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
     final String typed = _query.trim().replaceAll(RegExp(r'\s+'), ' ');
-    final List<String> cities = <String>[
-      // The name as typed, unless the list has it already.
-      if (typed.isNotEmpty && !SaudiCities.all.contains(typed)) typed,
-      ...SaudiCities.search(_query),
+    final City? saved = typed.isEmpty ? _saved : null;
+    final List<City> cities = <City>[
+      ?saved,
+      for (final City city in Cities.search(typed))
+        if (city != saved) city,
     ];
     final double listHeight = MediaQuery.sizeOf(context).height * 0.4;
-    // The glass sheet draws the title and stays above the keyboard.
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -63,6 +56,7 @@ class _CitySheetState extends State<CitySheet> {
         ),
         const SizedBox(height: AppSpacing.sm),
         CityList(
+          typed: typed.isEmpty || Cities.find(typed) != null ? null : typed,
           cities: cities,
           selected: _selected,
           height: listHeight,
@@ -80,10 +74,8 @@ class _CitySheetState extends State<CitySheet> {
   }
 }
 
-/// The longest city name the server keeps (`City` in circles/inputs.py).
 const int cityMaxLength = 60;
 
-/// The search field at the top of the city sheet.
 class CitySearchField extends StatelessWidget {
   const CitySearchField({super.key, required this.onChanged});
 
@@ -94,7 +86,6 @@ class CitySearchField extends StatelessWidget {
     return TextField(
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
-      // The longest city the server keeps.
       inputFormatters: const <TextInputFormatter>[
         CodePointLengthFormatter(cityMaxLength),
       ],
@@ -106,36 +97,41 @@ class CitySearchField extends StatelessWidget {
   }
 }
 
-/// The scrolling list of cities in the city sheet, [height] tall.
 class CityList extends StatelessWidget {
   const CityList({
     super.key,
+    required this.typed,
     required this.cities,
     required this.selected,
     required this.height,
     required this.onSelected,
   });
 
-  final List<String> cities;
+  final String? typed;
+  final List<City> cities;
   final String? selected;
   final double height;
   final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
+    final String unlisted = context.tr('circles.city_unlisted');
+    final List<(String, String)> rows = <(String, String)>[
+      for (final City city in cities) (city.name, city.country),
+      if (typed case final String name) (name, unlisted),
+    ];
     return SizedBox(
       height: height,
-      // Never empty: a name that matches nothing is offered as
-      // typed.
       child: ListView.separated(
-        itemCount: cities.length,
+        itemCount: rows.length,
         separatorBuilder: (BuildContext context, int index) => const Divider(),
         itemBuilder: (BuildContext context, int index) {
-          final String city = cities[index];
+          final (String name, String note) = rows[index];
           return CityTile(
-            city: city,
-            chosen: city == selected,
-            onTap: () => onSelected(city),
+            city: name,
+            note: note,
+            chosen: name == selected,
+            onTap: () => onSelected(name),
           );
         },
       ),
@@ -143,17 +139,17 @@ class CityList extends StatelessWidget {
   }
 }
 
-/// One city in the city sheet's list: a pin, the name and a check when it is
-/// the marked one.
 class CityTile extends StatelessWidget {
   const CityTile({
     super.key,
     required this.city,
+    required this.note,
     required this.chosen,
     required this.onTap,
   });
 
   final String city;
+  final String note;
   final bool chosen;
   final VoidCallback onTap;
 
@@ -172,6 +168,10 @@ class CityTile extends StatelessWidget {
         style: text.bodyLarge?.copyWith(
           fontWeight: chosen ? AppTextTheme.bold : AppTextTheme.regular,
         ),
+      ),
+      subtitle: Text(
+        note,
+        style: text.bodySmall?.copyWith(color: context.tokens.textSecondary),
       ),
       trailing: chosen
           ? const Icon(ActionIcons.check, color: AppSemanticColors.textPrimary)

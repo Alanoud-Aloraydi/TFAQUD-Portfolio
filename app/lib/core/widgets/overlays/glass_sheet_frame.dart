@@ -8,15 +8,7 @@ import 'package:app/core/widgets/navigation/glass.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-/// The glass panel of a sheet: the header on top and, under it, [child] in a
-/// scroll view.
-///
-/// The sheet comes down from anywhere on it, as an iOS sheet does. A short
-/// sheet already does: nothing in it scrolls, so the bottom sheet's own drag
-/// takes the finger. A tall one scrolls, and its scroll view would take the
-/// finger instead, so once it is at its top a drag down moves the whole
-/// panel here: let go far or fast enough and the sheet closes, near and it
-/// goes back, as the photo viewer does ([PhotoViewerDrag]).
+/// The panel of a sheet which a drag down from anywhere on it closes
 class GlassSheetFrame extends StatefulWidget {
   const GlassSheetFrame({
     super.key,
@@ -35,7 +27,7 @@ class GlassSheetFrame extends StatefulWidget {
 
 class _GlassSheetFrameState extends State<GlassSheetFrame>
     with SingleTickerProviderStateMixin {
-  /// How far a pull closes the sheet, and how fast a flick down does.
+  // How far or how fast a pull closes the sheet
   static const double _closeAt = 120;
   static const double _flick = 800;
 
@@ -44,11 +36,10 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
   VelocityTracker? _tracker;
   int? _pointer;
 
-  /// How far the panel is pulled down from its place.
   double _pull = 0;
   double _from = 0;
 
-  /// While the panel is pulled, the content stays where it is.
+  // The content stays where it is while the panel is pulled
   late final ScrollPhysics _physics = _HeldWhilePulled(() => _pull > 0);
 
   @override
@@ -65,10 +56,10 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
     super.dispose();
   }
 
-  /// Whether the content is taller than the sheet and is at its top.
+  // A list or a wheel inside the sheet keeps its own drag
   bool get _canPull =>
       _scroll.hasClients &&
-      _scroll.position.maxScrollExtent > 0 &&
+      _scroll.position.isScrollingNotifier.value &&
       _scroll.offset <= 0;
 
   void _down(PointerDownEvent event) {
@@ -99,7 +90,6 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
     _tracker = null;
     if (_pull <= 0) return;
     if (_pull > _closeAt || speed > _flick) {
-      // The sheet leaves from where the finger left it.
       Navigator.of(context).maybePop();
       return;
     }
@@ -123,7 +113,6 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
           AppSpacing.sm + glassSheetBottomInset(MediaQuery.of(context)),
         ),
         child: GlassSurface(
-          // On top of everything: the tab bar does not show through.
           dense: true,
           borderRadius: BorderRadius.circular(AppRadius.l),
           child: Material(
@@ -132,9 +121,6 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                // The handle and the title stay put above what scrolls, so a
-                // drag that starts on them pulls the whole sheet down and
-                // closes it, as a sheet's grabber does on iOS.
                 GlassSheetHeader(title: widget.title, message: widget.message),
                 Flexible(
                   child: Listener(
@@ -164,8 +150,6 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
   }
 }
 
-/// The platform's scrolling, except that while the sheet is pulled down
-/// the content neither moves under the finger nor flies on after it.
 class _HeldWhilePulled extends ScrollPhysics {
   const _HeldWhilePulled(this.isPulled, {super.parent});
 
@@ -186,8 +170,6 @@ class _HeldWhilePulled extends ScrollPhysics {
   ) => isPulled() ? null : super.createBallisticSimulation(position, velocity);
 }
 
-/// The handle, the title and the optional message at the top of a glass
-/// sheet.
 class GlassSheetHeader extends StatelessWidget {
   const GlassSheetHeader({super.key, required this.title, this.message});
 
@@ -245,10 +227,6 @@ class GlassSheetHeader extends StatelessWidget {
   }
 }
 
-/// How far the glass sheet floats above the screen's bottom edge, before its
-/// own gap: over the keyboard while it is open, otherwise over the iPhone's
-/// home indicator or Android's navigation bar. `useSafeArea` keeps a sheet
-/// clear of the top and the sides only, and from Android 15 the app draws
-/// under the navigation bar, whose buttons would cover the last row.
+/// The keyboard or the navigation bar the sheet floats above
 double glassSheetBottomInset(MediaQueryData media) =>
     math.max(media.viewInsets.bottom, media.viewPadding.bottom);

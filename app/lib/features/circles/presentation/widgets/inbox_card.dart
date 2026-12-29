@@ -3,7 +3,6 @@ import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/theme/materials/surface_style.dart';
 import 'package:flutter/material.dart';
 
-/// The white card every item of the notifications page sits in.
 class InboxCard extends StatelessWidget {
   const InboxCard({
     super.key,
@@ -54,7 +53,6 @@ class InboxCard extends StatelessWidget {
   }
 }
 
-/// The heading of an inbox card and the sentence under it.
 class InboxCardText extends StatelessWidget {
   const InboxCardText({super.key, required this.title, required this.body});
 

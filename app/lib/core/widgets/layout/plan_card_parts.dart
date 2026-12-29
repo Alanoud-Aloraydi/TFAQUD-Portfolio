@@ -1,7 +1,3 @@
-/// The parts the plan cards of «الخطة» share, so a medicine, a
-/// measurement and an appointment look and work the same: the line at
-/// the bottom that opens the details ([PlanDetailsToggle]). The pencil
-/// beside the status is [EditAction], shared with the rest of the app.
 library;
 
 import 'package:app/core/localization/spoken_arabic.dart';
@@ -13,11 +9,6 @@ import 'package:flutter/material.dart';
 
 export 'package:app/core/widgets/buttons/edit_action.dart';
 
-/// The card's last line: on the start side, when the plan starts or
-/// started ([start], «بدأ في 7 نوفمبر 2026»); at the far end (the left, in
-/// Arabic), «تفاصيل الدواء» ([label]) with its arrow last, which opens and
-/// closes the details. The label is small, as the date is, so the card
-/// reads from its title down. The whole line is the button.
 class PlanDetailsToggle extends StatelessWidget {
   const PlanDetailsToggle({
     super.key,
@@ -61,8 +52,6 @@ class PlanDetailsToggle extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
               ],
-              // Takes the free width and sits at its end, beside the
-              // arrow; a long label wraps there at large text.
               Expanded(
                 child: Text(
                   label,

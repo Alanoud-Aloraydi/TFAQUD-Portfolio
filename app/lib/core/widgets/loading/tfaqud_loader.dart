@@ -1,11 +1,6 @@
 import 'package:app/core/theme/foundations/app_motion.dart';
 import 'package:flutter/material.dart';
 
-/// The app's loader, as Claude Design draws it («Loading»): the logo's four
-/// people turning one full round every 1.6 seconds. While it is not
-/// [animating] it rests at [turn] (a pulled page turns it with the pull);
-/// with motion reduced it stays still. It says nothing to a screen reader;
-/// the words beside it do.
 class TfaqudLoader extends StatefulWidget {
   const TfaqudLoader({
     super.key,
@@ -17,10 +12,8 @@ class TfaqudLoader extends StatefulWidget {
   final double size;
   final bool animating;
 
-  /// Where it rests while not [animating], in rounds.
   final double turn;
 
-  /// The logo the loader turns.
   static const String logo = 'assets/images/logo.png';
 
   @override

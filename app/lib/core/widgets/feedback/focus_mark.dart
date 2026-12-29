@@ -7,11 +7,6 @@ import 'package:app/core/widgets/feedback/tap_focus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 
-/// Brings [child] to the middle of the screen and tints it for a second
-/// when the notification just tapped is about it ([TapFocus]), as Telegram
-/// marks the message a link opens, so the person sees at once which dose,
-/// reading, visit or request it meant ([FocusHighlight]; [inset] leaves out
-/// a card's own margin).
 class FocusMark extends StatefulWidget {
   const FocusMark({
     super.key,
@@ -21,10 +16,8 @@ class FocusMark extends StatefulWidget {
     this.inset = EdgeInsets.zero,
   });
 
-  /// The item's key, as [TapFocus] names it.
   final String itemKey;
 
-  /// The corner radius of [child], which the tint follows.
   final double radius;
   final EdgeInsetsGeometry inset;
   final Widget child;
@@ -59,7 +52,6 @@ class _FocusMarkState extends State<FocusMark> {
 
   void _check() {
     if (!TapFocus.instance.claim(widget.itemKey)) return;
-    // After the prayer period or the box it is in has opened.
     _timer?.cancel();
     _timer = Timer(AppMotion.contentEnter, () => unawaited(_bring()));
   }
@@ -89,10 +81,6 @@ class _FocusMarkState extends State<FocusMark> {
   );
 }
 
-/// [child] under the tint [FocusMark] lays on it, as Telegram marks the
-/// message a link opens: the brand lavender over the whole card, there at
-/// once and fading away when [shown] turns false. It follows the card's
-/// shape ([radius]), [inset] in from its edge, and takes no taps.
 class FocusHighlight extends StatelessWidget {
   const FocusHighlight({
     super.key,
@@ -119,8 +107,6 @@ class FocusHighlight extends StatelessWidget {
             child: Padding(
               padding: inset,
               child: AnimatedContainer(
-                // Quick in, slow out: the tint is there as the card
-                // arrives, then melts away.
                 duration: still
                     ? Duration.zero
                     : (shown

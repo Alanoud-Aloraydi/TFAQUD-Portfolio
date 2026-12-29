@@ -7,15 +7,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// A refused answer's message ([messageKey]), wherever the task is shown.
-/// [context] must still be mounted.
 void showMeasurementMessage(BuildContext context, String? messageKey) {
   if (messageKey == null) return;
   AppToast.show(context, messageKey, kind: ToastKind.error);
 }
 
-/// «تخطي» on [task]: a saved skip confirms, a refused one shows why. The
-/// tasks read again by themselves once it is saved.
 Future<void> skipMeasurement(
   BuildContext context,
   MeasurementOccurrence task,
@@ -31,7 +27,6 @@ Future<void> skipMeasurement(
   AppToast.show(context, 'toast.measurement_skipped');
 }
 
-/// «قياس السكر» or «قياس الضغط» for [kind].
 String measurementKindTitle(BuildContext context, MeasurementKind kind) =>
     context.tr(
       kind == MeasurementKind.glucose

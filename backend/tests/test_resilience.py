@@ -1,17 +1,15 @@
-"""The circuit breaker, the counters and the work after the answer."""
-
 import threading
 from datetime import datetime, timezone
 
 import pytest
 from flask import Flask, current_app
 
-from app import background, create_app, metrics
-from app.resilience import CircuitBreaker
+from app import create_app
+from app.core import background, metrics
+from app.core.resilience import CircuitBreaker
 
 
 class Clock:
-    """Seconds that move only when the test says."""
 
     def __init__(self):
         self.now = 1000.0
@@ -27,9 +25,6 @@ def clock():
 
 def breaker(clock, **kwargs):
     return CircuitBreaker("service", clock=clock, **kwargs)
-
-
-# ---- the circuit breaker --------------------------------------------------
 
 
 def test_a_closed_breaker_lets_every_call_through(clock):
@@ -74,7 +69,6 @@ def test_after_the_cool_down_one_failure_opens_it_again(clock):
     service.record_failure()
     clock.now += 10
 
-    # The trial call fails.
     assert service.allow()
     service.record_failure()
 
@@ -94,9 +88,6 @@ def test_after_the_cool_down_a_success_closes_it(clock):
     assert service.allow()
 
 
-# ---- the counters ---------------------------------------------------------
-
-
 def test_the_counters_say_what_and_since_when():
     metrics.increment("push.sent")
     metrics.increment("push.sent")
@@ -107,9 +98,6 @@ def test_the_counters_say_what_and_since_when():
     assert snapshot["counts"] == {"push.failed": 3, "push.sent": 2}
     assert isinstance(snapshot["process"], int)
     assert isinstance(snapshot["counting_since"], int)
-
-
-# ---- the work after the answer ---------------------------------------------
 
 
 def test_tests_run_the_work_at_once():
@@ -137,7 +125,6 @@ def test_outside_tests_the_work_runs_after_the_answer_in_its_own_context():
 
     with app.app_context():
         background.run_later(job, 7)
-    # The caller went on before the job finished.
     assert "value" not in seen
     release.set()
 
@@ -172,7 +159,6 @@ def test_a_job_for_later_waits_for_its_moment_in_its_own_context():
         finished.set()
 
     with app.app_context():
-        # Already due: it still runs after the caller, a second late.
         background.run_at(now, now, job, 3)
     assert "value" not in seen
 

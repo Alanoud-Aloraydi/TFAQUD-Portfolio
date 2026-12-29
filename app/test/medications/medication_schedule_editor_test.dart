@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/widget_harness.dart';
 
-/// [count] days as the app says them: «يوم», «يومين», «3 أيام», «11 يوم».
 String arabicDays(int count) => switch (count) {
   1 => 'يوم',
   2 => 'يومين',
@@ -92,7 +91,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    // All seven days collapse into «كل الأيام»; a day then narrows the week.
     testWidgets('a day narrows the week and «كل الأيام» brings it back', (
       tester,
     ) async {
@@ -122,13 +120,11 @@ void main() {
       await tester.tap(find.text('medications.repeat_interval'.tr()));
       await tester.pumpAndSettle();
       expect(data.repeat, ScheduleRepeat.interval);
-      // Every other day to start, said the Arabic way.
       expect(data.intervalDays, 2);
       expect(find.text(arabicDays(2)), findsOneWidget);
       expect(find.text('medications.weekday_pick.7'.tr()), findsNothing);
       expect(find.textContaining('1 نوفمبر 2026'), findsOneWidget);
 
-      // VoiceOver reads the ruler as a slider and moves it one day at a time.
       final ruler = find.bySemanticsLabel('عدد الأيام');
       expect(
         tester.getSemantics(ruler),
@@ -139,7 +135,6 @@ void main() {
           hasDecreaseAction: true,
         ),
       );
-      // VoiceOver's swipe up.
       tester
           .widget<Semantics>(
             find.byWidgetPredicate(
@@ -157,7 +152,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(data.repeat, ScheduleRepeat.weekly);
       expect(data.weekdays, {1, 2, 3, 4, 5, 6, 7});
-      // The number of days stays, for switching back.
       expect(data.intervalDays, 3);
       expect(tester.takeException(), isNull);
     });
@@ -167,7 +161,6 @@ void main() {
       await tester.tap(find.text('medications.repeat_interval'.tr()));
       await tester.pumpAndSettle();
 
-      // Arabic reads right to left: the larger numbers come from the left.
       await tester.drag(find.byType(ListWheelScrollView), const Offset(140, 0));
       await tester.pumpAndSettle();
 

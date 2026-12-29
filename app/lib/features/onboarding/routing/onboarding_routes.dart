@@ -1,27 +1,23 @@
-// Name page and start page share one OnboardingCubit. The page that adds
-// another circle is the start page again, so it shares the cubit too.
-// The start page also needs an InboxCubit: a brand-new person may
-// already have an invitation waiting, answered right there. «رجوع»
-// on the name page signs out (AuthCubit), back to the phone number.
-// The providers are lazy: the page that adds a circle never reads the
-// InboxCubit or the AuthCubit, so neither is created or loaded there.
-// Welcome, phone number and code share one SignInCubit, so the code page
-// knows the number. The cubit is closed when the user leaves these pages.
+import 'package:app/features/circles/domain/usecases/circle_requests_use_case.dart';
+import 'package:app/features/account/domain/usecases/signed_in_phone.dart';
+import 'package:app/features/onboarding/domain/usecases/welcome_once.dart';
+
 import 'dart:async';
 
-import 'package:app/app/router/page_builders.dart';
-import 'package:app/app/router/routers.dart';
-import 'package:app/app/services/signed_out.dart';
+import 'package:app/core/navigation/page_builders.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/features/account/domain/usecases/profile_use_case.dart';
-import 'package:app/features/auth/domain/repositories/welcome_memory.dart';
 import 'package:app/features/auth/domain/usecases/auth_use_case.dart';
+import 'package:app/features/auth/domain/entities/sign_in_result.dart';
+import 'package:app/features/auth/presentation/cubit/agreement_cubit.dart';
 import 'package:app/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:app/features/auth/presentation/cubit/sign_in_cubit.dart';
-import 'package:app/features/auth/presentation/pages/auth_feature_screen.dart';
-import 'package:app/features/auth/presentation/pages/phone_screen.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
+import 'package:app/features/onboarding/presentation/pages/welcome_screen.dart';
+import 'package:app/features/auth/presentation/pages/agreement_screen.dart';
+import 'package:app/features/auth/presentation/pages/code_screen.dart';
+import 'package:app/features/auth/presentation/pages/login_screen.dart';
 import 'package:app/features/circles/presentation/cubit/inbox_cubit.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:app/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:app/features/onboarding/presentation/pages/profile_step_screen.dart';
 import 'package:app/features/onboarding/presentation/pages/start_screen.dart';
@@ -39,9 +35,10 @@ ShellRoute onboardingShell() => ShellRoute(
         ),
         BlocProvider(create: (context) => AuthCubit(GetIt.I<AuthUseCase>())),
         BlocProvider(
-          create: (context) =>
-              InboxCubit(GetIt.I<CirclesUseCase>(), GetIt.I<HomeUseCase>())
-                ..load(),
+          create: (context) => InboxCubit(
+            GetIt.I<CircleRequestsUseCase>(),
+            GetIt.I<MyCirclesUseCase>(),
+          )..load(),
         ),
       ],
       child: child,
@@ -50,7 +47,14 @@ ShellRoute onboardingShell() => ShellRoute(
   routes: <RouteBase>[
     GoRoute(
       path: Routes.onboarding,
-      pageBuilder: iosPage((context, state) => const ProfileStepScreen()),
+      pageBuilder: iosPage(
+        (context, state) => ProfileStepScreen(
+          name: switch (state.extra) {
+            final PersonName name => name,
+            _ => null,
+          },
+        ),
+      ),
     ),
     GoRoute(
       path: Routes.onboardingStart,
@@ -76,11 +80,15 @@ ShellRoute signInShell() => ShellRoute(
     GoRoute(
       path: Routes.auth,
       redirect: _welcomeOnce,
-      pageBuilder: iosPage((context, state) => const AuthFeatureScreen()),
+      pageBuilder: iosPage(
+        (context, state) => WelcomeScreen(
+          onSeen: () => unawaited(GetIt.I<WelcomeOnce>().markSeen()),
+        ),
+      ),
     ),
     GoRoute(
-      path: Routes.authPhone,
-      pageBuilder: iosPage((context, state) => const PhoneScreen()),
+      path: Routes.authLogin,
+      pageBuilder: iosPage((context, state) => const LoginScreen()),
     ),
     GoRoute(
       path: Routes.authCode,
@@ -89,11 +97,44 @@ ShellRoute signInShell() => ShellRoute(
   ],
 );
 
-/// The welcome shows once per install ([WelcomeMemory]). After it, a
-/// signed-out phone opens on the phone number page, and what was the last
-/// person's goes, as the welcome would have removed it.
+GoRoute agreementRoute() => GoRoute(
+  path: Routes.agreement,
+  pageBuilder: iosPage(
+    (context, state) => MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) => AgreementCubit(GetIt.I<AuthUseCase>()),
+        ),
+        BlocProvider(create: (context) => AuthCubit(GetIt.I<AuthUseCase>())),
+      ],
+      child: const AgreementScreen(),
+    ),
+  ),
+);
+
+ShellRoute addEmailShell() => ShellRoute(
+  pageBuilder: iosShellPage(
+    (context, state, child) => BlocProvider(
+      create: (context) => SignInCubit(GetIt.I<AuthUseCase>()),
+      child: child,
+    ),
+  ),
+  routes: <RouteBase>[
+    GoRoute(
+      path: Routes.addEmail,
+      pageBuilder: iosPage(
+        (context, state) => const LoginScreen(addingEmail: true),
+      ),
+    ),
+    GoRoute(
+      path: Routes.addEmailCode,
+      pageBuilder: iosPage((context, state) => const CodeScreen()),
+    ),
+  ],
+);
+
+// Every way out lands here so the last person leaves nothing on the phone
 Future<String?> _welcomeOnce(BuildContext context, GoRouterState state) async {
-  if (!await GetIt.I<WelcomeMemory>().seen()) return null;
-  unawaited(forgetSignedOutPerson());
-  return Routes.authPhone;
+  unawaited(GetIt.I<SignedInPhone>().forget());
+  return await GetIt.I<WelcomeOnce>().seen() ? Routes.authLogin : null;
 }

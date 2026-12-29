@@ -1,11 +1,11 @@
 """A request the patient can no longer accept, on PostgreSQL through the
 real endpoints: when the patient makes their own circle, or finishes
-another request, the other requests sent to their number stay in
+another request, the other requests sent to them stay in
 «السابقة» with the reason, and each sender is told once."""
 
 import pytest
 
-from app.database import db
+from app.core.database import db
 from app.push import RecordingPushSender
 from integration_tests.helpers import Api
 from integration_tests.test_push_api import Phone
@@ -32,7 +32,7 @@ def pushes(database_app, monkeypatch):
 def ask(phone, patient, mode="simplified"):
     answer = phone.call(
         "post", BASE,
-        {"patient_phone_number": patient.phone_number,
+        {"addressee": patient.email,
          "proposed_app_mode": mode},
     )
     assert answer.status_code == 201, answer.json
@@ -66,7 +66,7 @@ def test_making_an_own_circle_closes_the_request_with_its_reason(
     assert message.kind == "request_superseded"
     assert message.title == "لا يمكن قبول طلبك"
     assert message.body == (
-        "لا يمكن قبول طلبك لرعاية Sami، لأن هذا الرقم أصبحت له دائرة "
+        "لا يمكن قبول طلبك لرعاية Sami، لأن هذا الشخص أصبحت له دائرة "
         "رعاية "
         "في تفقُد."
     )

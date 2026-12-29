@@ -19,8 +19,6 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// «تسجيل قياس» as a page: the body of the moment, and «حفظ القياس» at
-/// the bottom once there is a form to save.
 Widget simplifiedMeasurePage(
   BuildContext context,
   SimplifiedMeasurementState state,
@@ -34,7 +32,6 @@ Widget simplifiedMeasurePage(
   return SimplifiedPage(
     title: context.tr('simplified_mode.measure_title'),
     backKey: 'simplified_mode.close',
-    // A failure or a missing target is read too, not only the form.
     footer: ready
         ? SimplifiedButton(
             label: context.tr('simplified_mode.save_reading'),
@@ -47,9 +44,6 @@ Widget simplifiedMeasurePage(
   );
 }
 
-/// What «تسجيل قياس» shows: a spinner while it loads, the reason and
-/// «حاول مرة أخرى» after a failure, «لا يوجد قياس» when there is nothing
-/// to record, and otherwise the form with the last readings under it.
 List<Widget> simplifiedMeasureBody(
   BuildContext context,
   SimplifiedMeasurementState state,
@@ -87,7 +81,6 @@ List<Widget> simplifiedMeasureBody(
   };
 }
 
-/// A plain sentence in place of the form: a failure, or nothing to record.
 Widget simplifiedMeasureMessage(BuildContext context, String key) => Text(
   context.tr(key),
   style: SimplifiedStyle.text(
@@ -96,11 +89,8 @@ Widget simplifiedMeasureMessage(BuildContext context, String key) => Text(
   ),
 );
 
-/// Which number the keypad types into.
 enum SimplifiedMeasureField { glucose, upper, lower }
 
-/// The form of «تسجيل قياس»: the kind to record when there is a choice,
-/// the typed number, the hint under it, the keypad, and the circumstances.
 List<Widget> simplifiedMeasureFormRows(
   BuildContext context,
   SimplifiedMeasurementState state,
@@ -143,7 +133,6 @@ List<Widget> simplifiedMeasureFormRows(
   simplifiedMeasureConditions(context, form, kind: kind, onChanged: onChanged),
 ];
 
-/// What to type next, under the number, in red once a reading was refused.
 Widget simplifiedMeasureHint(
   BuildContext context,
   SimplifiedMeasureForm form,
@@ -167,8 +156,6 @@ String _hintKey(SimplifiedMeasureForm form, MeasurementKind kind) =>
     ? 'simplified_mode.type_upper'
     : 'simplified_mode.type_lower';
 
-/// A phone-style keypad: 1 to 9, then 0 and «حذف», drawn as the delete
-/// key every phone keyboard has (⌫), not as an arrow that reads «رجوع».
 class SimplifiedMeasureKeypad extends StatelessWidget {
   const SimplifiedMeasureKeypad({
     super.key,
@@ -229,8 +216,6 @@ class SimplifiedMeasureKeypad extends StatelessWidget {
   }
 }
 
-/// «ظروف القياس»: what it is for, the chips, and the note field once
-/// «أخرى» is among them.
 Widget simplifiedMeasureConditions(
   BuildContext context,
   SimplifiedMeasureForm form, {
@@ -266,7 +251,6 @@ Widget simplifiedMeasureConditions(
   ],
 );
 
-/// The free note «أخرى» asks for, 250 characters at most.
 Widget simplifiedMeasureNote(
   BuildContext context,
   SimplifiedMeasureForm form,

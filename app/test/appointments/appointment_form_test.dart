@@ -1,3 +1,7 @@
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/core/network/repository_guard.dart';
+
 import 'dart:async';
 
 import 'package:app/core/utils/patient_clock.dart';
@@ -10,7 +14,7 @@ import 'package:app/features/appointments/domain/repositories/appointments_repos
 import 'package:app/features/appointments/domain/usecases/appointments_use_case.dart';
 import 'package:app/features/appointments/presentation/cubit/appointment_companions_cubit.dart';
 import 'package:app/features/appointments/presentation/cubit/appointments_cubit.dart';
-import 'package:app/features/appointments/presentation/pages/appointment_form_page.dart';
+import 'package:app/features/appointments/presentation/pages/appointment_form_screen.dart';
 import 'package:app/features/appointments/presentation/widgets/appointment_dates_row.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -25,31 +29,34 @@ const AppointmentCompanion _nora = AppointmentCompanion(
   name: 'نورة',
 );
 
-/// One companion to choose; remembers the appointments the form saves.
-class _Appointments extends Fake implements AppointmentsRepository {
+class _Appointments extends Fake
+    with RepositoryGuard
+    implements AppointmentsRepository {
   final List<AppointmentDraft> created = <AppointmentDraft>[];
 
   @override
   Stream<String> get changes => const Stream<String>.empty();
 
   @override
-  Future<List<CareAppointment>> appointments(String circleId) async =>
-      const <CareAppointment>[];
+  Future<Result<List<CareAppointment>, Failure>> appointments(
+    String circleId,
+  ) => guard(() async => const <CareAppointment>[]);
 
-  /// Whether the patient has a phone, as the server says.
   bool patientHasPhone = true;
 
   @override
-  Future<AppointmentCompanions> companions(String circleId) async =>
-      AppointmentCompanions(const <AppointmentCompanion>[
-        _nora,
-      ], patientHasPhone: patientHasPhone);
+  Future<Result<AppointmentCompanions, Failure>> companions(String circleId) =>
+      guard(
+        () async => AppointmentCompanions(const <AppointmentCompanion>[
+          _nora,
+        ], patientHasPhone: patientHasPhone),
+      );
 
   @override
-  Future<CareAppointment> create(
+  Future<Result<CareAppointment, Failure>> create(
     String circleId,
     AppointmentDraft draft,
-  ) async {
+  ) => guard(() async {
     created.add(draft);
     return AppointmentModel.tryFromJson(<String, dynamic>{
       'id': 'v-1',
@@ -64,10 +71,9 @@ class _Appointments extends Fake implements AppointmentsRepository {
       'status': 'scheduled',
       'updated_at': '2026-11-09T00:00:00Z',
     })!;
-  }
+  });
 }
 
-/// The patient's clock at [hour]:00 in Riyadh on 9 November 2026.
 PatientClock _riyadhAt(int hour) => PatientClock(
   'Asia/Riyadh',
   clock: () => DateTime.utc(2026, 11, 9, hour - 3),
@@ -77,8 +83,6 @@ void main() {
   group('AppointmentForm', () {
     setUpAll(initTestLocalization);
 
-    /// The form for a new visit, opened over a home page; [patientHasPhone]
-    /// as the server says it.
     Future<_Appointments> open(
       WidgetTester tester,
       PatientClock clock, {
@@ -108,7 +112,7 @@ void main() {
                   value: companions,
                 ),
               ],
-              child: const AppointmentFormPage(circleId: 'c-1'),
+              child: const AppointmentFormScreen(circleId: 'c-1'),
             ),
           ),
         ],
@@ -120,8 +124,6 @@ void main() {
       return repository;
     }
 
-    /// Scrolls the form's list until [finder] is built and on screen: the
-    /// list builds only the rows near the screen.
     Future<void> scrollTo(WidgetTester tester, Finder finder) =>
         tester.scrollUntilVisible(
           finder,
@@ -134,12 +136,9 @@ void main() {
               .first,
         );
 
-    /// The place field, below the clinic field in the form.
     Finder placeField() =>
         find.widgetWithText(InsetTextRow, 'appointments.place'.tr());
 
-    /// Taps a companion chip, which grows a check mark and pushes the row
-    /// down, so it is brought back on screen before every tap.
     Future<void> tapCompanion(WidgetTester tester) async {
       await scrollTo(tester, find.text('نورة'));
       await tester.ensureVisible(find.text('نورة'));
@@ -159,7 +158,6 @@ void main() {
       tester,
     ) async {
       final _Appointments repository = await open(tester, _riyadhAt(8));
-      // Nobody chosen; the place is above the companions.
       await scrollTo(tester, find.text('نورة'));
 
       await tester.enterText(placeField(), 'الحبيب');
@@ -187,7 +185,6 @@ void main() {
     ) async {
       final _Appointments repository = await open(tester, _riyadhAt(8));
 
-      // A kind from another group than the first.
       await scrollTo(tester, find.text('appointments.kinds.vaccine'.tr()));
       await tester.tap(find.text('appointments.kinds.vaccine'.tr()));
       await tester.pump();
@@ -273,7 +270,6 @@ void main() {
 
       await scrollTo(tester, find.text('appointments.main_day'.tr()));
       expect(find.text('appointments.date'.tr()), findsNothing);
-      // A new visit starts on the patient's today, the one day it has.
       expect(
         find.descendant(
           of: find.byType(AppointmentDatesRow),
@@ -302,7 +298,6 @@ void main() {
       final _Appointments repository = await open(tester, _riyadhAt(8));
 
       await scrollTo(tester, find.text('appointments.remind_before'.tr()));
-      // The scroll lands on the next frame; tap after it.
       await tester.pumpAndSettle();
       await tester.tap(find.text('appointments.remind_before'.tr()));
       await tester.pumpAndSettle();
@@ -310,7 +305,6 @@ void main() {
       expect((ruler.min, ruler.max), (5, 360));
       ruler.onChanged(45);
       await tester.pump();
-      // For a visit at 10:00, the reminder comes at 9:15.
       expect(find.textContaining('9:15'), findsOneWidget);
       await tester.tap(find.text('common.confirm'.tr()));
       await tester.pumpAndSettle();

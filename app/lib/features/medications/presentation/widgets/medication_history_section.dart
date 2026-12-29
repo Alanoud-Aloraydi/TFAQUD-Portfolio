@@ -1,4 +1,4 @@
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/localization/care_voice.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/utils/scroll_insets.dart';
@@ -15,10 +15,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// «السجل»'s medicines: the plans of [circleId] under a filter, as the
-/// readings and the visits have — «الكل», «الحالية», «السابقة». It opens
-/// on «الكل». The filter picks among plans already loaded, so it is this
-/// page's state, not the cubit's.
 class MedicationHistorySection extends StatefulWidget {
   const MedicationHistorySection({
     super.key,
@@ -30,7 +26,6 @@ class MedicationHistorySection extends StatefulWidget {
   final String circleId;
   final Widget header;
 
-  /// Whether the empty record offers «جدولة دواء».
   final bool canManage;
 
   @override
@@ -45,7 +40,6 @@ class _MedicationHistorySectionState extends State<MedicationHistorySection> {
   Widget build(BuildContext context) {
     return BlocBuilder<MedicationsCubit, MedicationsState>(
       builder: (context, state) => ContentSwitcher(
-        // Only loading, error and content fade; saving a change does not.
         stateKey: switch (state.status) {
           MedicationsStatus.initial || MedicationsStatus.loading => 'loading',
           MedicationsStatus.failure => 'failure',
@@ -64,8 +58,6 @@ class _MedicationHistorySectionState extends State<MedicationHistorySection> {
   }
 }
 
-/// What «السجل» holds for one state of the medicines cubit: the skeleton,
-/// the retry view, or the filter over the medicines it keeps.
 class MedicationHistoryContent extends StatelessWidget {
   const MedicationHistoryContent({
     super.key,
@@ -110,7 +102,6 @@ class MedicationHistoryContent extends StatelessWidget {
           plans: state.plans
               .where((plan) => filter.keeps(plan, today))
               .toList(),
-          // Only a circle with no medicine at all, as «الخطة» does.
           canAdd: canManage && state.plans.isEmpty,
         ),
       ],
@@ -118,7 +109,6 @@ class MedicationHistoryContent extends StatelessWidget {
   }
 }
 
-/// Which medicines «السجل» shows: all of them, or one state of a plan.
 class MedicationRecordFilterMenu extends StatelessWidget {
   const MedicationRecordFilterMenu({
     super.key,
@@ -143,8 +133,6 @@ class MedicationRecordFilterMenu extends StatelessWidget {
   }
 }
 
-/// «الأدوية» on the plan tab: the list, with a fade between loading, a
-/// failure and the medicines themselves.
 class MedicationPlansSection extends StatelessWidget {
   const MedicationPlansSection({
     super.key,
@@ -161,7 +149,6 @@ class MedicationPlansSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<MedicationsCubit, MedicationsState>(
       builder: (context, state) => ContentSwitcher(
-        // Only loading, error and content fade; saving a change does not.
         stateKey: switch (state.status) {
           MedicationsStatus.initial || MedicationsStatus.loading => 'loading',
           MedicationsStatus.failure => 'failure',
@@ -178,8 +165,6 @@ class MedicationPlansSection extends StatelessWidget {
   }
 }
 
-/// What «الأدوية» holds for one state of its cubit: the skeleton while it
-/// loads, the retry view when it failed, or the medicines in use today.
 class MedicationPlansContent extends StatelessWidget {
   const MedicationPlansContent({
     super.key,
@@ -210,7 +195,6 @@ class MedicationPlansContent extends StatelessWidget {
     final current = state.plans
         .where((plan) => !plan.isPreviousOn(today))
         .toList();
-    // No count line: the tab shows how many, and each card its status.
     return MedicationPlanList(
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,7 +207,6 @@ class MedicationPlansContent extends StatelessWidget {
       plans: current,
       circleId: circleId,
       canManage: canManage,
-      // The cubit reads the list again by itself when the form saves.
       onAdd: () => context.push<bool>(CareItemRoutes.newMedication(circleId)),
     );
   }

@@ -5,8 +5,6 @@ import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The visit's kind as chips, one row per [AppointmentKindGroup] with its
-/// heading, and «أخرى» last on its own.
 class AppointmentKindChoices extends StatelessWidget {
   const AppointmentKindChoices({
     super.key,
@@ -57,9 +55,6 @@ class AppointmentKindChoices extends StatelessWidget {
   );
 }
 
-/// The icon of each kind of visit, wherever one visit shows (its card in
-/// «الخطة» and «السجل», its row in «اليوم», the simplified mode's tile):
-/// what the visit is for, at a glance. «أخرى» keeps the calendar.
 IconData appointmentKindIcon(AppointmentKind kind) => switch (kind) {
   AppointmentKind.followUp => AppointmentIcons.stethoscope,
   AppointmentKind.newVisit => AppointmentIcons.clipboardText,

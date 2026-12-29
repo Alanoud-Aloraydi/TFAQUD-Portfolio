@@ -6,7 +6,6 @@ import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 import 'package:app/features/medications/domain/entities/dose_retention.dart';
 import 'package:flutter/material.dart';
 
-/// Selects medication occurrences for the Today view.
 class TodayMedicationView {
   TodayMedicationView(List<DoseOccurrence> occurrences, DateTime now) {
     final today = scheduleDay(now);
@@ -36,8 +35,6 @@ class TodayMedicationView {
               item.record == null &&
               status == DoseTimingState.missed;
         }).toList()..sort((a, b) {
-          // «يحتاج انتباهك» reads from the oldest to the newest, so a new
-          // one joins at the end of the box instead of moving the rest.
           final byDate = a.scheduledOn.compareTo(b.scheduledOn);
           return byDate != 0 ? byDate : a.time.compareTo(b.time);
         });
@@ -48,8 +45,6 @@ class TodayMedicationView {
   late final List<DoseOccurrence> attention;
 }
 
-/// What the Today card calls its dose: «حان موعد», «تأخّرت», or the next
-/// one due, in the words of whoever is reading.
 class TodayDoseTitle extends StatelessWidget {
   const TodayDoseTitle({
     super.key,

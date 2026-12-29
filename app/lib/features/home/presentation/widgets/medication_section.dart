@@ -8,9 +8,6 @@ import 'package:flutter/widgets.dart';
 
 const List<int> _columnFlex = <int>[4, 3, 2, 5];
 
-/// The medicines as two tables, the current ones and then the ones that
-/// ended, so a reader compares a column down the page instead of reading a
-/// block for every medicine.
 RecordPdfSection medicationSection(
   BuildContext context,
   RecordExportData data,
@@ -63,11 +60,8 @@ RecordPdfTable _table(
   );
 }
 
-/// One medicine's line in the exported record: its name, strength, form,
-/// and every time of the day with its dose.
 List<RecordPdfCell> medicationRow(BuildContext context, MedicationPlan plan) {
   final version = plan.version;
-  // Every time of the day in one cell: «8:00 ص — قرص واحد».
   final String times = version.schedules.isEmpty
       ? context.tr('medications.no_schedules_line')
       : version.schedules
@@ -82,7 +76,7 @@ List<RecordPdfCell> medicationRow(BuildContext context, MedicationPlan plan) {
     RecordPdfCell(version.name),
     RecordPdfCell(
       '${formatMedicationNumber(version.strengthValue)} '
-      '${version.strengthUnit.apiValue}',
+      '${version.strengthUnit.symbol}',
       ltr: true,
     ),
     RecordPdfCell(context.tr('medications.form.${version.dosageForm.name}')),

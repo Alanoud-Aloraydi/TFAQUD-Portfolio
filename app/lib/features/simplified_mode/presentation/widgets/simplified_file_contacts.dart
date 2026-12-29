@@ -1,3 +1,4 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/features/circles/domain/entities/emergency_contact.dart';
@@ -14,8 +15,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// «من أتصل بهم»: the people to call, with the open form in the place of
-/// the one being changed, and the button that adds another.
 List<Widget> simplifiedFileContacts(
   BuildContext context,
   MedicalFileState state,
@@ -40,15 +39,12 @@ List<Widget> simplifiedFileContacts(
       else
         SimplifiedMedicalFileContactCard(
           contact: contact,
-          // One form at a time, as in the detailed mode.
           onEdit: form == null ? () => cubit.startEdit(contact.id) : null,
         ),
     ...simplifiedFileAddContact(context, form, file, cubit),
   ];
 }
 
-/// The form of a contact being added, else the button that starts one while
-/// the file can still hold another.
 List<Widget> simplifiedFileAddContact(
   BuildContext context,
   ContactForm? form,
@@ -78,11 +74,6 @@ List<Widget> simplifiedFileAddContact(
   ];
 }
 
-/// The detailed mode's own contact form, whole, at this mode's size: with
-/// «اختر من أعضاء الدائرة», so a member of the circle is picked by their
-/// photo and name instead of typed. [savedName] is the name the contact
-/// has now, for the question asked before it is deleted; it is null for a
-/// contact being added.
 Widget simplifiedFileContactForm(
   BuildContext context,
   ContactForm form,
@@ -105,8 +96,6 @@ class SimplifiedMedicalFileContactCard extends StatelessWidget {
 
   final EmergencyContact contact;
 
-  /// Opens this contact in the form. Null while another form is open, so
-  /// only one contact is being changed at a time.
   final VoidCallback? onEdit;
 
   @override
@@ -129,8 +118,6 @@ class SimplifiedMedicalFileContactCard extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Expanded(
-            // The card names the contact; it does not call them, so it
-            // does not say «اتصل بـ». «تعديل» stays a stop of its own.
             child: Semantics(
               label: spoken(
                 SimplifiedContactLines.of(context, contact).join('، '),
@@ -147,7 +134,6 @@ class SimplifiedMedicalFileContactCard extends StatelessWidget {
   }
 }
 
-/// The pencil beside an emergency contact, opening it in the form.
 class SimplifiedContactEditButton extends StatelessWidget {
   const SimplifiedContactEditButton({
     super.key,
@@ -168,7 +154,6 @@ class SimplifiedContactEditButton extends StatelessWidget {
       ),
       onTap: onEdit,
       excludeSemantics: true,
-      // The pencil alone, as on the detailed mode's contact.
       child: IconButton(
         onPressed: onEdit,
         constraints: const BoxConstraints(

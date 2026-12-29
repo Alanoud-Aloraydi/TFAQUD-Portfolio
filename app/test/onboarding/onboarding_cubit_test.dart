@@ -1,43 +1,21 @@
 import 'package:app/core/errors/auth_failures.dart';
-import 'package:app/core/errors/failure.dart';
 import 'package:app/core/errors/invalid_birth_date_failure.dart';
-import 'package:app/features/account/domain/repositories/profile_repository.dart';
+import 'package:app/features/account/domain/entities/profile_changes.dart';
 import 'package:app/features/account/domain/usecases/profile_use_case.dart';
 import 'package:app/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:app/features/onboarding/presentation/cubit/onboarding_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-class _Profile implements ProfileRepository {
-  Result<void, Failure> result = const Success(null);
-  final List<Map<String, Object?>> saved = <Map<String, Object?>>[];
-
-  @override
-  Future<Result<void, Failure>> saveProfile({
-    required String firstName,
-    required String lastName,
-    required String displayName,
-    DateTime? birthDate,
-    String? city,
-  }) async {
-    saved.add(<String, Object?>{
-      'first': firstName,
-      'last': lastName,
-      'display': displayName,
-      'birthDate': birthDate,
-      'city': city,
-    });
-    return result;
-  }
-}
+import '../support/auth_fakes.dart';
 
 void main() {
   group('OnboardingCubit', () {
-    late _Profile repository;
+    late OfflineProfileRepository repository;
     late OnboardingCubit cubit;
 
     setUp(() {
-      repository = _Profile();
+      repository = OfflineProfileRepository();
       cubit = OnboardingCubit(ProfileUseCase(repository));
     });
 
@@ -47,7 +25,8 @@ void main() {
       cubit
         ..firstNameChanged(' Reem ')
         ..lastNameChanged('Alahmadi')
-        ..displayNameChanged('Reem');
+        ..displayNameChanged('Reem')
+        ..usernameChanged('@Reem_90 ');
     }
 
     test(
@@ -73,13 +52,17 @@ void main() {
 
       expect(saved, isTrue);
       expect(cubit.state.status, OnboardingStatus.idle);
-      expect(repository.saved.single, <String, Object?>{
-        'first': 'Reem',
-        'last': 'Alahmadi',
-        'display': 'Reem',
-        'birthDate': DateTime(1990, 3, 4),
-        'city': 'الرياض',
-      });
+      expect(
+        repository.saved.single,
+        ProfileChanges(
+          firstName: 'Reem',
+          lastName: 'Alahmadi',
+          displayName: 'Reem',
+          birthDate: DateTime(1990, 3, 4),
+          city: 'الرياض',
+          username: 'reem_90',
+        ),
+      );
     });
 
     void fillEverything() {
@@ -88,6 +71,25 @@ void main() {
         ..birthDateChanged(DateTime(1990, 3, 4))
         ..cityChanged('الرياض');
     }
+
+    test('a username the server would refuse is not sent', () async {
+      fillEverything();
+      for (final String wrong in <String>['', 'ab', '9lina', 'ريم', 'a b!']) {
+        cubit.usernameChanged(wrong);
+        expect(await cubit.saveProfile(), isFalse, reason: wrong);
+      }
+      expect(repository.saved, isEmpty);
+    });
+
+    test('the phone is optional but never half written', () async {
+      fillEverything();
+      cubit.phoneChanged('5012');
+      expect(await cubit.saveProfile(), isFalse);
+
+      cubit.phoneChanged('501234567');
+      expect(await cubit.saveProfile(), isTrue);
+      expect(repository.saved.single.phoneNumber, '+966501234567');
+    });
 
     test('an ended sign-in sets sessionEnded and shows no error', () async {
       repository.result = const Error(SessionExpiredFailure());

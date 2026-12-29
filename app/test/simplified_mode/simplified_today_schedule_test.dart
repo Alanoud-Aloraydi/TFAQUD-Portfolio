@@ -1,4 +1,3 @@
-import 'package:app/app/services/reminders/reminder_payload_parts.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
@@ -6,15 +5,14 @@ import 'package:app/features/measurements/domain/entities/measurement_occurrence
 import 'package:app/features/measurements/domain/entities/measurement_reading.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:app/features/prayer_times/domain/entities/prayer_day.dart';
+import 'package:app/features/reminders/domain/entities/reminder_payload_parts.dart';
 import 'package:app/features/simplified_mode/domain/entities/prayer_period.dart';
 import 'package:app/features/simplified_mode/domain/entities/reminder_payload.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_reading.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_schedule.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_task.dart';
-import 'package:app/features/simplified_mode/presentation/cubit/reminder_taps.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 12:00 in Riyadh on 9 November 2026.
 final DateTime _noon = DateTime.utc(2026, 11, 9, 9);
 final DateTime _today = DateTime(2026, 11, 9);
 final DateTime _tomorrow = DateTime(2026, 11, 10);
@@ -46,7 +44,6 @@ DoseOccurrence _dose(
       : null,
 );
 
-/// A task at [time] (Riyadh) with an hour to record it.
 MeasurementOccurrence _measurement(String time, {bool read = false}) {
   final int hour = int.parse(time.split(':')[0]);
   return MeasurementOccurrence(
@@ -61,7 +58,7 @@ MeasurementOccurrence _measurement(String time, {bool read = false}) {
         ? MeasurementReading(
             id: 'm-r',
             kind: MeasurementKind.bp,
-            outcome: 'read',
+            outcome: MeasurementOutcome.read,
             recordedAt: _noon,
           )
         : null,
@@ -123,14 +120,11 @@ void main() {
       });
 
       test("the day and statuses are the patient's, in their own zone", () {
-        // 09:00 UTC is 12:00 in Riyadh but 04:00 in Toronto: a patient there
-        // has the 10:00 dose still to come, not late.
         final schedule = _build(
           doses: [_dose('10:00')],
           zone: 'America/Toronto',
         );
         expect(schedule.tasks.single.status, TodayTaskStatus.next);
-        // 03:00 UTC on the 10th is still the 9th in Toronto (22:00).
         final evening = _build(
           doses: [
             _dose('21:00'),
@@ -227,7 +221,6 @@ void main() {
           doses: [_dose('09:00'), _dose('10:00'), _dose('18:00')],
         );
         expect(schedule.focus, HomeFocus.lateDose);
-        // The most recent late dose, not the oldest.
         expect(schedule.focusTask?.time, '10:00');
       });
 
@@ -349,7 +342,6 @@ void main() {
           taskKey: 'c|measurement|v|08:00|d',
         ),
       );
-      // A missed visit opens its reminder: «حضرت» can still be said.
       expect(
         reminderRequest('push:appointment_missed#c|appointment|a'),
         const ReminderRequest(
@@ -489,7 +481,6 @@ void main() {
           ).isValid,
           isTrue,
         );
-        // High enough to call an ambulance over, and still saved.
         expect(
           const SimplifiedReading(
             kind: MeasurementKind.bp,

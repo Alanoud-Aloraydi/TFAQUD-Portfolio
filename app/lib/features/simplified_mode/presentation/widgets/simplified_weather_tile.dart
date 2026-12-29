@@ -1,12 +1,10 @@
-import 'package:app/app/services/weather/patient_weather.dart';
+import 'package:app/features/weather/domain/entities/patient_weather.dart';
 import 'package:app/core/theme/app_text_theme.dart';
 import 'package:app/features/home/presentation/widgets/weather_icon.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-/// What the weather looks like in this mode: the icon and the degrees
-/// large on one line, the condition in words under them.
 class SimplifiedWeatherTile extends StatelessWidget {
   const SimplifiedWeatherTile({
     super.key,

@@ -1,4 +1,4 @@
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/utils/scroll_insets.dart';
 import 'package:app/core/widgets/feedback/empty_state_note.dart';
@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// «السجل»'s appointments, newest first, one card a booking, read-only.
 class AppointmentRecordSection extends StatefulWidget {
   const AppointmentRecordSection({
     super.key,
@@ -26,7 +25,6 @@ class AppointmentRecordSection extends StatefulWidget {
   final String circleId;
   final Widget header;
 
-  /// Whether «ورقة الزيارة» opens for writing from here.
   final bool canManage;
 
   @override
@@ -63,7 +61,6 @@ class _AppointmentRecordSectionState extends State<AppointmentRecordSection> {
           circleId: widget.circleId,
           empty: AppointmentRecordEmpty(
             circleId: widget.circleId,
-            // Only a circle with no visit at all, as «الخطة» does.
             canAdd: widget.canManage && state.appointments.isEmpty,
           ),
           canManage: widget.canManage,
@@ -74,8 +71,6 @@ class _AppointmentRecordSectionState extends State<AppointmentRecordSection> {
   }
 }
 
-/// «السجل»'s visits when there are none, with «إضافة موعد طبي» when
-/// [canAdd], as «الخطة» offers it.
 class AppointmentRecordEmpty extends StatelessWidget {
   const AppointmentRecordEmpty({
     super.key,
@@ -96,8 +91,6 @@ class AppointmentRecordEmpty extends StatelessWidget {
   );
 }
 
-/// The plan tab's appointments: the upcoming ones, soonest first, one card
-/// for each booking.
 class AppointmentPlanSection extends StatelessWidget {
   const AppointmentPlanSection({
     super.key,

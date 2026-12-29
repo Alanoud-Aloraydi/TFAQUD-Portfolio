@@ -1,75 +1,66 @@
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:multiple_result/multiple_result.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/features/appointments/domain/usecases/appointments_use_case.dart';
-import 'package:app/features/appointments/domain/usecases/visits_use_case.dart';
-import 'package:app/features/circles/domain/entities/medical_file.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
+import 'package:app/core/utils/patient_clock.dart';
+import 'package:app/features/home/domain/entities/export_period.dart';
+import 'package:app/features/home/domain/entities/record_export_data.dart';
 import 'package:app/features/home/domain/entities/record_pdf_model.dart';
-import 'package:app/features/home/domain/repositories/record_exporter.dart';
-import 'package:app/features/home/presentation/cubit/record_export_collecting.dart';
-import 'package:app/features/home/presentation/cubit/record_export_reads.dart';
-import 'package:app/features/home/presentation/cubit/record_export_scope.dart';
-import 'package:app/features/measurements/domain/usecases/measurements_use_case.dart';
-import 'package:app/features/medications/domain/usecases/medications_use_case.dart';
+import 'package:app/features/home/domain/usecases/export_record.dart';
+import 'package:app/features/home/presentation/cubit/record_export_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Reads the record for an export and shares the PDF, outside the sheet.
-class RecordExportCubit extends Cubit<RecordExportState>
-    with
-        RecordExportScope,
-        RecordExportLoading,
-        RecordExportChunks,
-        RecordExportReads,
-        RecordExportCollecting,
-        RecordExportSharing {
-  RecordExportCubit(
-    this.circles,
-    this.exporter,
-    this.measurements,
-    this.medications,
-    this.appointments,
-    this.visits,
-    this.circleId,
-  ) : super(const RecordExportState());
+class RecordExportCubit extends Cubit<RecordExportState> {
+  RecordExportCubit(this._medicalFiles, this._export, this._circleId)
+    : super(const RecordExportState());
 
-  @override
-  final CirclesUseCase circles;
-  @override
-  final RecordExporter exporter;
-  @override
-  final MeasurementsUseCase measurements;
-  @override
-  final MedicationsUseCase medications;
-  @override
-  final AppointmentsUseCase appointments;
-  @override
-  final VisitsUseCase visits;
-  @override
-  final String circleId;
-}
+  final MedicalFileUseCase _medicalFiles;
+  final ExportRecord _export;
+  final String _circleId;
 
-/// Reading the medical file the export's patient section is made from.
-mixin RecordExportLoading on Cubit<RecordExportState>, RecordExportScope {
   Future<void> load() async {
-    final result = await circles.getMedicalFile(circleId);
+    final (plans, file) = await (
+      _export.plans(_circleId),
+      _medicalFiles.getMedicalFile(_circleId),
+    ).wait;
     if (isClosed) return;
-    result.when(
-      (MedicalFile file) => emit(
-        RecordExportState(status: RecordExportStatus.ready, medicalFile: file),
-      ),
-      (Failure failure) => emit(
-        RecordExportState(
-          status: RecordExportStatus.ready,
-          errorKey: failure.messageKey,
-        ),
+    emit(
+      RecordExportState(
+        // Only the patient's page is lost without the medical file
+        status: plans.isSuccess()
+            ? RecordExportStatus.ready
+            : RecordExportStatus.failure,
+        plans: plans.tryGetSuccess(),
+        medicalFile: file.tryGetSuccess(),
+        errorKey: (plans.tryGetError() ?? file.tryGetError())?.messageKey,
       ),
     );
   }
-}
 
-/// Sharing the finished PDF of the record.
-mixin RecordExportSharing on Cubit<RecordExportState>, RecordExportScope {
-  /// [pageLabel] writes «صفحة 1 من 2» for the footer of each page. Returns
-  /// whether the file was shared.
+  Future<RecordExportData?> collect({
+    required RecordExportOptions options,
+    required ExportPeriod period,
+    required PatientClock clock,
+  }) async {
+    emit(state.copyWith(busy: true, clearError: true));
+    final result = await _export.collect(
+      circleId: _circleId,
+      options: options,
+      period: period,
+      clock: clock,
+      plans: state.plans!.medications,
+      medicalFile: state.medicalFile,
+    );
+    _settle(result);
+    return result.tryGetSuccess();
+  }
+
+  void _settle(Result<Object?, Failure> result) {
+    if (isClosed) return;
+    emit(
+      state.copyWith(busy: false, errorKey: result.tryGetError()?.messageKey),
+    );
+  }
+
   Future<bool> share({
     required RecordPdfDocument document,
     required String Function(int page, int pages) pageLabel,
@@ -80,18 +71,12 @@ mixin RecordExportSharing on Cubit<RecordExportState>, RecordExportScope {
       return false;
     }
     emit(state.copyWith(busy: true, clearError: true));
-    try {
-      await exporter.share(
-        document: document,
-        pageLabel: pageLabel,
-        filename: filename,
-      );
-      return true;
-    } on Exception {
-      if (!isClosed) emit(state.copyWith(errorKey: 'record_export.failed'));
-      return false;
-    } finally {
-      if (!isClosed) emit(state.copyWith(busy: false));
-    }
+    final result = await _export.share(
+      document: document,
+      pageLabel: pageLabel,
+      filename: filename,
+    );
+    _settle(result);
+    return result.isSuccess();
   }
 }

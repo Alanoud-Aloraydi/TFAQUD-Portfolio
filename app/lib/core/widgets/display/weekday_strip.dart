@@ -6,8 +6,6 @@ import 'package:app/core/widgets/status/status_badge.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The days a plan repeats on, as a week of small circles. All seven days
-/// show as one «كل يوم» label instead, the same words the selector uses.
 class WeekdayStrip extends StatelessWidget {
   const WeekdayStrip({super.key, required this.days});
 

@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-/// Tells [builder] whether a finger is down anywhere on the child. It listens
-/// to raw pointers, so the child's own taps still win the gesture arena.
 class PressStateListener extends StatefulWidget {
   const PressStateListener({super.key, required this.builder});
 

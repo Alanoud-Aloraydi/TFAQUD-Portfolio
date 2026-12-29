@@ -1,8 +1,7 @@
+import 'package:app/features/measurements/data/models/normal_range_model.dart';
 import 'package:app/features/measurements/domain/entities/normal_range.dart';
 
-/// The general ranges, as the server sends them for a patient with neither
-/// diabetes nor high blood pressure in the medical file.
-NormalRanges generalRanges() => NormalRanges.fromJson(<String, dynamic>{
+NormalRanges generalRanges() => NormalRangesModel.fromJson(<String, dynamic>{
   'conditions': <String>[],
   'ranges': <Map<String, dynamic>>[
     _glucose('fasting', 70, 100, 125),

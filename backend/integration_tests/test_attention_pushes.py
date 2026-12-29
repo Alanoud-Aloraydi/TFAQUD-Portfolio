@@ -7,8 +7,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.clock import ManualClock
-from app.database import db
+from app.core.clock import ManualClock
+from app.core.database import db
 from app.push import RecordingPushSender
 from integration_tests.helpers import BIRTH, add_manager, offline_circle, run
 from integration_tests.test_appointments import visit

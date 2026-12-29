@@ -23,8 +23,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The circle for a person without the app (PROFILE-01B), named for all
-/// «دائرة» and the first name. Needs a [CreateCircleCubit] above it.
 class PatientCircleBasicsScreen extends StatefulWidget {
   const PatientCircleBasicsScreen({super.key});
 
@@ -84,9 +82,6 @@ class _PatientBasicsState extends State<PatientCircleBasicsScreen> {
   }
 }
 
-/// Everything on the page of a person without the app, above the create
-/// button: the title, one line on what the circle is for, and the fields.
-/// A refusal of the birth date is under its field; any other is a toast.
 class PatientBasicsForm extends StatelessWidget {
   const PatientBasicsForm({
     required this.state,
@@ -130,8 +125,6 @@ class PatientBasicsForm extends StatelessWidget {
   }
 }
 
-/// The title of the page of a person without the app, and one line on what
-/// the circle is for. Nothing else is explained on the page.
 class PatientFormHeader extends StatelessWidget {
   const PatientFormHeader({super.key});
 
@@ -151,7 +144,6 @@ class PatientFormHeader extends StatelessWidget {
   }
 }
 
-/// The first and last name of the person being cared for.
 class PatientNameFields extends StatelessWidget {
   const PatientNameFields({
     required this.state,
@@ -196,8 +188,6 @@ class PatientNameFields extends StatelessWidget {
   }
 }
 
-/// The patient's birth date picker; required. The server's refusal of the
-/// date is shown under it.
 class PatientBirthField extends StatelessWidget {
   const PatientBirthField({
     required this.state,
@@ -233,12 +223,6 @@ class PatientBirthField extends StatelessWidget {
   }
 }
 
-/// The circle for the person's own care (PROFILE-01) on one page: only its
-/// name. Their name, birth date and city come from the account (onboarding
-/// saved them); an account made before onboarding asked for them is asked
-/// here.
-/// The health condition and allergies are filled later in the medical file.
-/// Needs a [CreateCircleCubit] of the self flow above it.
 class SelfCircleBasicsScreen extends StatefulWidget {
   const SelfCircleBasicsScreen({super.key});
 
@@ -261,8 +245,6 @@ class _SelfCircleBasicsScreenState extends State<SelfCircleBasicsScreen>
         ),
         const SizedBox(height: AppSpacing.xl),
         CircleNameChips(cubit: cubit, state: state, customName: customName),
-        // The one line under the title says who sees the name;
-        // nothing more here.
         if (state.accountLoad == AccountLoad.failed) ...<Widget>[
           const SizedBox(height: AppSpacing.lg),
           AccountLoadFailed(onRetry: cubit.loadAccount),

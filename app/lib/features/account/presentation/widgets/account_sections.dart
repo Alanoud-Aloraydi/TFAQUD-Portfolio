@@ -1,13 +1,11 @@
-import 'package:app/app/router/routers.dart';
 import 'package:app/core/localization/app_calendar.dart';
 import 'package:app/core/localization/calendar_texts.dart';
-import 'package:app/core/network/legal_page.dart';
+import 'package:app/core/utils/legal_page.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/utils/saudi_mobile.dart';
 import 'package:app/core/widgets/calendar_scope.dart';
-import 'package:app/core/widgets/feedback/app_toast.dart';
 import 'package:app/core/widgets/layout/action_row.dart';
 import 'package:app/core/widgets/layout/info_row.dart';
 import 'package:app/core/widgets/layout/inset_text.dart';
@@ -19,19 +17,12 @@ import 'package:app/features/account/presentation/cubit/account_cubit.dart';
 import 'package:app/features/account/presentation/cubit/account_state.dart';
 import 'package:app/features/account/presentation/widgets/account_calendar_sync_card.dart';
 import 'package:app/features/account/presentation/widgets/account_photo_button.dart';
-import 'package:app/features/auth/presentation/cubit/auth_cubit.dart';
-import 'package:app/features/auth/presentation/widgets/sign_out_alert.dart';
+import 'package:app/features/auth/presentation/widgets/sign_out_row.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
+import 'package:app/features/reminders/presentation/widgets/notifications_card.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
-/// Everything «حسابي» scrolls through, in order: who the account is, its
-/// data, هجري or ميلادي, whether the phone's notifications are allowed,
-/// calendar sync, the requests that wait for a patient, the note about the
-/// medical file, the privacy policy and terms with the note that the app
-/// does not replace a doctor, and the two actions that end the account.
 List<Widget> accountSections(
   BuildContext context, {
   required AccountCubit cubit,
@@ -44,7 +35,7 @@ List<Widget> accountSections(
   const SizedBox(height: AppSpacing.xl),
   const AccountCalendarCard(),
   const SizedBox(height: AppSpacing.xl),
-  const AccountNotificationsCard(),
+  const NotificationsCard(),
   if (state.circles.isNotEmpty) ...<Widget>[
     const SizedBox(height: AppSpacing.xl),
     AccountCalendarSyncCard(circles: state.circles),
@@ -63,9 +54,12 @@ List<Widget> accountSections(
   accountActionsCard(context, cubit: cubit, deleting: state.deleting),
 ];
 
-/// The privacy policy and the terms, each opening its page.
 Widget accountLegalCard(BuildContext context) => SettingsCard(
   children: <Widget>[
+    ActionRow(
+      label: context.tr('legal.support'),
+      onPressed: LegalPage.support.open,
+    ),
     ActionRow(
       label: context.tr('legal.privacy'),
       onPressed: LegalPage.privacy.open,
@@ -77,8 +71,6 @@ Widget accountLegalCard(BuildContext context) => SettingsCard(
   ],
 );
 
-/// «بياناتي»: the name the app calls the person by, their full name, their
-/// city, and the phone number the account signs in with.
 Widget accountDataSection(BuildContext context, AccountSummary account) {
   return SettingsSection(
     title: context.tr('account.my_data'),
@@ -90,16 +82,24 @@ Widget accountDataSection(BuildContext context, AccountSummary account) {
       InfoRow(label: context.tr('account.full_name'), value: account.fullName),
       if (account.city case final String city)
         InfoRow(label: context.tr('circles.city'), value: city),
-      InfoRow(
-        label: context.tr('account.phone'),
-        value: SaudiMobile.display(account.phoneNumber),
-        ltr: true,
-      ),
+      if (account.username case final String username)
+        InfoRow(
+          label: context.tr('account.username'),
+          value: username,
+          ltr: true,
+        ),
+      if (account.email case final String email)
+        InfoRow(label: context.tr('account.email'), value: email, ltr: true),
+      if (account.phoneNumber.isNotEmpty)
+        InfoRow(
+          label: context.tr('account.phone'),
+          value: SaudiMobile.display(account.phoneNumber),
+          ltr: true,
+        ),
     ],
   );
 }
 
-/// The last card of «حسابي»: signing out, and deleting the account.
 Widget accountActionsCard(
   BuildContext context, {
   required AccountCubit cubit,
@@ -118,50 +118,6 @@ Widget accountActionsCard(
   );
 }
 
-/// The "تسجيل الخروج" row. It needs an [AuthCubit] above it. The tokens are
-/// removed from the phone even when the server cannot be reached.
-class SignOutRow extends StatelessWidget {
-  const SignOutRow({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocConsumer<AuthCubit, AuthState>(
-      listener: (BuildContext context, AuthState state) {
-        if (state is AuthErrorState) {
-          AppToast.show(context, state.messageKey, kind: ToastKind.error);
-        }
-        if (state is AuthSignedOutState) {
-          if (!state.serverConfirmed) {
-            AppToast.show(
-              context,
-              'auth.sign_out_local_only',
-              kind: ToastKind.error,
-            );
-          }
-          context.go(Routes.auth);
-        }
-      },
-      builder: (BuildContext context, AuthState state) {
-        return ActionRow(
-          label: context.tr('auth.sign_out'),
-          // Signing out is a destructive action: the error red.
-          color: AppSemanticColors.statusError,
-          busy: state is AuthLoadingState,
-          onPressed: () => _signOut(context),
-        );
-      },
-    );
-  }
-
-  Future<void> _signOut(BuildContext context) async {
-    if (await askSignOutConfirmation(context) != true) return;
-    if (!context.mounted) return;
-    await context.read<AuthCubit>().signOut();
-  }
-}
-
-/// «التاريخ» in «حسابي»: هجري or ميلادي for every date of the app on this
-/// phone, with today written in the chosen one under it.
 class AccountCalendarCard extends StatelessWidget {
   const AccountCalendarCard({super.key});
 
@@ -202,8 +158,6 @@ class AccountCalendarCard extends StatelessWidget {
   }
 }
 
-/// The top of «حسابي»: the account's photo, with the full name and the phone
-/// number under it.
 class AccountProfileHeader extends StatelessWidget {
   const AccountProfileHeader({
     required this.account,
@@ -213,7 +167,6 @@ class AccountProfileHeader extends StatelessWidget {
 
   final AccountSummary account;
 
-  /// Called once a new photo is saved, so the page reads the account again.
   final VoidCallback onPhotoSaved;
 
   @override
@@ -232,7 +185,7 @@ class AccountProfileHeader extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         Text(account.fullName, style: text.titleLarge),
         Text(
-          SaudiMobile.display(account.phoneNumber),
+          account.login,
           textDirection: TextDirection.ltr,
           style: text.bodySmall?.copyWith(color: context.tokens.textSecondary),
         ),

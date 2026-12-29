@@ -1,3 +1,0 @@
-file 'notification-0.mp4'
-file 'notification-1.mp4'
-file 'notification-2.mp4'

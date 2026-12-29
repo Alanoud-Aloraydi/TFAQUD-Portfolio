@@ -11,11 +11,6 @@ import 'package:app/core/widgets/pickers/picker_sheet_frame.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// Opens the app's one date picker, in a glass sheet: an iOS wheel of day,
-/// month and year with one selection band across the row. Returns the confirmed date, or null
-/// when the sheet is closed without confirming.
-///
-/// [confirmLabel] defaults to «تأكيد».
 Future<DateTime?> showTafaqodDateSheet(
   BuildContext context, {
   required String title,
@@ -34,13 +29,6 @@ Future<DateTime?> showTafaqodDateSheet(
   ),
 );
 
-/// The body of the date sheet. Every date in the app is picked with it, in
-/// the calendar chosen in «حسابي» ([calendar] when given).
-///
-/// In a right-to-left language the first wheel is on the right: day, month,
-/// year, as an Arabic date is read, in either calendar. Numbers use the
-/// digits 0 to 9. With [offerCalendars] (a birth date) the person may turn
-/// it to the other calendar, and the date in that one shows under it.
 class DateWheelSheet extends StatefulWidget {
   const DateWheelSheet({
     super.key,
@@ -90,7 +78,6 @@ class _DateWheelSheetState extends State<DateWheelSheet> {
 
   DateCalendar get _shown => calendar!;
 
-  // The Hijri table holds 1924 to 2077: a range past it ends there.
   DateTime get _first =>
       _shown == DateCalendar.hijri && widget.firstDate.isBefore(hijriFirstDay)
       ? hijriFirstDay
@@ -100,7 +87,6 @@ class _DateWheelSheetState extends State<DateWheelSheet> {
       ? hijriLastDay
       : widget.lastDate;
 
-  /// Shows [shown], on [day] or the nearest day inside the range.
   void use(DateCalendar shown, DateTime day) {
     calendar = shown;
     final DateTime inside = day.isBefore(_first)
@@ -111,7 +97,6 @@ class _DateWheelSheetState extends State<DateWheelSheet> {
     chosen = calendarDayOf(inside, shown);
   }
 
-  /// The chosen day, as the app keeps it.
   DateTime get date => gregorianOf(chosen, _shown);
 
   DateWheelRanges get ranges => DateWheelRanges(
@@ -122,8 +107,6 @@ class _DateWheelSheetState extends State<DateWheelSheet> {
     calendar: _shown,
   );
 
-  /// Changing the year or the month can leave the day (or the month) out of
-  /// range, such as 30 in a 29-day month; it moves back to the nearest one.
   void select({int? year, int? month, int? day}) => setState(() {
     chosen = (
       year: year ?? chosen.year,
@@ -145,9 +128,6 @@ class _DateWheelSheetState extends State<DateWheelSheet> {
   });
 }
 
-/// The wheels of the date sheet; with [offerCalendars], the هجري | ميلادي
-/// capsule above them and «يوافق …», the date in the other calendar,
-/// under them.
 class DateWheelBody extends StatelessWidget {
   const DateWheelBody({
     super.key,
@@ -162,7 +142,6 @@ class DateWheelBody extends StatelessWidget {
   final DateWheelRanges ranges;
   final int day;
 
-  /// The chosen day, for the other calendar's line.
   final DateTime date;
   final bool offerCalendars;
   final void Function({int? year, int? month, int? day}) onSelected;
@@ -189,7 +168,6 @@ class DateWheelBody extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
         ],
-        // Built again on another calendar: its wheels start on the new day.
         DateWheelRow(
           key: ValueKey<DateCalendar>(shown),
           ranges: ranges,

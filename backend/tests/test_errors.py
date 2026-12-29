@@ -1,8 +1,11 @@
-"""Every error has the same shape (see app/errors/)."""
-
 import pytest
 
-from app.errors import Forbidden, NotFound, ServiceUnavailable, TooManyRequests
+from app.core.errors import (
+    Forbidden,
+    NotFound,
+    ServiceUnavailable,
+    TooManyRequests,
+)
 
 
 def assert_error_shape(response, status, code):
@@ -92,8 +95,6 @@ def test_a_safe_client_request_id_is_kept(client):
     ],
 )
 def test_an_unsafe_client_request_id_is_replaced(client, unsafe):
-    # The header is sent directly through the WSGI environ so that characters a
-    # real HTTP client would refuse can still be tested.
     response = client.get(
         "/api/v1/health", environ_overrides={"HTTP_X_REQUEST_ID": unsafe}
     )
@@ -129,16 +130,16 @@ def test_an_error_without_retry_after_has_no_such_field_or_header(app, client):
 def test_service_unavailable_is_a_503(app, client):
     @app.get("/boom/down")
     def down():
-        raise ServiceUnavailable(code="sms_unavailable")
+        raise ServiceUnavailable(code="email_unavailable")
 
-    assert_error_shape(client.get("/boom/down"), 503, "sms_unavailable")
+    assert_error_shape(client.get("/boom/down"), 503, "email_unavailable")
 
 
 def test_a_database_past_its_deadline_is_a_503_and_counted(app, client):
     from sqlalchemy.exc import OperationalError
     from sqlalchemy.exc import TimeoutError as PoolTimeout
 
-    from app import metrics
+    from app.core import metrics
 
     @app.get("/boom/slow-query")
     def slow_query():
@@ -160,7 +161,7 @@ def test_a_database_past_its_deadline_is_a_503_and_counted(app, client):
 
 
 def test_an_unexpected_error_is_counted(app, client):
-    from app import metrics
+    from app.core import metrics
 
     @app.get("/boom/bug")
     def bug():

@@ -1,7 +1,6 @@
 import 'package:app/features/appointments/domain/entities/visit_paper.dart';
 import 'package:equatable/equatable.dart';
 
-/// What the visit page shows, including the recording in progress.
 class VisitState extends Equatable {
   const VisitState({
     this.loading = true,
@@ -17,7 +16,6 @@ class VisitState extends Equatable {
 
   final bool loading;
 
-  /// The visit could not be read; the page offers a retry.
   final bool loadFailed;
   final bool saving;
   final bool recording;
@@ -65,5 +63,5 @@ class VisitState extends Equatable {
   ];
 }
 
-/// The longest recording; the server keeps 5 MB, this is far below it.
+/// The server keeps 5 MB and this is far below it
 const int maxRecordingSeconds = 300;

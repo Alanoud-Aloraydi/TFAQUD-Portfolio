@@ -1,8 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-/// Icon glyphs used by the approved Today reference.
-/// The package supplies the font assets; these constants avoid importing its
-/// IconData subclasses, which are incompatible with the current Flutter SDK.
 abstract class TafaqodPhosphorIcons {
   TafaqodPhosphorIcons._();
 

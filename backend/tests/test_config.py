@@ -3,15 +3,14 @@ import pytest
 from app import create_app
 from app.auth.otp_memory import InMemoryOtpStore
 from app.auth.sessions import InMemorySessionStore
-from app.clock import SystemClock
+from app.core.clock import SystemClock
 from app.config import load_config
 from app.config.values import ConfigError
-from app.sms import FakeSmsSender
+from app.mail import FakeEmailSender
 
 
 def test_the_default_access_token_lifetime_is_the_proposal_of_tfqd_11(app):
     assert app.config["ACCESS_TOKEN_MINUTES"] == 15
-    # A refresh token has no lifetime to set: it ends only at sign-out.
     assert "REFRESH_TOKEN_DAYS" not in app.config
 
 
@@ -64,18 +63,15 @@ def test_development_works_without_any_setup(monkeypatch):
 
     app = create_app("development")
 
-    # The developer reads the code in the log.
-    assert app.config["FAKE_SMS_LOG_BODY"] is True
+    assert app.config["FAKE_EMAIL_LOG_CODES"] is True
 
 
 def test_production_refuses_the_in_memory_session_store(monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "x" * 40)
-    # A sender object is passed in so that the SMS rule does not stop the app
-    # first: this test is about the session store rule alone.
-    sender = FakeSmsSender(SystemClock())
+    sender = FakeEmailSender()
 
     with pytest.raises(ConfigError, match="in-memory session store"):
-        create_app("production", sms_sender=sender)
+        create_app("production", email_sender=sender)
 
 
 def test_staging_starts_with_a_warning_about_the_in_memory_store(
@@ -100,9 +96,7 @@ def test_a_given_session_store_is_used_without_warning(monkeypatch, caplog):
     assert "in-memory session store" not in caplog.text
 
 
-def test_default_code_validity_is_300_seconds_like_the_authentica_dashboard(
-    app,
-):
+def test_a_code_lives_five_minutes_by_default(app):
     assert app.config["OTP_VALID_SECONDS"] == 300
 
 
@@ -110,43 +104,6 @@ def test_code_validity_can_be_changed_by_environment_variable(monkeypatch):
     monkeypatch.setenv("OTP_VALID_SECONDS", "120")
 
     assert load_config("testing")["OTP_VALID_SECONDS"] == 120
-
-
-@pytest.mark.parametrize(
-    "name", ["OTP_VALID_SECONDS", "AUTHENTICA_TEMPLATE_ID"]
-)
-@pytest.mark.parametrize("value", ["abc", "0", "-3", "1.5"])
-def test_bad_otp_numbers_are_refused(monkeypatch, name, value):
-    monkeypatch.setenv(name, value)
-
-    with pytest.raises(ConfigError, match=name):
-        load_config("testing")
-
-
-def test_default_authentica_template_is_5(app):
-    assert app.config["AUTHENTICA_TEMPLATE_ID"] == 5
-
-
-def test_authentica_template_can_be_changed_by_environment_variable(
-    monkeypatch,
-):
-    monkeypatch.setenv("AUTHENTICA_TEMPLATE_ID", "31")
-
-    assert load_config("testing")["AUTHENTICA_TEMPLATE_ID"] == 31
-
-
-def test_the_authentica_key_is_read_from_the_environment_outside_tests(
-    monkeypatch,
-):
-    monkeypatch.setenv("AUTHENTICA_API_KEY", "k" * 30)
-
-    assert load_config("development")["AUTHENTICA_API_KEY"] == "k" * 30
-
-
-def test_the_testing_environment_never_reads_the_authentica_key(monkeypatch):
-    monkeypatch.setenv("AUTHENTICA_API_KEY", "k" * 30)
-
-    assert load_config("testing")["AUTHENTICA_API_KEY"] is None
 
 
 def test_default_sign_in_limits_are_the_ones_of_tfqd_13(app):
@@ -165,7 +122,8 @@ def test_sign_in_limits_can_be_changed_by_environment_variable(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "name", ["OTP_MAX_WRONG_TRIES", "OTP_MAX_SENDS_PER_DAY"]
+    "name",
+    ["OTP_VALID_SECONDS", "OTP_MAX_WRONG_TRIES", "OTP_MAX_SENDS_PER_DAY"],
 )
 @pytest.mark.parametrize("value", ["abc", "0", "-3", "1.5"])
 def test_bad_sign_in_limits_are_refused(monkeypatch, name, value):
@@ -177,16 +135,16 @@ def test_bad_sign_in_limits_are_refused(monkeypatch, name, value):
 
 def test_production_refuses_the_in_memory_code_and_user_stores(monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "x" * 40)
-    sender = FakeSmsSender(SystemClock())
+    sender = FakeEmailSender()
     sessions = InMemorySessionStore()
 
     with pytest.raises(ConfigError, match="in-memory sign-in code store"):
-        create_app("production", sms_sender=sender, session_store=sessions)
+        create_app("production", email_sender=sender, session_store=sessions)
 
     with pytest.raises(ConfigError, match="in-memory user store"):
         create_app(
             "production",
-            sms_sender=sender,
+            email_sender=sender,
             session_store=sessions,
             otp_store=InMemoryOtpStore(),
         )
@@ -203,15 +161,13 @@ def test_staging_warns_about_every_in_memory_store(monkeypatch, caplog):
 
 
 def test_staging_logs_the_fake_codes_only_when_asked(monkeypatch):
-    # Render runs the team's test server in staging: the fake sender writes
-    # its codes in the log only with FAKE_SMS_LOG_CODES=true.
     monkeypatch.setenv("SECRET_KEY", "x" * 40)
-    monkeypatch.delenv("FAKE_SMS_LOG_CODES", raising=False)
-    assert load_config("staging")["FAKE_SMS_LOG_BODY"] is False
+    monkeypatch.delenv("FAKE_EMAIL_LOG_CODES", raising=False)
+    assert load_config("staging")["FAKE_EMAIL_LOG_CODES"] is False
 
-    monkeypatch.setenv("FAKE_SMS_LOG_CODES", "true")
-    assert load_config("staging")["FAKE_SMS_LOG_BODY"] is True
-    assert load_config("production")["FAKE_SMS_LOG_BODY"] is False
+    monkeypatch.setenv("FAKE_EMAIL_LOG_CODES", "true")
+    assert load_config("staging")["FAKE_EMAIL_LOG_CODES"] is True
+    assert load_config("production")["FAKE_EMAIL_LOG_CODES"] is False
 
 
 def test_the_real_servers_wait_between_codes_and_cap_the_askers(monkeypatch):
@@ -225,7 +181,6 @@ def test_the_real_servers_wait_between_codes_and_cap_the_askers(monkeypatch):
     assert config["OTP_RESEND_WAITS"] == (30, 60, 120, 300, 600)
     assert config["OTP_MAX_SENDS_PER_DEVICE_HOUR"] == 10
     assert config["OTP_MAX_SENDS_PER_IP_HOUR"] == 30
-    # The tests send many codes in a row, so there are none there.
     testing = load_config("testing")
     assert testing["OTP_RESEND_WAITS"] == ()
     assert testing["OTP_MAX_SENDS_PER_DEVICE_HOUR"] is None
@@ -246,4 +201,3 @@ def test_zero_turns_a_wait_or_a_cap_off(monkeypatch):
     config = load_config("testing")
 
     assert config["OTP_RESEND_WAITS"] == ()
-    assert config["OTP_MAX_SENDS_PER_IP_HOUR"] is None

@@ -1,20 +1,17 @@
-"""«سجّل جرعة الآن»: recording an extra dose, and the extra doses taken in
-some days."""
-
 from datetime import date, time, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.clock import as_utc, local_moment, patient_zone
-from app.errors import NotFound, ValidationFailed
+from app.care.lookup import find_circle
+from app.core.clock import as_utc, local_moment, patient_zone
+from app.core.errors import NotFound, ValidationFailed
 from app.medications.dose_inputs import ExtraDoseRequest
 from app.medications.doses import doses_kept_from
 from app.medications.inputs import UNIT_BY_FORM
 from app.medications.views import extra_dose_response
 from app.models import (
-    CareCircle,
     MedicationExtraDose,
     MedicationPlan,
     MedicationPlanVersion,
@@ -22,18 +19,15 @@ from app.models import (
 
 
 class MedicationExtraDoses:
-    """Extra doses: always on top of the scheduled ones, never one of them."""
+    """Extra doses: always on top of the scheduled ones never one of them"""
 
     def __init__(self, session: Session, now):
-        """Work inside the caller's session, at the time `now`."""
         self.session = session
         self.now = now
 
     def record(
         self, circle_id: UUID, actor_id: UUID, body: ExtraDoseRequest
     ) -> MedicationExtraDose:
-        """Record one dose of a medicine of this circle that is still taken,
-        at a past time, in a unit its form is measured in."""
         plan = self.session.scalar(
             select(MedicationPlan).where(
                 MedicationPlan.id == body.plan_id,
@@ -80,7 +74,6 @@ class MedicationExtraDoses:
         return dose
 
     def _dosage_form(self, plan_id: UUID) -> str:
-        """The form of the newest version that was not cancelled."""
         return self.session.scalar(
             select(MedicationPlanVersion.dosage_form)
             .where(
@@ -99,12 +92,7 @@ def extra_doses_between(
     last: date,
     plan_id: UUID | None = None,
 ) -> list[dict]:
-    """The extra doses taken from `first` to `last`, days of the patient's
-    own clock, newest first, optionally of one medicine."""
-    patient = session.get(CareCircle, circle_id)
-    if patient is None:
-        raise NotFound("The care circle does not exist.")
-    zone = patient_zone(patient)
+    zone = patient_zone(find_circle(session, circle_id))
     query = (
         select(MedicationExtraDose)
         .join(MedicationPlan)

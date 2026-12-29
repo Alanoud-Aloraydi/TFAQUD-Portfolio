@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// A visit of November 2026; the harness reads the cards at noon on the 9th.
 CareAppointment _visit(
   String id,
   int day, {
@@ -28,7 +27,6 @@ CareAppointment _visit(
   seriesId: series,
 );
 
-/// A booking of four dates: two attended, two ahead.
 final List<CareAppointment> _booking = <CareAppointment>[
   _visit('b1', 2, status: AppointmentStatus.completed),
   _visit('b2', 5, status: AppointmentStatus.completed),
@@ -86,7 +84,6 @@ void main() {
       expect(find.text(_place(1, 4)), findsOneWidget);
       expect(find.text(_place(2, 4)), findsOneWidget);
       expect(find.text(_place(4, 4)), findsOneWidget);
-      // The two attended dates each keep their sheet.
       expect(find.text('appointments.visit_title'.tr()), findsNWidgets(2));
       expect(find.byType(EditAction), findsOneWidget);
       expect(find.text('appointments.cancel_appointment'.tr()), findsOneWidget);
@@ -112,8 +109,6 @@ void main() {
       );
 
       expect(find.byType(EditAction), findsNothing);
-      // «حضرت» is still the status of the attended date in the details,
-      // but no longer a button.
       expect(_button('appointments.mark_completed'), findsNothing);
       expect(find.text('appointments.cancel_appointment'.tr()), findsNothing);
       expect(find.text('appointments.visit_title'.tr()), findsOneWidget);
@@ -132,8 +127,6 @@ void main() {
     testWidgets('a visit that left «يحتاج انتباهك» unanswered is missed', (
       tester,
     ) async {
-      // The 6th is three days before the 9th: past the two days «اليوم»
-      // keeps, so it asks nothing more.
       final CareAppointment missed = _visit('m', 6, series: null);
       await _open(tester, missed, all: <CareAppointment>[missed]);
 

@@ -1,4 +1,4 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_text_theme.dart';
@@ -11,8 +11,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The two tiles under the patient card, side by side and of one height:
-/// the medical file and the emergency card.
 class CircleFeatureTiles extends StatelessWidget {
   const CircleFeatureTiles({
     super.key,
@@ -34,7 +32,6 @@ class CircleFeatureTiles extends StatelessWidget {
               icon: CareIcons.fileText,
               iconColor: AppSemanticColors.textSupporting,
               title: context.tr('circles.file_title'),
-              // A file with unknown answers says so, with the yellow «!».
               subtitle: (medicalFile?.needsFilling ?? false)
                   ? context.tr('medical_alert.tile')
                   : context.tr('circle_overview.file_hint'),
@@ -58,8 +55,6 @@ class CircleFeatureTiles extends StatelessWidget {
   }
 }
 
-/// The three facts the circle card shows from the medical file: the blood
-/// type, the allergies and the chronic conditions.
 List<Widget> circleFacts(BuildContext context, MedicalProfileDraft profile) =>
     <Widget>[
       CircleFact(
@@ -71,7 +66,6 @@ List<Widget> circleFacts(BuildContext context, MedicalProfileDraft profile) =>
       _conditions(context, profile.conditions),
     ];
 
-/// «حساسية **البنسلين**», or only «لا توجد حساسية» when that was the answer.
 Widget _allergies(BuildContext context, AllergiesDraft? allergies) =>
     CircleFact(
       icon: NoticeIcons.warning,
@@ -81,8 +75,6 @@ Widget _allergies(BuildContext context, AllergiesDraft? allergies) =>
       value: MedicalTexts.allergies(context, allergies),
     );
 
-/// «**السكري، الضغط**», «**لا أمراض مزمنة**», or «الأمراض المزمنة **غير
-/// محدد**» when nobody answered.
 Widget _conditions(BuildContext context, ConditionsDraft? conditions) {
   if (conditions == null) {
     return CircleFact(
@@ -99,8 +91,6 @@ Widget _conditions(BuildContext context, ConditionsDraft? conditions) {
   );
 }
 
-/// One fact on the patient card: a slate capsule with an outline icon, an
-/// optional word and the value in ink.
 class CircleFact extends StatelessWidget {
   const CircleFact({
     super.key,

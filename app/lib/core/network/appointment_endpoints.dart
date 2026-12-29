@@ -1,4 +1,3 @@
-/// The appointments of one circle, their companions and their visits.
 abstract final class AppointmentEndpoints {
   static String appointments(String circleId) =>
       '/circles/$circleId/appointments';

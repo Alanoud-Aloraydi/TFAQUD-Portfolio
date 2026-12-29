@@ -1,3 +1,7 @@
+import 'package:app/features/appointments/domain/entities/appointment_series.dart';
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/features/appointments/presentation/cubit/appointment_form_data.dart';
+
 import 'dart:async';
 
 import 'package:app/core/constants/app_icons.dart';
@@ -13,17 +17,11 @@ import 'package:app/core/widgets/pickers/date_wheel_choice.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/domain/entities/appointment_days.dart';
 import 'package:app/features/appointments/presentation/cubit/appointment_companions_cubit.dart';
-import 'package:app/features/appointments/presentation/pages/appointment_form_fields.dart';
 import 'package:app/features/appointments/presentation/widgets/appointment_companion_chips.dart';
 import 'package:app/features/appointments/presentation/widgets/appointment_texts.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-/// The days of a booking, each its own visit with the same type, time and
-/// place. The row is the main visit's day (the first), and a tap changes
-/// it; «إضافة يوم» under it adds another, and a chip takes a day off while
-/// another is left (the next one becomes the main). While a visit is
-/// edited ([single]) the row is its one day.
 class AppointmentDatesRow extends StatelessWidget {
   const AppointmentDatesRow({
     super.key,
@@ -32,7 +30,6 @@ class AppointmentDatesRow extends StatelessWidget {
     this.single = false,
   });
 
-  /// The main day first, then the added ones, oldest first.
   final List<DateTime> dates;
   final ValueChanged<List<DateTime>> onChanged;
   final bool single;
@@ -57,7 +54,6 @@ class AppointmentDatesRow extends StatelessWidget {
     ],
   );
 
-  /// The main day ([main]) or another one, from the patient's today.
   Future<void> _pick(BuildContext context, {required bool main}) async {
     final DateTime today = PatientClockScope.of(context).today();
     final DateTime? at = main ? dates.firstOrNull : dayAfterLast(dates);
@@ -75,9 +71,6 @@ class AppointmentDatesRow extends StatelessWidget {
   }
 }
 
-/// The days of a booking under «أيام المواعيد», one chip each (a chip takes
-/// its day off while another is left), then «إضافة يوم» and a line saying
-/// each day is its own visit: so one day already reads as one of many.
 class AppointmentDaysChips extends StatelessWidget {
   const AppointmentDaysChips({
     super.key,
@@ -130,16 +123,16 @@ class AppointmentDaysChips extends StatelessWidget {
   );
 }
 
-/// «المرافقون»: the circle's people who may go with the patient, and who
-/// the visit reminds.
 class AppointmentCompanionsGroup extends StatelessWidget {
   const AppointmentCompanionsGroup({
     super.key,
     required this.form,
+    required this.circleId,
     required this.companions,
   });
 
-  final AppointmentFormFields form;
+  final AppointmentFormData form;
+  final String circleId;
   final AppointmentCompanionsState companions;
 
   @override
@@ -149,7 +142,7 @@ class AppointmentCompanionsGroup extends StatelessWidget {
       footer: companionHint(context, companions, form.companionIds),
       children: [
         AppointmentCompanionChips(
-          circleId: form.widget.circleId,
+          circleId: circleId,
           state: companions,
           chosen: form.companionIds,
           onToggle: (String id, bool selected) => form.update(() {
@@ -161,9 +154,6 @@ class AppointmentCompanionsGroup extends StatelessWidget {
   }
 }
 
-/// The note under «المرافقون»: who the visit reminds. The patient and the
-/// companions [chosen]; for a patient without a phone, the companions, or
-/// the circle's leader when nobody goes with them.
 String companionHint(
   BuildContext context,
   AppointmentCompanionsState state,
@@ -176,12 +166,10 @@ String companionHint(
       : 'appointments.companion_hint_no_phone',
 );
 
-/// Where the visit is held: video or phone for a remote visit, otherwise
-/// the place typed in.
 class AppointmentPlaceBlock extends StatelessWidget {
   const AppointmentPlaceBlock({super.key, required this.form});
 
-  final AppointmentFormFields form;
+  final AppointmentFormData form;
 
   @override
   Widget build(BuildContext context) {
@@ -199,14 +187,14 @@ class AppointmentPlaceBlock extends StatelessWidget {
       );
     }
     return FieldWithError(
-      error: form.fieldError('appointments.place_required'),
+      error: fieldError(context, form.errorKey, 'appointments.place_required'),
       child: InsetTextRow(
         label: context.tr('appointments.place'),
         hint: context.tr('appointments.place_hint'),
         controller: form.place,
         maxLength: 160,
         maxLines: 3,
-        onChanged: (_) => form.update(() => form.errorKey = null),
+        onChanged: (_) => form.answer(() {}),
       ),
     );
   }

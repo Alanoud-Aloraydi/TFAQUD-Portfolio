@@ -14,8 +14,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// A visit's badge in «السجل», pressed to change how it went
-/// ([chooseAppointmentOutcome]); «قادم» is only read.
 class AppointmentOutcomeBadge extends StatefulWidget {
   const AppointmentOutcomeBadge({
     super.key,
@@ -31,7 +29,6 @@ class AppointmentOutcomeBadge extends StatefulWidget {
 }
 
 class _OutcomeBadgeState extends State<AppointmentOutcomeBadge> {
-  /// The badge, where its menu grows from; hidden while the menu is open.
   final GlobalKey _badge = GlobalKey();
   bool _open = false;
 
@@ -61,7 +58,6 @@ class _OutcomeBadgeState extends State<AppointmentOutcomeBadge> {
           badge: badge,
           open: (bool open) => mounted ? setState(() => _open = open) : null,
         ),
-        // As tall as the card's line, so a finger finds it.
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppItemCard.touch),
           child: Center(
@@ -74,9 +70,6 @@ class _OutcomeBadgeState extends State<AppointmentOutcomeBadge> {
   }
 }
 
-/// Under an appointment card's day and time: «الزيارة 2 من 6» when it is one
-/// of several dates booked together (counted among [all]), and its
-/// «ورقة الزيارة» once it was attended.
 List<Widget> appointmentCardBody(
   BuildContext context, {
   required CareAppointment value,
@@ -101,11 +94,6 @@ List<Widget> appointmentCardBody(
     ),
 ];
 
-/// The badge of [value] pressed: the menu of [choices] from [anchor],
-/// [open] hiding the badge meanwhile, then the one picked kept and said.
-/// Nothing to confirm: another choice from the same badge undoes it. A
-/// visit whose «ورقة الزيارة» has something in it stays «حضرت», and says
-/// why: what was written belongs to a visit that happened.
 Future<void> chooseAppointmentOutcome(
   BuildContext context, {
   required BuildContext? anchor,
@@ -144,8 +132,6 @@ Future<void> chooseAppointmentOutcome(
   );
 }
 
-/// The menu of [choices] grown out of the badge at [anchor], [current]
-/// ticked; the one picked, or null when the person taps outside it.
 Future<AppointmentOutcome?> pickAppointmentOutcome(
   BuildContext anchor, {
   required List<AppointmentOutcome> choices,

@@ -9,8 +9,6 @@ import 'package:app/features/measurements/presentation/widgets/measurement_skip_
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
-/// Readings as one table per kind, oldest first as a chart would read, with
-/// every time on the patient's clock.
 RecordPdfSection measurementSection(
   BuildContext context,
   RecordExportData data,
@@ -40,7 +38,6 @@ List<MeasurementReading> _readingsOf(
 
 const List<int> _columnFlex = <int>[3, 2, 2, 3, 2, 4];
 
-/// The table of one kind of reading in the exported record.
 RecordPdfTable measurementTable(
   BuildContext context,
   RecordExportData data,
@@ -71,8 +68,6 @@ RecordPdfTable measurementTable(
   );
 }
 
-/// The counts of the period, only for the sections that were chosen. Each
-/// count is a number, so it is set left to right.
 RecordPdfSection summarySection(BuildContext context, RecordExportData data) {
   RecordPdfRow count(String key, int value) =>
       RecordPdfRow(label: context.tr(key), value: '$value', ltr: true);
@@ -94,7 +89,6 @@ RecordPdfSection summarySection(BuildContext context, RecordExportData data) {
           data.doses.where((d) => d.record != null).length,
         ),
       ],
-      // Only doses: the file carries what was recorded of the readings.
       if (options.medications)
         count('record_export.missed_tasks', data.missedDoses.length),
       if (options.appointments)
@@ -103,14 +97,12 @@ RecordPdfSection summarySection(BuildContext context, RecordExportData data) {
   );
 }
 
-/// One reading's line in the exported record: the day, the time, the value,
-/// what it means, the normal band and the notes.
 List<RecordPdfCell> measurementRow(
   BuildContext context,
   RecordExportData data,
   MeasurementReading reading,
 ) {
-  final bool skipped = reading.outcome == 'skipped';
+  final bool skipped = reading.outcome == MeasurementOutcome.skipped;
   final DateTime? at = reading.measuredAt == null
       ? null
       : data.clock.wallTime(reading.measuredAt!);
@@ -131,10 +123,10 @@ List<RecordPdfCell> measurementRow(
   ];
 }
 
-/// What a reading meant: skipped, its level, or where it fell against the
-/// target.
 String readingStatusText(BuildContext context, MeasurementReading reading) {
-  if (reading.outcome == 'skipped') return context.tr('measurements.skipped');
+  if (reading.outcome == MeasurementOutcome.skipped) {
+    return context.tr('measurements.skipped');
+  }
   if (reading.level case final level?) {
     return level.label(context, reading.kind);
   }
@@ -145,12 +137,13 @@ String readingStatusText(BuildContext context, MeasurementReading reading) {
   });
 }
 
-/// The conditions it was read in, why it was skipped, and the typed note.
 String readingNotesText(BuildContext context, MeasurementReading reading) {
   final List<String> parts = <String>[
-    if (reading.outcome == 'read' && reading.conditions.isNotEmpty)
+    if (reading.outcome == MeasurementOutcome.read &&
+        reading.conditions.isNotEmpty)
       readingConditionsText(context, reading),
-    if (reading.outcome == 'skipped' && reading.skipReasonCode != null)
+    if (reading.outcome == MeasurementOutcome.skipped &&
+        reading.skipReason != null)
       measurementSkipReasonText(context, reading),
     if (reading.note?.isNotEmpty == true) reading.note!,
   ];

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/theme/care_visuals.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
@@ -31,9 +31,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// What the reminder for [request] shows on [state]'s day: a dose's, a
-/// reading's or a visit's. Null while the day is not read, and once its
-/// task no longer waits (someone in the family may have recorded it).
 SimplifiedReminderContent? reminderContent(
   BuildContext context,
   ReminderRequest request,
@@ -61,9 +58,6 @@ SimplifiedReminderContent? reminderContent(
   };
 }
 
-/// The reminder of a reading: its kind's picture, how to take it, and
-/// «تسجيل القياس الآن» or «ذكّرني لاحقًا». Null when [task] no longer
-/// waits.
 SimplifiedReminderContent? reminderMeasurementContent(
   BuildContext context,
   TodayTask? task,
@@ -98,8 +92,6 @@ SimplifiedReminderContent? reminderMeasurementContent(
   );
 }
 
-/// The reminder of a dose: the medicine's photo, what to take, and
-/// «أخذته» or «ذكّرني لاحقًا». Null when [task] no longer waits.
 SimplifiedReminderContent? reminderDoseContent(
   BuildContext context,
   TodayTask? task,
@@ -140,10 +132,6 @@ SimplifiedReminderContent? reminderDoseContent(
   );
 }
 
-/// The reminder of a visit: when, with whom, and «حضرت» from an hour
-/// before its time until it is missed (as «اليوم» does); otherwise it is
-/// only read. Null when
-/// [visit] no longer waits.
 SimplifiedReminderContent? reminderAppointmentContent(
   BuildContext context,
   CareAppointment? visit,
@@ -186,10 +174,6 @@ SimplifiedReminderContent? reminderAppointmentContent(
   );
 }
 
-/// «حضرت» on [visit]: marks it attended, as the family's same button does
-/// in the detailed mode, then says so on «تم، يعطيك العافية» with its
-/// [title]. When it was not written, the screen stays and the mode's
-/// message says why.
 Future<void> attendSimplifiedVisit(
   BuildContext context,
   CareAppointment visit,

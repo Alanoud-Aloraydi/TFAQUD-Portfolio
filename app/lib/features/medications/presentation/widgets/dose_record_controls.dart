@@ -1,8 +1,8 @@
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/localization/care_voice.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/media/person_photo.dart';
-import 'package:app/core/media/person_photo_editor.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
@@ -20,9 +20,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The answers to one unrecorded dose («تم أخذها», another time, skip,
-/// «ذكّرني لاحقًا»), or its recorded status. Calls the nearest
-/// [MedicationOccurrencesCubit] and shows a refused answer's message.
 class DoseRecordControls extends StatelessWidget {
   const DoseRecordControls({
     super.key,
@@ -34,7 +31,6 @@ class DoseRecordControls extends StatelessWidget {
   final DoseOccurrence occurrence;
   final DoseControlsLayout layout;
 
-  /// Needed to show who recorded it; null hides that line.
   final String? circleId;
 
   @override
@@ -66,7 +62,6 @@ class DoseRecordControls extends StatelessWidget {
   }
 }
 
-/// Renders the recording status element of dose record controls.
 class DoseRecordingStatus extends StatelessWidget {
   const DoseRecordingStatus({super.key});
 
@@ -91,14 +86,6 @@ class DoseRecordingStatus extends StatelessWidget {
   }
 }
 
-/// What the buttons become once the dose is answered: the answer itself,
-/// in a box of its own colour.
-///
-/// Care status map: taken is success; recorded as not taken is neutral,
-/// never an error. The block held the page's own background and no edge, so
-/// it melted into the card around it. An edge in the colour of its own
-/// answer closes it: green for a dose taken, a quiet grey for one recorded
-/// as not taken, which is a fact and not a fault.
 class DoseRecordedStatus extends StatelessWidget {
   const DoseRecordedStatus({
     super.key,
@@ -112,7 +99,6 @@ class DoseRecordedStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool taken = occurrence.record!.outcome == DoseOutcome.taken;
-    // The icon keeps its colour; the word follows the contrast setting.
     final Color iconColor = taken
         ? context.tokens.success
         : context.tokens.textSecondary;
@@ -150,9 +136,6 @@ class DoseRecordedStatus extends StatelessWidget {
   }
 }
 
-/// The sign of what was recorded. The check is knocked out of a filled
-/// green disc, so the mark itself is white: a tick that reads at a glance
-/// across the card. A dose recorded as not taken gets the quiet minus.
 class DoseRecordedMark extends StatelessWidget {
   const DoseRecordedMark({super.key, required this.taken, required this.color});
 
@@ -166,8 +149,6 @@ class DoseRecordedMark extends StatelessWidget {
   );
 }
 
-/// The words inside a recorded dose's box: what was recorded, when, why it
-/// was skipped, and who answered it. [ink] colours the first line.
 List<Widget> doseRecordedLines(
   BuildContext context, {
   required DoseOccurrence occurrence,
@@ -177,8 +158,6 @@ List<Widget> doseRecordedLines(
   final DoseRecord record = occurrence.record!;
   final bool taken = record.outcome == DoseOutcome.taken;
   return <Widget>[
-    // The patient reads «تم تسجيل إنك أخذت الجرعة»; someone
-    // caring for them reads the patient's name instead.
     Text(
       CareVoice.tr(
         context,
@@ -199,7 +178,7 @@ List<Widget> doseRecordedLines(
         ),
         style: Theme.of(context).textTheme.bodySmall,
       ),
-    if (!taken && record.skipReasonCode != null)
+    if (!taken && record.skipReason != null)
       Text(
         context.tr(
           'medications.skip_reason_line',
@@ -215,9 +194,6 @@ String _takenTime(BuildContext context, DateTime takenAt) {
   return wallTimeText(PatientClockScope.of(context).wallTime(takenAt));
 }
 
-/// Who answered a recorded dose, with their photo beside the name. Shown
-/// only inside a circle ([circleId]) and only once the server sent a name,
-/// so a dose from before this was tracked keeps its three lines.
 List<Widget> doseRecorderLine(
   BuildContext context, {
   required DoseRecord record,
@@ -233,7 +209,7 @@ List<Widget> doseRecorderLine(
       children: [
         PersonPhoto(
           name: name,
-          photoPath: personPhotoPath(circleId, record.recordedByAccountId),
+          photo: PhotoRef.person(circleId, record.recordedByAccountId),
           avatarCode: record.recordedByAvatarCode,
           size: AppSizes.iconSmall,
         ),

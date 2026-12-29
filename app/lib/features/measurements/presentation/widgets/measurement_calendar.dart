@@ -10,8 +10,6 @@ import 'package:app/features/measurements/presentation/widgets/measurement_condi
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// Compact Saturday-first calendar with the readings of the selected day
-/// shown below it.
 class MeasurementCalendar extends StatefulWidget {
   const MeasurementCalendar({
     super.key,
@@ -70,7 +68,6 @@ class _MeasurementCalendarState extends State<MeasurementCalendar> {
   }
 }
 
-/// The short names of the days over a Saturday-first calendar.
 class MeasurementCalendarWeekdays extends StatelessWidget {
   const MeasurementCalendarWeekdays({super.key});
 
@@ -92,8 +89,6 @@ class MeasurementCalendarWeekdays extends StatelessWidget {
   );
 }
 
-/// The weeks of [month], Saturday first, each day with its readings
-/// [byDay]; [onSelect] with the day tapped.
 List<Widget> measurementCalendarWeeks({
   required CalendarMonth month,
   required Map<int, List<MeasurementReading>> byDay,
@@ -115,8 +110,6 @@ List<Widget> measurementCalendarWeeks({
   ];
 }
 
-/// One week of a month's calendar, from [firstDay] (below 1 or past [days]
-/// is an empty cell): each day with its count of readings [byDay].
 class MeasurementCalendarWeek extends StatelessWidget {
   const MeasurementCalendarWeek({
     super.key,
@@ -168,8 +161,6 @@ class MeasurementCalendarWeek extends StatelessWidget {
   }
 }
 
-/// One day of the month calendar: its number, a dot when it has readings
-/// (amber when any is outside the target), a frame when selected or today.
 class CalendarDayCell extends StatelessWidget {
   const CalendarDayCell({
     super.key,
@@ -226,8 +217,6 @@ class CalendarDayCell extends StatelessWidget {
   }
 }
 
-/// The dot under a calendar day that has readings: amber when any of them
-/// is outside the target, green when all are inside.
 class CalendarDayDot extends StatelessWidget {
   const CalendarDayDot({super.key, required this.outside});
 

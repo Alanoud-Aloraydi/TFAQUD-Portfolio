@@ -3,8 +3,6 @@ import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/widgets/navigation/glass.dart';
 import 'package:flutter/material.dart';
 
-/// Round glass button of the top controls: account and notifications.
-/// [tooltip] is also what VoiceOver reads.
 class GlassIconButton extends StatelessWidget {
   const GlassIconButton({
     super.key,
@@ -17,7 +15,6 @@ class GlassIconButton extends StatelessWidget {
   final String tooltip;
   final Widget icon;
 
-  /// Null keeps the button visible but inert.
   final VoidCallback? onPressed;
   final double size;
 

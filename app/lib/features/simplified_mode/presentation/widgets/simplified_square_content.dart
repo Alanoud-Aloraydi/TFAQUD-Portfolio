@@ -2,7 +2,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/care_icon_tile
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:flutter/material.dart';
 
-/// What a square shows: its icon, its title and its subtitle.
 class SimplifiedSquareContent extends StatelessWidget {
   const SimplifiedSquareContent({
     super.key,
@@ -51,8 +50,6 @@ class SimplifiedSquareContent extends StatelessWidget {
   }
 }
 
-/// A row of this mode's «حسابي»: a coloured square, what the switch
-/// decides, and the switch — big enough to hit at this mode's sizes.
 class SimplifiedSwitchRow extends StatelessWidget {
   const SimplifiedSwitchRow({
     super.key,

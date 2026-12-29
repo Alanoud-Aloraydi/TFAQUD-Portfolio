@@ -1,26 +1,23 @@
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/media/person_photo.dart';
 import 'package:app/core/media/photo_crop_page.dart';
-import 'package:app/core/network/account_endpoints.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
-import 'package:app/core/utils/saudi_mobile.dart';
 import 'package:app/core/widgets/layout/settings_icon_tile.dart';
 import 'package:app/core/widgets/overlays/glass_menu_route.dart';
 import 'package:app/core/widgets/status/status_badge.dart';
 import 'package:app/features/account/presentation/cubit/account_cubit.dart';
 import 'package:app/features/account/presentation/widgets/account_sent_request_row.dart';
 import 'package:app/features/account/presentation/widgets/delete_dialogs.dart';
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-/// The account's photo with the small pencil badge on it. Tapping it opens
-/// the sheet that takes or picks a new one; VoiceOver reads it as a button.
 class AccountPhotoButton extends StatelessWidget {
   const AccountPhotoButton({
     required this.name,
@@ -29,11 +26,9 @@ class AccountPhotoButton extends StatelessWidget {
     super.key,
   });
 
-  /// The name the sheet shows and the letter the avatar falls back to.
   final String name;
   final String? avatarCode;
 
-  /// Called once a new photo is saved.
   final VoidCallback onSaved;
 
   @override
@@ -47,8 +42,7 @@ class AccountPhotoButton extends StatelessWidget {
           context,
           title: context.tr('photos.your_photo'),
           name: name,
-          photoPath: AccountEndpoints.accountPhoto,
-          avatarPath: AccountEndpoints.accountAvatar,
+          photo: const AccountPhoto(),
           avatarCode: avatarCode,
           frontCamera: true,
           onSaved: onSaved,
@@ -58,7 +52,7 @@ class AccountPhotoButton extends StatelessWidget {
           children: [
             PersonPhoto(
               name: name,
-              photoPath: AccountEndpoints.accountPhoto,
+              photo: const AccountPhoto(),
               avatarCode: avatarCode,
               size: AppSizes.avatarLarge,
             ),
@@ -70,8 +64,6 @@ class AccountPhotoButton extends StatelessWidget {
   }
 }
 
-/// The requests this account sent that the patient has not answered yet.
-/// Tapping one opens the sheet that can cancel it.
 Widget accountAwaitingSection(
   BuildContext context, {
   required AccountCubit cubit,
@@ -90,8 +82,6 @@ Widget accountAwaitingSection(
   );
 }
 
-/// Opens the details of a request the account sent, with a button that cancels
-/// it. The sheet is above the page, so it receives [cubit].
 Future<void> showSentRequestSheet(
   BuildContext context, {
   required AccountCubit cubit,
@@ -105,7 +95,6 @@ Future<void> showSentRequestSheet(
   );
 }
 
-/// What the sheet holds: the number, the mode, the status, and «إلغاء الطلب».
 class SentRequestDetails extends StatelessWidget {
   const SentRequestDetails({
     super.key,
@@ -128,15 +117,14 @@ class SentRequestDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     final bool accepted = request.status == CircleRequestStatus.accepted;
-    // The glass sheet draws the title.
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         SentRequestLine(
-          label: context.tr('circles.patient_phone_label'),
+          label: context.tr('circles.patient_login_label'),
           child: Text(
-            SaudiMobile.display(request.patientPhoneNumber),
+            request.addressee,
             textDirection: TextDirection.ltr,
             style: text.bodyMedium,
           ),
@@ -150,7 +138,6 @@ class SentRequestDetails extends StatelessWidget {
   }
 }
 
-/// The app mode the request proposed, as a line of the sheet.
 class SentRequestModeLine extends StatelessWidget {
   const SentRequestModeLine({super.key, required this.mode});
 
@@ -172,7 +159,6 @@ class SentRequestModeLine extends StatelessWidget {
   }
 }
 
-/// Where the request stands, as a line of the sheet: accepted or pending.
 class SentRequestStatusLine extends StatelessWidget {
   const SentRequestStatusLine({super.key, required this.accepted});
 
@@ -195,7 +181,6 @@ class SentRequestStatusLine extends StatelessWidget {
   }
 }
 
-/// «إلغاء الطلب», full width, in the error red.
 class SentRequestCancelButton extends StatelessWidget {
   const SentRequestCancelButton({super.key, required this.onPressed});
 
@@ -207,7 +192,6 @@ class SentRequestCancelButton extends StatelessWidget {
       width: double.infinity,
       child: OutlinedButton(
         onPressed: onPressed,
-        // Cancelling a request cannot be undone: the error red.
         style: OutlinedButton.styleFrom(
           shape: const StadiumBorder(),
           minimumSize: const Size.fromHeight(48),
@@ -220,7 +204,6 @@ class SentRequestCancelButton extends StatelessWidget {
   }
 }
 
-/// Renders the line element of sent request sheet.
 class SentRequestLine extends StatelessWidget {
   const SentRequestLine({super.key, required this.label, required this.child});
 

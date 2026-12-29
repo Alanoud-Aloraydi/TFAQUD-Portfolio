@@ -1,8 +1,8 @@
 import 'package:app/app/router/app_router.dart';
-import 'package:app/app/router/fading_branches.dart';
+import 'package:app/core/widgets/layout/fading_branches.dart';
 import 'package:app/core/widgets/navigation/glass_capsule_button.dart';
 import 'package:app/features/account/presentation/pages/account_edit_screen.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:app/features/home/presentation/widgets/home_shell_view.dart';
 import 'package:app/features/shell/presentation/widgets/app_shell.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -20,8 +20,6 @@ void main() {
     testWidgets('nothing dims the tab pages', (WidgetTester tester) async {
       await pumpApp(tester);
 
-      // A tab page is see-through; a tinted barrier under it would darken
-      // the whole tab and leave a lighter band under the top bar.
       expect(
         find.descendant(
           of: find.byType(FadingBranches),
@@ -52,8 +50,6 @@ void main() {
       final bell = tester.getCenter(
         find.byTooltip('topbar.notifications'.tr()),
       );
-      // Right to left: the account at the start (right), the circle switcher
-      // in the middle, the bell at the end (left).
       expect(account.dx, greaterThan(switcher.dx));
       expect(switcher.dx, greaterThan(bell.dx));
       for (final String key in <String>[
@@ -136,8 +132,6 @@ void main() {
       );
       await pumpApp(tester);
 
-      // The empty Today page has its own add button with the same words, so
-      // the sheet adds one more of them.
       final Finder addTitle = find.text('add.title'.tr());
       final int behindTheSheet = tester.widgetList(addTitle).length;
 
@@ -175,13 +169,10 @@ void main() {
       home.response = Success(homeData(circles: <CareCircleSummary>[]));
       await pumpApp(tester);
       expect(find.text('home.no_circles'.tr()), findsOneWidget);
-      // The button under the message; the switcher above has the same
-      // words.
       expect(
         find.widgetWithText(FilledButton, 'home.create_circle'.tr()),
         findsOneWidget,
       );
-      // With no circle yet, the switcher is the add button itself.
       final GlassCapsuleButton addCircle = tester.widget<GlassCapsuleButton>(
         find.descendant(
           of: find.byType(HomeWidget),
@@ -197,8 +188,6 @@ void main() {
               widget.tooltip == 'topbar.notifications'.tr(),
         ),
       );
-      // The bell works without a circle: an invitation or a request is how the
-      // first circle can arrive. With nothing waiting there is no dot.
       expect(bell.onPressed, isNotNull);
       expect(find.byType(Badge), findsNothing);
     });
@@ -213,17 +202,30 @@ void main() {
         expect(find.byType(AccountScreen), findsOneWidget);
         expect(find.text('account.title'.tr()), findsOneWidget);
         expect(find.byType(AppBottomBar), findsNothing);
-        // A modal: it rises from the bottom, and has ✕ in place of «رجوع».
         final PageRoute<dynamic> route =
             ModalRoute.of(tester.element(find.byType(AccountScreen)))!
                 as PageRoute<dynamic>;
         expect(route.fullscreenDialog, isTrue);
         expect(find.text('common.back'.tr()), findsNothing);
 
+        final int reads = prayerTimes.reads;
         await tester.tap(find.byTooltip('common.close'.tr()));
         await tester.pumpAndSettle();
         expect(find.byType(AppBottomBar), findsOneWidget);
+        // The person may have changed their city there
+        expect(prayerTimes.reads, reads + 1);
       },
     );
+
+    testWidgets('a city typed by hand asks for a listed one without an error', (
+      WidgetTester tester,
+    ) async {
+      prayerTimes.cityListed = false;
+      await pumpApp(tester);
+
+      expect(find.text('prayer_times.city_unknown'.tr()), findsOneWidget);
+      expect(find.text('prayer_times.unavailable'.tr()), findsNothing);
+      expect(find.text('auth.retry'.tr()), findsNothing);
+    });
   });
 }

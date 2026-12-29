@@ -1,6 +1,3 @@
-"""The database settings: where it is, and the deadlines of every
-connection."""
-
 import os
 
 from sqlalchemy.engine import URL, make_url
@@ -18,7 +15,7 @@ from app.config.values import ConfigError
 
 
 def engine_options() -> dict:
-    """The pool and the deadlines of every database connection."""
+    """The pool and the deadlines of every database connection"""
     statement = int_from_env(
         "DATABASE_STATEMENT_TIMEOUT_MS", DEFAULT_DATABASE_STATEMENT_TIMEOUT_MS
     )
@@ -42,8 +39,6 @@ def engine_options() -> dict:
                 "DATABASE_CONNECT_TIMEOUT_SECONDS",
                 DEFAULT_DATABASE_CONNECT_TIMEOUT_SECONDS,
             ),
-            # Set when the connection opens, so they hold for every query;
-            # migrations lift the statement one (migrations/env.py).
             "options": (
                 f"-c statement_timeout={statement} "
                 f"-c lock_timeout={lock} "
@@ -54,8 +49,6 @@ def engine_options() -> dict:
 
 
 def database_uri(env_name: str):
-    """DATABASE_URL, else one made of DATABASE_HOST and the POSTGRES_*
-    settings; None in tests, which supply their own."""
     if env_name == "testing":
         return None
     uri = os.environ.get("DATABASE_URL")
@@ -72,8 +65,6 @@ def database_uri(env_name: str):
 
 
 def checked_database_uri(uri):
-    """`uri` as a PostgreSQL URL with the psycopg 3 driver; refused when it
-    is anything else."""
     try:
         url = make_url(uri)
     except (ArgumentError, TypeError):

@@ -10,11 +10,6 @@ import 'package:app/features/measurements/presentation/widgets/measurement_level
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «المعدل الطبيعي»: the normal values of one range set large, which range
-/// it is (meal state and the patient's condition) under them, and the four
-/// levels as a scale, the one of [level] marked. The ranges are fixed; the
-/// medical file chooses the condition, which [action] can lead to or
-/// change.
 class NormalRangeCard extends StatelessWidget {
   const NormalRangeCard({
     super.key,
@@ -26,13 +21,10 @@ class NormalRangeCard extends StatelessWidget {
 
   final NormalRange range;
 
-  /// The level of the value being typed or shown; null marks none.
   final MeasurementLevel? level;
 
-  /// Under the card, such as where the condition comes from.
   final String? footer;
 
-  /// A row under the scale, such as «تغيير الحالة في الملف الطبي».
   final Widget? action;
 
   @override
@@ -66,8 +58,6 @@ class NormalRangeCard extends StatelessWidget {
   }
 }
 
-/// Which range [range] is (meal state and the patient's condition), under
-/// its values.
 class NormalRangeCaptionLine extends StatelessWidget {
   const NormalRangeCaptionLine({super.key, required this.range});
 
@@ -81,8 +71,6 @@ class NormalRangeCaptionLine extends StatelessWidget {
   );
 }
 
-/// The four levels side by side, lowest at the start, each with its name
-/// and values; the one of [level] framed and bold.
 class NormalRangeScale extends StatelessWidget {
   const NormalRangeScale({super.key, required this.range, this.level});
 
@@ -114,8 +102,6 @@ class NormalRangeScale extends StatelessWidget {
   }
 }
 
-/// One level of the scale: its icon, name and values; framed and bold when
-/// it is the level of the value shown ([marked]).
 class NormalRangeBandCell extends StatelessWidget {
   const NormalRangeBandCell({
     super.key,

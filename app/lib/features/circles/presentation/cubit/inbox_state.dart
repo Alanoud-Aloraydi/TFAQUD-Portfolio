@@ -3,8 +3,6 @@ import 'package:equatable/equatable.dart';
 
 enum InboxStatus { loading, ready, failure }
 
-/// What the notifications page and the bell show: the requests and invitations
-/// that wait for an answer, read from the server.
 class InboxState extends Equatable {
   const InboxState({
     this.status = InboxStatus.loading,
@@ -18,17 +16,12 @@ class InboxState extends Equatable {
   final InboxStatus status;
   final CircleInbox inbox;
 
-  /// Why the first load failed: a key in assets/translations.
   final String? messageKey;
 
-  /// Why the last answer failed: a key in assets/translations. The page shows
-  /// it once and the list stays as it is.
   final String? errorKey;
 
-  /// The ids of the requests and invitations that are being answered now.
   final Set<String> busyIds;
 
-  /// True when the server said the sign-in ended; the page goes to sign-in.
   final bool sessionEnded;
 
   InboxState copyWith({

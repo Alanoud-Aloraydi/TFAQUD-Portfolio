@@ -1,20 +1,16 @@
-import 'package:app/app/router/routers.dart';
-import 'package:app/app/services/calendar_sync.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart';
-import 'package:app/app/services/remote_push.dart';
+import 'package:app/core/errors/login_failures.dart';
+import 'package:app/features/auth/domain/entities/sign_in_result.dart';
+import 'package:app/features/circles/domain/usecases/circle_requests_use_case.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/errors/auth_failures.dart';
-import 'package:app/core/errors/failure.dart';
 import 'package:app/core/theme/app_theme.dart';
-import 'package:app/features/account/domain/repositories/profile_repository.dart';
 import 'package:app/features/account/domain/usecases/profile_use_case.dart';
-import 'package:app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:app/features/auth/domain/usecases/auth_use_case.dart';
 import 'package:app/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:app/features/circles/domain/entities/circle_inbox.dart';
 import 'package:app/features/circles/domain/entities/received_circle_request.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
 import 'package:app/features/circles/presentation/cubit/inbox_cubit.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:app/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:app/features/onboarding/presentation/pages/profile_step_screen.dart';
 import 'package:app/features/onboarding/presentation/pages/start_screen.dart';
@@ -22,72 +18,36 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:multiple_result/multiple_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/auth_fakes.dart';
 import '../support/circles_fakes.dart';
 import '../support/home_fakes.dart';
-import '../support/phone_fakes.dart';
 import '../support/widget_harness.dart';
-
-class _Auth extends Fake implements AuthRepository {
-  int signOuts = 0;
-
-  @override
-  Future<Result<bool, Failure>> signOut() async {
-    signOuts++;
-    return const Success(true);
-  }
-}
-
-/// Answers every save with [result].
-class _Profile implements ProfileRepository {
-  Result<void, Failure> result = const Success(null);
-
-  @override
-  Future<Result<void, Failure>> saveProfile({
-    required String firstName,
-    required String lastName,
-    required String displayName,
-    DateTime? birthDate,
-    String? city,
-  }) async => result;
-}
 
 void main() {
   group('OnboardingBack', () {
-    late _Auth auth;
-    late _Profile profile;
+    late OfflineAuthRepository auth;
+    late OfflineProfileRepository profile;
     late CirclesFakeRepository circles;
 
     setUpAll(() async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await EasyLocalization.ensureInitialized();
-      GetIt.I
-        ..registerSingleton<DoseReminders>(FakeDoseReminders())
-        ..registerSingleton<CalendarSync>(FakeCalendarSync())
-        ..registerSingleton<RemotePush>(FakeRemotePush());
-    });
-
-    tearDownAll(() async {
-      await GetIt.I.unregister<DoseReminders>();
-      await GetIt.I.unregister<CalendarSync>();
-      await GetIt.I.unregister<RemotePush>();
     });
 
     setUp(() {
-      auth = _Auth();
-      profile = _Profile();
+      auth = OfflineAuthRepository();
+      profile = OfflineProfileRepository();
       circles = CirclesFakeRepository();
     });
 
-    /// The first set-up as the code page opens it: the name page alone, with
-    /// nothing under it.
     Future<GoRouter> open(
       WidgetTester tester, {
       String start = Routes.onboarding,
+      PersonName? name,
     }) async {
       tester.view.physicalSize = const Size(600, 2400);
       tester.view.devicePixelRatio = 1;
@@ -106,11 +66,6 @@ void main() {
             builder: (context, state) =>
                 const Scaffold(body: Text('today page')),
           ),
-          GoRoute(
-            path: Routes.authPhone,
-            builder: (context, state) =>
-                const Scaffold(body: Text('phone page')),
-          ),
           ShellRoute(
             builder: (context, state, child) => MultiBlocProvider(
               providers: [
@@ -120,8 +75,8 @@ void main() {
                 BlocProvider(create: (_) => AuthCubit(AuthUseCase(auth))),
                 BlocProvider(
                   create: (_) => InboxCubit(
-                    CirclesUseCase(circles),
-                    HomeUseCase(HomeFakeRepository()),
+                    CircleRequestsUseCase(circles),
+                    MyCirclesUseCase(HomeFakeRepository()),
                   )..load(),
                 ),
               ],
@@ -130,7 +85,7 @@ void main() {
             routes: <RouteBase>[
               GoRoute(
                 path: Routes.onboarding,
-                builder: (context, state) => const ProfileStepScreen(),
+                builder: (context, state) => ProfileStepScreen(name: name),
               ),
               GoRoute(
                 path: Routes.onboardingStart,
@@ -174,12 +129,11 @@ void main() {
       expect(find.text('onboarding.back_title'.tr()), findsOneWidget);
       expect(auth.signOuts, 0);
 
-      // The alert's own «رجوع» confirms; it is the last one on screen.
       await tester.tap(back().last);
       await tester.pumpAndSettle();
 
       expect(auth.signOuts, 1);
-      expect(find.text('phone page'), findsOneWidget);
+      expect(find.text('sign-in page'), findsOneWidget);
       expect(find.byType(ProfileStepScreen), findsNothing);
     });
 
@@ -214,6 +168,30 @@ void main() {
       expect(auth.signOuts, 0);
     });
 
+    testWidgets('the name from Google or Apple is already written', (
+      tester,
+    ) async {
+      await open(tester, name: (first: 'ريم', last: 'الأحمدي'));
+
+      expect(find.text('ريم'), findsNWidgets(2));
+      expect(find.text('الأحمدي'), findsOneWidget);
+    });
+
+    testWidgets('a taken username is said under its field', (tester) async {
+      profile.result = const Error(UsernameTakenFailure());
+      await open(tester, name: (first: 'ريم', last: 'الأحمدي'));
+      tester.element(find.byType(ProfileStepScreen)).read<OnboardingCubit>()
+        ..usernameChanged('lina')
+        ..birthDateChanged(DateTime(1990, 3, 4))
+        ..cityChanged('الرياض');
+
+      await tester.tap(find.text('common.continue'.tr()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('account.username_taken'.tr()), findsOneWidget);
+      expect(find.byType(ProfileStepScreen), findsOneWidget);
+    });
+
     testWidgets('a save that finds the sign-in ended leaves for the sign-in', (
       tester,
     ) async {
@@ -223,6 +201,7 @@ void main() {
         ..firstNameChanged('ريم')
         ..lastNameChanged('الأحمدي')
         ..displayNameChanged('ريم')
+        ..usernameChanged('reem_90')
         ..birthDateChanged(DateTime(1990, 3, 4))
         ..cityChanged('الرياض');
 

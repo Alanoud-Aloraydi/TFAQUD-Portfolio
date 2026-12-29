@@ -9,7 +9,6 @@ import 'package:app/features/circles/presentation/widgets/inbox_reply_buttons.da
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// An invitation to manage a circle, answered on the card.
 class InvitationCard extends StatelessWidget {
   const InvitationCard({
     super.key,
@@ -56,9 +55,6 @@ class InvitationCard extends StatelessWidget {
   }
 }
 
-/// A request the person agreed to and has not finished: the basic data is
-/// missing, so the circle does not exist yet. The patient names the circle
-/// on the next page.
 class AcceptedRequestCard extends StatelessWidget {
   const AcceptedRequestCard({
     super.key,
@@ -98,8 +94,6 @@ class AcceptedRequestCard extends StatelessWidget {
   );
 }
 
-/// A request that asks the person to become the patient of a circle. The
-/// button opens the page that explains it and takes the answer.
 class RequestCard extends StatelessWidget {
   const RequestCard({super.key, required this.request, required this.onView});
 
@@ -134,7 +128,6 @@ class RequestCard extends StatelessWidget {
   );
 }
 
-/// «بانتظار ردّك» on an invitation or a request nobody answered yet.
 class NeedsReplyPill extends StatelessWidget {
   const NeedsReplyPill({super.key});
 

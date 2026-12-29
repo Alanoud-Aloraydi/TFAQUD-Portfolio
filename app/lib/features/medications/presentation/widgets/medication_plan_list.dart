@@ -1,9 +1,9 @@
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/core/media/photo_ref.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/localization/care_voice.dart';
 import 'package:app/core/localization/medication_format.dart';
-import 'package:app/core/media/person_photo_editor.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/utils/scroll_insets.dart';
@@ -24,7 +24,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Displays the medication plan list UI.
 class MedicationPlanList extends StatelessWidget {
   const MedicationPlanList({
     super.key,
@@ -38,8 +37,6 @@ class MedicationPlanList extends StatelessWidget {
     this.onAdd,
   });
 
-  /// The section title. Null when something above already names the list,
-  /// such as the record tab's filter.
   final String? title;
   final String emptyText;
   final List<MedicationPlan> plans;
@@ -47,10 +44,8 @@ class MedicationPlanList extends StatelessWidget {
   final bool canManage;
   final bool shrinkWrap;
 
-  /// Shown above the title, such as the tab's large title.
   final Widget? header;
 
-  /// Opens the new-plan flow; null (or [canManage] false) hides the action.
   final VoidCallback? onAdd;
 
   @override
@@ -85,8 +80,6 @@ class MedicationPlanList extends StatelessWidget {
   }
 }
 
-/// The medicines «السجل» keeps under its filter, or the note that this
-/// filter has none, with «جدولة دواء» when [canAdd].
 List<Widget> medicationRecordList(
   BuildContext context, {
   required String circleId,
@@ -112,8 +105,6 @@ List<Widget> medicationRecordList(
   ];
 }
 
-/// A medicine in «السجل»: its plan status and start, a revision waiting, the
-/// last explicit dose, and a tap that opens its full record.
 class MedicationRecordCard extends StatelessWidget {
   const MedicationRecordCard({
     super.key,
@@ -149,9 +140,6 @@ class MedicationRecordCard extends StatelessWidget {
   }
 }
 
-/// What a medicine's record card holds under its title: the day it was last
-/// revised (only for a plan that was), the last explicit dose, and the line
-/// that says the card opens the full record.
 List<Widget> medicationRecordBody(
   BuildContext context, {
   required String circleId,
@@ -182,8 +170,6 @@ List<Widget> medicationRecordBody(
   ];
 }
 
-/// «آخر جرعة»: when the last explicit dose of a medicine was taken or
-/// skipped, by whom, and why it was skipped; or that none was recorded.
 class MedicationLastDoseBox extends StatelessWidget {
   const MedicationLastDoseBox({
     super.key,
@@ -210,18 +196,18 @@ class MedicationLastDoseBox extends StatelessWidget {
             if (last?.recordedByName case final String name)
               RecorderLine(
                 name: name,
-                photoPath: personPhotoPath(circleId, last!.recordedByAccountId),
+                photo: PhotoRef.person(circleId, last!.recordedByAccountId),
                 avatarCode: last.recordedByAvatarCode,
               ),
             if (last?.outcome == DoseOutcome.skipped &&
-                last?.skipReasonCode != null)
+                last?.skipReason != null)
               Text(
                 context.tr(
                   'medications.skip_reason_line',
                   args: <String>[
                     doseSkipReasonLabel(
                       context,
-                      last!.skipReasonCode,
+                      last!.skipReason,
                       last.skipReasonNote,
                     ),
                   ],
@@ -235,9 +221,6 @@ class MedicationLastDoseBox extends StatelessWidget {
   }
 }
 
-/// The sentence of «آخر جرعة». The day and the time are the patient's own:
-/// a dose recorded with a moment is read on their clock, and one without
-/// keeps the time it was scheduled for.
 String medicationLastDoseText(
   BuildContext context, {
   required String circleId,

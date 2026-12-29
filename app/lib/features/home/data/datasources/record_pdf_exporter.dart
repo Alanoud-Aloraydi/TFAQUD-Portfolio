@@ -1,3 +1,6 @@
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/features/home/domain/entities/record_export_failure.dart';
 import 'package:app/features/home/data/datasources/record_pdf_page.dart';
 import 'package:app/features/home/data/datasources/record_pdf_rows.dart';
 import 'package:app/features/home/domain/entities/record_pdf_model.dart';
@@ -7,24 +10,30 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
-/// Builds the selected care record locally and opens the share sheet.
-///
-/// The page is set for reading on paper: a header with the patient, the
-/// period and the time zone, one heading per section, and a footer with the
-/// page number. The fonts have no glyph for the invisible direction marks the
-/// app uses on screen, so they are taken out of every text; numbers keep
-/// their order by being set left to right on their own.
 class RecordPdfExporter implements RecordExporter {
   static const String _regularFont =
       'assets/fonts/IBMPlexSansArabic-Regular.ttf';
   static const String _boldFont = 'assets/fonts/IBMPlexSansArabic-Bold.ttf';
 
   @override
-  Future<void> share({
+  Future<Result<void, Failure>> share({
     required RecordPdfDocument document,
     required String Function(int page, int pages) pageLabel,
     required String filename,
   }) async {
+    try {
+      final Uint8List bytes = await _pdf(document, pageLabel);
+      await Printing.sharePdf(bytes: bytes, filename: filename);
+      return const Success(null);
+    } on Exception {
+      return const Error(RecordExportFailure());
+    }
+  }
+
+  Future<Uint8List> _pdf(
+    RecordPdfDocument document,
+    String Function(int page, int pages) pageLabel,
+  ) async {
     final pw.Font regular = pw.Font.ttf(await rootBundle.load(_regularFont));
     final pw.Font bold = pw.Font.ttf(await rootBundle.load(_boldFont));
     final pw.Document pdf = pw.Document(
@@ -54,11 +63,10 @@ class RecordPdfExporter implements RecordExporter {
         ],
       ),
     );
-    await Printing.sharePdf(bytes: await pdf.save(), filename: filename);
+    return pdf.save();
   }
 }
 
-/// A section: its heading with a rule under it, then whatever it holds.
 List<pw.Widget> pdfSection(RecordPdfSection section) {
   final String? empty = section.empty;
   return <pw.Widget>[
@@ -87,8 +95,6 @@ List<pw.Widget> pdfSection(RecordPdfSection section) {
   ];
 }
 
-/// One medicine or appointment: the name and its badge, a short detail, one
-/// line per time, and a box of fields.
 pw.Widget pdfItem(RecordPdfItem item) {
   final String? badge = item.badge;
   return pw.Container(
@@ -132,7 +138,6 @@ pw.Widget pdfItem(RecordPdfItem item) {
   );
 }
 
-/// A pill with a short word in it: «حالي», «تم أخذها».
 pw.Widget pdfBadge(String text, {required bool muted}) {
   return pw.Container(
     padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -150,7 +155,6 @@ pw.Widget pdfBadge(String text, {required bool muted}) {
   );
 }
 
-/// The short grey line under a title; each piece keeps its own direction.
 pw.Widget pdfDetail(List<RecordPdfRow> detail) {
   return pw.Wrap(
     spacing: 6,
@@ -170,8 +174,6 @@ pw.Widget pdfDetail(List<RecordPdfRow> detail) {
   );
 }
 
-/// One cell: a number or a time is set left to right and pushed to the start
-/// of its column; a value outside its target is bold and darker.
 pw.Widget _cell(RecordPdfCell cell, int flex) {
   return pw.Expanded(
     flex: flex,
@@ -222,8 +224,6 @@ pw.Widget _header(RecordPdfTable table) {
   );
 }
 
-/// A titled table: a grey header line, then one line per row with a thin
-/// rule between. Built from rows so the columns follow the page direction.
 pw.Widget pdfTable(RecordPdfTable table) {
   return pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,

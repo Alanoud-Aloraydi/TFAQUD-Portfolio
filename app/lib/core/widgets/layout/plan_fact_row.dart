@@ -4,10 +4,8 @@ import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// The size of a fact's icon tile and of a person's photo beside a fact.
 const double planFactLeadingSize = 32;
 
-/// One row of a plan fact: the [leading] widget, then label, value and more.
 class PlanFactRow extends StatelessWidget {
   const PlanFactRow({
     super.key,

@@ -1,3 +1,7 @@
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/core/network/repository_guard.dart';
+
 import 'dart:async';
 
 import 'package:app/features/appointments/data/models/appointment_model.dart';
@@ -37,7 +41,7 @@ AppointmentDraft _draft() => AppointmentDraft(
   companionAccountIds: const <String>['u1'],
 );
 
-class _FakeRepository implements AppointmentsRepository {
+class _FakeRepository with RepositoryGuard implements AppointmentsRepository {
   final StreamController<String> _changes = StreamController<String>.broadcast(
     sync: true,
   );
@@ -49,25 +53,30 @@ class _FakeRepository implements AppointmentsRepository {
   Stream<String> get changes => _changes.stream;
 
   @override
-  Future<List<CareAppointment>> appointments(String circleId) async {
+  Future<Result<List<CareAppointment>, Failure>> appointments(
+    String circleId,
+  ) => guard(() async {
     loaded.add(circleId);
     return <CareAppointment>[];
-  }
+  });
 
   @override
-  Future<CareAppointment> create(String circleId, AppointmentDraft draft) {
+  Future<Result<CareAppointment, Failure>> create(
+    String circleId,
+    AppointmentDraft draft,
+  ) => guard(() {
     if (writeError != null) return Future<CareAppointment>.error(writeError!);
     final CareAppointment saved = AppointmentModel.tryFromJson(_json())!;
     _changes.add(circleId);
     return Future<CareAppointment>.value(saved);
-  }
+  });
 
   @override
-  Future<CareAppointment> setStatus(
+  Future<Result<CareAppointment, Failure>> setStatus(
     String circleId,
     CareAppointment appointment,
     AppointmentStatus status,
-  ) => pendingWrite!.future;
+  ) => guard(() => pendingWrite!.future);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<void>.value();

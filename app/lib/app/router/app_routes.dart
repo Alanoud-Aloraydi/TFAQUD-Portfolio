@@ -1,22 +1,21 @@
+import 'package:app/features/account/routing/account_routes.dart';
 import 'package:app/app/dev/gallery_buttons_section.dart';
 import 'package:app/app/dev/gallery_chips_section.dart';
-import 'package:app/app/router/page_builders.dart';
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/page_builders.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/core/network/api_endpoints.dart';
 import 'package:app/core/network/dio_client.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
-import 'package:app/features/account/presentation/pages/account_edit_screen.dart';
 import 'package:app/features/appointments/routing/appointment_routes.dart';
 import 'package:app/features/auth/domain/usecases/auth_use_case.dart';
-import 'package:app/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:app/features/auth/presentation/cubit/splash_cubit.dart';
 import 'package:app/features/auth/presentation/pages/splash_screen.dart';
 import 'package:app/features/circles/routing/circle_routes.dart';
 import 'package:app/features/home/routing/home_routes.dart';
-import 'package:app/features/home/routing/loaded_account_cubit.dart';
+import 'package:app/features/measurements/routing/measurement_routes.dart';
 import 'package:app/features/medications/routing/medication_routes.dart';
 import 'package:app/features/onboarding/routing/onboarding_routes.dart';
 import 'package:app/features/simplified_mode/routing/simplified_routes.dart';
@@ -28,13 +27,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
-/// Every page of the app, in the order the router matches them.
 List<RouteBase> appRoutes() => <RouteBase>[
   GoRoute(
     path: Routes.splash,
     pageBuilder: iosPage(
       (context, state) => BlocProvider(
-        create: (context) => SplashCubit(GetIt.I<AuthUseCase>())..decide(),
+        create: (context) => SplashCubit(
+          GetIt.I<AuthUseCase>(),
+          emailLater: state.uri.queryParameters['email'] == 'later',
+        )..decide(),
         child: const SplashScreen(),
       ),
     ),
@@ -45,6 +46,8 @@ List<RouteBase> appRoutes() => <RouteBase>[
   ...careRoutes(),
   ...accountRoutes(),
   signInShell(),
+  agreementRoute(),
+  addEmailShell(),
   onboardingShell(),
   ...circleRoutes(),
   if (kDebugMode)
@@ -54,9 +57,6 @@ List<RouteBase> appRoutes() => <RouteBase>[
     ),
 ];
 
-/// The pages of a circle's medicines, measurements and appointments, opened
-/// from the home tabs. Each one loads what it shows for the circle in the
-/// address.
 List<RouteBase> careRoutes() => <RouteBase>[
   medicationNewRoute(),
   ...measurementRoutes(),
@@ -64,36 +64,6 @@ List<RouteBase> careRoutes() => <RouteBase>[
   ...medicationPlanRoutes(),
 ];
 
-/// The account page and its edit page.
-List<RouteBase> accountRoutes() => <RouteBase>[
-  // The account page: names, phone number, requests that wait for the
-  // patient, sign-out (AuthCubit) and deleting the account.
-  GoRoute(
-    path: Routes.account,
-    pageBuilder: iosModalPage(
-      (context, state) => MultiBlocProvider(
-        providers: [
-          BlocProvider(create: (context) => loadedAccountCubit()),
-          BlocProvider(create: (context) => AuthCubit(GetIt.I<AuthUseCase>())),
-        ],
-        child: const AccountScreen(),
-      ),
-    ),
-  ),
-  GoRoute(
-    path: Routes.accountEdit,
-    pageBuilder: iosPage(
-      (context, state) => BlocProvider(
-        create: (context) => loadedAccountCubit(),
-        child: const AccountEditScreen(),
-      ),
-    ),
-  ),
-];
-
-/// Development-only page that shows the shared components and checks the
-/// connection to the API. It is registered in the router only when kDebugMode
-/// is true.
 class ComponentGallery extends StatefulWidget {
   const ComponentGallery({super.key});
 
@@ -146,7 +116,6 @@ class _ComponentGalleryState extends State<ComponentGallery> {
   }
 }
 
-/// Calls GET /health and returns the address used and the result.
 Future<String> checkGalleryApi() async {
   try {
     final Response<dynamic> response = await GetIt.I<DioClient>().get(
@@ -160,7 +129,6 @@ Future<String> checkGalleryApi() async {
   }
 }
 
-/// The dialog and the bottom sheet of the gallery.
 class GalleryOverlaysSection extends StatelessWidget {
   const GalleryOverlaysSection({super.key});
 
@@ -204,7 +172,6 @@ class GalleryOverlaysSection extends StatelessWidget {
   }
 }
 
-/// The icons of the gallery.
 class GalleryIconsSection extends StatelessWidget {
   const GalleryIconsSection({super.key});
 

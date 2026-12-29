@@ -1,10 +1,12 @@
+import 'package:app/features/measurements/domain/entities/measurement_version.dart';
+
 import 'dart:async';
 
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/features/measurements/domain/entities/measurement_conditions.dart';
 import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/features/measurements/domain/entities/normal_range.dart';
-import 'package:app/features/measurements/presentation/widgets/invalid_reading.dart';
+import 'package:app/features/measurements/presentation/cubit/reading_form_data.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_reading.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_measurement_cubit.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_cubit.dart';
@@ -18,8 +20,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// Saves what the patient typed, or puts the reason under the number and
-/// stays. [onChanged] redraws the screen.
 Future<void> saveSimplifiedMeasure(
   BuildContext context,
   SimplifiedMeasureForm form,
@@ -27,8 +27,6 @@ Future<void> saveSimplifiedMeasure(
 ) async {
   final SimplifiedReading? reading = simplifiedMeasureReading(form);
   if (reading == null || !reading.isValid) {
-    // The detailed mode's message for numbers it would refuse, about the
-    // kind being typed only.
     form.errorKey = invalidReadingKey(form.kind ?? MeasurementKind.bp);
     onChanged();
     return;
@@ -40,8 +38,6 @@ Future<void> saveSimplifiedMeasure(
   _openDone(context, reading);
 }
 
-/// Refreshes «اليوم» and goes to «تم، شكرًا» with the level the server
-/// judged the saved reading at.
 void _openDone(BuildContext context, SimplifiedReading reading) {
   final MeasurementLevel? level = context
       .read<SimplifiedMeasurementCubit>()
@@ -61,7 +57,6 @@ void _openDone(BuildContext context, SimplifiedReading reading) {
   );
 }
 
-/// The «ظروف القياس» chips, each one toggling in place.
 Widget simplifiedMeasureChips(
   BuildContext context,
   SimplifiedMeasureForm form, {
@@ -75,8 +70,6 @@ Widget simplifiedMeasureChips(
       SimplifiedChip(
         context.tr('measurements.condition.$code'),
         selected: form.conditions.contains(code),
-        // A meal state replaces the one already chosen (fasting and after
-        // a meal cannot both be true): the detailed mode's rule.
         onTap: () {
           form.conditions = MeasurementConditions.toggle(form.conditions, code);
           onChanged();
@@ -85,8 +78,6 @@ Widget simplifiedMeasureChips(
   ],
 );
 
-/// What the detailed mode offers for [kind], and any the form already has
-/// that it no longer offers («قبل النوم»).
 List<String> _codes(SimplifiedMeasureForm form, MeasurementKind kind) {
   final List<String> offered = MeasurementConditions.offered(kind);
   return <String>[

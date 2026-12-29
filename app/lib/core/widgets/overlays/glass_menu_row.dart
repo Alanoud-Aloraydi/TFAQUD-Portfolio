@@ -1,3 +1,4 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_text_theme.dart';
@@ -24,8 +25,6 @@ class GlassMenuRow extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: Padding(
-          // 8 inside the 28 panel: the pressed highlight is radius 20, so the
-          // two corners are concentric.
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           child: InkWell(
             onTap: () {

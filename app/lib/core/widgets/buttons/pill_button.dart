@@ -2,8 +2,6 @@ import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:flutter/material.dart';
 
-/// Full-width pill button of the sign-in and account setup pages.
-/// While [isLoading] is true it shows a spinner and ignores taps.
 class PillButton extends StatelessWidget {
   const PillButton({
     super.key,
@@ -14,7 +12,6 @@ class PillButton extends StatelessWidget {
 
   final String label;
 
-  /// Null disables the button.
   final VoidCallback? onPressed;
   final bool isLoading;
 
@@ -22,7 +19,7 @@ class PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final VoidCallback? action = onPressed == null
         ? null
-        // An empty function keeps the normal color while the spinner shows.
+        // An empty function keeps the normal color while the spinner shows
         : (isLoading ? () {} : onPressed);
     return SizedBox(
       width: double.infinity,

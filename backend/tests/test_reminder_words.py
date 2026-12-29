@@ -1,7 +1,3 @@
-"""The words, payloads and moments of the reminders the server sends at a
-task's time: the same as the app's own reminders (ar.json "reminders",
-reminder_payloads.dart, reminder_moments.dart)."""
-
 from dataclasses import dataclass
 from datetime import date, datetime, time, timezone
 from uuid import UUID
@@ -27,7 +23,6 @@ def test_a_dose_calls_each_person_by_name_and_says_whose_it_is():
     assert dose_words("ميلبون", "ياسر", "نورة")[1] == (
         "يا ياسر، لا ننسى الميلبون لـنورة"
     )
-    # Without a name, and a name not in Arabic letters, as the app says.
     assert dose_words("Panadol", None, None)[1] == "لا ننسى Panadol"
     assert dose_words("البنادول", " ", "نورة")[1] == (
         "لا ننسى البنادول لـنورة"
@@ -76,7 +71,6 @@ def test_a_visit_line_has_its_kind_clinic_time_and_place():
 
 
 def test_a_visit_saved_early_reminds_a_day_before_and_at_its_lead():
-    # 16:30 in Riyadh is 13:30 UTC.
     assert visit_moments(Visit(), RIYADH) == [
         ("day_before", datetime(2026, 10, 28, 13, 30, tzinfo=timezone.utc)),
         ("soon", datetime(2026, 10, 29, 12, 30, tzinfo=timezone.utc)),

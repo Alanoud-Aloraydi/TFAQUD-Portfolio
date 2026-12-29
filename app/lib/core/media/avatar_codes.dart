@@ -1,6 +1,3 @@
-/// The avatars the server accepts as a person's picture (`assets/avatars`).
-/// `sh_` wear a red شماغ and `gh_` a white غترة; they are the team's own
-/// drawings, and the others are Fluent UI Emoji.
 const avatarCodes = <String>[
   'w1_1',
   'w1_3',

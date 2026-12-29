@@ -7,8 +7,6 @@ import 'package:app/features/measurements/presentation/widgets/chart_axis.dart';
 import 'package:app/features/measurements/presentation/widgets/chart_scale.dart';
 import 'package:flutter/material.dart';
 
-/// The readings of the month, [byDay], drawn as the [kind] is, and the days
-/// under them, on a chart [size] big.
 void paintChartReadings(
   Canvas canvas,
   ChartScale scale,
@@ -16,7 +14,6 @@ void paintChartReadings(
   MeasurementKind kind,
   Map<int, List<MeasurementReading>> byDay,
 ) {
-  // Zoomed in, the days out of view stay out, off the axis labels.
   canvas.save();
   canvas.clipRect(
     Rect.fromLTRB(ChartScale.chartLeft, 0, scale.right, size.height),
@@ -30,8 +27,6 @@ void paintChartReadings(
   canvas.restore();
 }
 
-/// Blood pressure over the month: a capsule per reading, from the lower
-/// number to the upper one, side by side when a day has several.
 void paintPressureBars(
   Canvas canvas,
   ChartScale scale,
@@ -62,7 +57,6 @@ void paintPressureBars(
   }
 }
 
-/// The lines of the values across the chart, each labelled at the side.
 void paintValueAxis(Canvas canvas, ChartScale scale) {
   for (final int tick in scale.ticks) {
     canvas.drawLine(
@@ -74,7 +68,6 @@ void paintValueAxis(Canvas canvas, ChartScale scale) {
   }
 }
 
-/// The numbers of the days under a chart [size] high.
 void paintDayAxis(Canvas canvas, ChartScale scale, Size size) {
   for (final int day in scale.labelDays) {
     _label(canvas, '$day', Offset(scale.x(day) - 3, size.height - 9));
@@ -95,9 +88,6 @@ void _label(Canvas canvas, String text, Offset at) {
   painter.paint(canvas, Offset(at.dx, at.dy - painter.height / 2));
 }
 
-/// Glucose over the month: every reading a dot, the dots of the month
-/// joined, so a rise or a fall is the shape of the line. Out of range
-/// dots keep the warning colour.
 void paintGlucoseLine(
   Canvas canvas,
   ChartScale scale,

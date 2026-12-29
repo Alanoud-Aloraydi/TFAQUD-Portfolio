@@ -5,17 +5,13 @@ import 'package:app/features/circles/domain/entities/circle_overview.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// What a member is in the circle, as badges: «قائد الدائرة» for its one
-/// leader, «صاحب الملف» for the patient, «مشاهدة فقط» for a member the
-/// leader lets edit nothing, and «تعديل محدود» for one who edits some areas
-/// only. A member who edits everything has no badge.
 List<Widget> memberBadges(BuildContext context, CircleMember member) {
   final EditAccess access = member.editAccess;
   final bool limited =
       !member.isLeader &&
       member.holdsMembership &&
       access.any &&
-      !EditAccess.areas.every(access.of);
+      !CareArea.values.every(access.of);
   return <Widget>[
     if (member.isLeader)
       StatusBadge(
@@ -44,7 +40,6 @@ List<Widget> memberBadges(BuildContext context, CircleMember member) {
   ];
 }
 
-/// The badges of a member at the end of their row, one under the other.
 class MemberBadges extends StatelessWidget {
   const MemberBadges({super.key, required this.member});
 

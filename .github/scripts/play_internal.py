@@ -20,9 +20,10 @@ PACKAGE = "com.tfaqud.tfaqud"
 SCOPES = ["https://www.googleapis.com/auth/androidpublisher"]
 
 
-def publish(play, bundle: str, notes: str, status: str) -> str:
+def publish(play, bundle: str, notes: str, status: str) -> tuple[str, bool]:
     """One edit: upload the bundle, put it on the internal track with
-    [status], commit. Returns the bundle's version code."""
+    [status], commit. Returns the bundle's version code, and whether the
+    change still waits to be sent for review in Play Console."""
     edits = play.edits()
     edit = edits.insert(packageName=PACKAGE, body={}).execute()["id"]
     media = MediaFileUpload(
@@ -44,8 +45,19 @@ def publish(play, bundle: str, notes: str, status: str) -> str:
         track="internal",
         body={"track": "internal", "releases": [release]},
     ).execute()
-    edits.commit(packageName=PACKAGE, editId=edit).execute()
-    return code
+    try:
+        edits.commit(packageName=PACKAGE, editId=edit).execute()
+        return code, False
+    except HttpError as error:
+        # While Play Console holds other changes for review (or publishing
+        # is managed by hand), it takes an edit only when it is not sent for
+        # review: it then waits in «Publishing overview».
+        if "changesNotSentForReview" not in str(error):
+            raise
+    edits.commit(
+        packageName=PACKAGE, editId=edit, changesNotSentForReview=True
+    ).execute()
+    return code, True
 
 
 def main(bundle: str, notes: str) -> None:
@@ -57,17 +69,22 @@ def main(bundle: str, notes: str) -> None:
         cache_discovery=False,
     )
     try:
-        code = publish(play, bundle, notes, "completed")
+        code, held = publish(play, bundle, notes, "completed")
         print(f"Version {code} is on internal testing.")
     except HttpError as error:
         # Until Google Play has reviewed the app once, a release can only
         # be a draft, which waits in Play Console for «Start rollout».
         if "draft app" not in str(error):
             raise
-        code = publish(play, bundle, notes, "draft")
+        code, held = publish(play, bundle, notes, "draft")
         print(
             f"::notice::Version {code} waits as a draft: Play Console, "
             "Test and release, Internal testing, then Start rollout."
+        )
+    if held:
+        print(
+            f"::notice::Version {code} is saved but not sent for review: "
+            "Play Console, Publishing overview, then Send changes for review."
         )
 
 

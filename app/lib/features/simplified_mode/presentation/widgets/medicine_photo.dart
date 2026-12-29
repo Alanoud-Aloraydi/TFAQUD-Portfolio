@@ -1,13 +1,10 @@
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/media/private_photo.dart';
-import 'package:app/core/network/medication_endpoints.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/care_visuals.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
 import 'package:flutter/material.dart';
 
-/// A medicine's photo, the way the patient recognises it, opening full
-/// screen on a tap as in the detailed mode; while it has none, the
-/// medicines' own look ([CareVisuals]): a pill on green.
 class MedicinePhoto extends StatelessWidget {
   const MedicinePhoto({
     super.key,
@@ -29,7 +26,7 @@ class MedicinePhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PrivatePhoto(
-      path: MedicationEndpoints.medicationPhoto(circleId, planId),
+      photo: MedicationPhoto(circleId, planId),
       height: height,
       width: width,
       radius: radius,

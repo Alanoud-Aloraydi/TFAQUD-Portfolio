@@ -1,6 +1,7 @@
 import 'package:app/core/utils/patient_clock.dart';
+import 'package:app/features/medications/domain/entities/dose_snooze.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
-import 'package:app/features/medications/domain/entities/snooze_limit.dart';
+import 'package:app/features/snoozes/domain/entities/snooze_limit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 DoseOccurrence _dose(String plan, int day, String time) => DoseOccurrence(
@@ -17,7 +18,6 @@ DoseOccurrence _dose(String plan, int day, String time) => DoseOccurrence(
 );
 
 void main() {
-  /// 08:00 on 12 November in Riyadh.
   final DateTime eight = DateTime.utc(2026, 11, 12, 5);
 
   group('snoozeLimit', () {
@@ -34,7 +34,6 @@ void main() {
     });
 
     test('stops halfway to the next dose of the same medicine', () {
-      // Doses 6 hours apart: 3 hours at most, from the dose's time.
       expect(
         snoozeLimit(
           now: eight,
@@ -43,7 +42,6 @@ void main() {
         ),
         const Duration(hours: 3),
       );
-      // Already an hour late: 2 hours are left.
       expect(
         snoozeLimit(
           now: eight.add(const Duration(hours: 1)),
@@ -88,7 +86,6 @@ void main() {
       nextDoseOf(night, doses, clock),
       clock.momentOf(DateTime(2026, 11, 13), '06:00'),
     );
-    // 22:00 to 06:00 is 8 hours: 4 at most, from 22:00.
     expect(
       doseSnoozeLimit(
         night,

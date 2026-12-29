@@ -1,10 +1,19 @@
+import 'package:app/core/reminders/shared_snooze_model.dart';
+import 'package:app/core/reminders/shared_snooze.dart';
+import 'package:app/features/snoozes/data/models/snooze_share_model.dart';
+import 'package:app/features/snoozes/domain/entities/snooze_share.dart';
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
+import 'package:app/features/snoozes/domain/repositories/snooze_sharing.dart';
+import 'package:app/features/medications/domain/entities/dose_snooze.dart';
+import 'package:app/features/measurements/domain/entities/measurement_snooze.dart';
+import 'package:app/features/reminders/data/repositories/snooze_store_impl.dart';
+import 'package:app/core/network/repository_guard.dart';
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 
-import 'package:app/app/services/permissions/app_permission.dart';
-import 'package:app/app/services/phone_notifications.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
+import 'package:app/core/storage/shared_preferences_store.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/domain/entities/appointment_reminder_lead.dart';
@@ -17,22 +26,22 @@ import 'package:app/features/measurements/domain/usecases/measurements_use_case.
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:app/features/medications/domain/repositories/medications_repository.dart';
 import 'package:app/features/medications/domain/usecases/medications_use_case.dart';
+import 'package:app/features/reminders/domain/entities/app_permission.dart';
+import 'package:app/features/reminders/domain/entities/notification_taps.dart';
+import 'package:app/features/reminders/domain/repositories/phone_notifications.dart';
+import 'package:app/features/reminders/domain/usecases/dose_reminders.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/phone_fakes.dart';
 
-/// 08:00 in Riyadh on 3 November 2026.
 final DateTime _now = DateTime.utc(2026, 11, 3, 5);
 
-/// The zone where both patients live.
 const String _riyadh = 'Asia/Riyadh';
 
-/// The account of the person on this phone.
 const String _meId = 'a-me';
 
-/// Noura's circle, where the person on this phone cares for her.
 const ReminderCircle _noura = ReminderCircle(
   id: 'c-noura',
   name: 'أمي نورة',
@@ -41,7 +50,6 @@ const ReminderCircle _noura = ReminderCircle(
   timeZone: _riyadh,
 );
 
-/// The circle of the person on this phone's own care.
 const ReminderCircle _me = ReminderCircle(
   id: 'c-me',
   name: 'صحتي',
@@ -50,32 +58,57 @@ const ReminderCircle _me = ReminderCircle(
   timeZone: _riyadh,
 );
 
-/// A member going with the patient who is not the person on this phone.
 const AppointmentCompanion _khaled = AppointmentCompanion(
   id: 'a-khaled',
   name: 'خالد',
 );
 
-final DoseReminderTexts _texts = DoseReminderTexts(
-  title: (ReminderCircle circle, DoseOccurrence dose) => 'دواء ${circle.name}',
-  body: (ReminderCircle circle, DoseOccurrence dose) => dose.name,
-  measurementTitle: (ReminderCircle circle) => 'قياس ${circle.name}',
-  measurementBody: (ReminderCircle circle, MeasurementOccurrence task) =>
-      task.kind.name,
-  appointmentTitle: (
+const ReminderTexts _texts = _Texts();
+
+class _Texts implements ReminderTexts {
+  const _Texts();
+
+  @override
+  String title(ReminderCircle circle, SnoozedTask task) => switch (task) {
+    SnoozedTask.dose => 'دواء ${circle.name}',
+    SnoozedTask.measurement => 'قياس ${circle.name}',
+  };
+
+  @override
+  String body(ReminderCircle circle, SnoozedTask task, String subject) =>
+      subject;
+
+  @override
+  String appointmentTitle(
     ReminderCircle circle,
     AppointmentLead lead,
     CareAppointment visit,
-  ) => 'موعد ${circle.name} ${lead.name}',
-  appointmentBody: (CareAppointment visit) => visit.specialty ?? '',
-  keepTitle: () => 'keep',
-  keepBody: () => 'open the app',
-);
+  ) => 'موعد ${circle.name} ${lead.name}';
 
-/// A payload without the words a snoozable reminder carries.
+  @override
+  String appointmentBody(CareAppointment visit) => visit.specialty ?? '';
+
+  @override
+  String keepTitle() => 'keep';
+
+  @override
+  String keepBody() => 'open the app';
+}
+
+class _Sharing implements SnoozeSharing {
+  final List<SnoozeShare> shared = <SnoozeShare>[];
+  bool offline = false;
+
+  @override
+  Future<Result<void, Failure>> share(SnoozeShare snooze) async {
+    if (offline) return const Error(NetworkFailure());
+    shared.add(snooze);
+    return const Success(null);
+  }
+}
+
 String _plain(String payload) => payload.split('\u001F').first;
 
-/// A measurement task on [day] (of November 2026) at [time] in Riyadh.
 MeasurementOccurrence _measurement(
   int day,
   String time, {
@@ -91,8 +124,6 @@ MeasurementOccurrence _measurement(
   status: status,
 );
 
-/// An appointment on [day] (of November 2026) at [time] in Riyadh, by
-/// default with the person on this phone going.
 CareAppointment _appointment(
   int day,
   String time, {
@@ -117,8 +148,9 @@ CareAppointment _appointment(
   updatedAt: savedAt ?? DateTime.utc(2026, 11),
 );
 
-/// The measurement tasks of each circle.
-class _Measurements extends Fake implements MeasurementsRepository {
+class _Measurements extends Fake
+    with RepositoryGuard
+    implements MeasurementsRepository {
   final Map<String, List<MeasurementOccurrence>> tasks =
       <String, List<MeasurementOccurrence>>{};
   final StreamController<String> changed = StreamController<String>.broadcast();
@@ -133,18 +165,19 @@ class _Measurements extends Fake implements MeasurementsRepository {
   Stream<String> get recorded => recordedNow.stream;
 
   @override
-  Future<List<MeasurementOccurrence>> occurrences(
+  Future<Result<List<MeasurementOccurrence>, Failure>> occurrences(
     String circleId,
     DateTime from,
     DateTime to,
-  ) async {
+  ) => guard(() async {
     if (offline) throw Exception('offline');
     return tasks[circleId] ?? const <MeasurementOccurrence>[];
-  }
+  });
 }
 
-/// The appointments of each circle.
-class _Appointments extends Fake implements AppointmentsRepository {
+class _Appointments extends Fake
+    with RepositoryGuard
+    implements AppointmentsRepository {
   final Map<String, List<CareAppointment>> visits =
       <String, List<CareAppointment>>{};
   final StreamController<String> changed = StreamController<String>.broadcast();
@@ -153,12 +186,11 @@ class _Appointments extends Fake implements AppointmentsRepository {
   Stream<String> get changes => changed.stream;
 
   @override
-  Future<List<CareAppointment>> appointments(String circleId) async =>
-      visits[circleId] ?? const <CareAppointment>[];
+  Future<Result<List<CareAppointment>, Failure>> appointments(
+    String circleId,
+  ) => guard(() async => visits[circleId] ?? const <CareAppointment>[]);
 }
 
-/// A dose on [day] (of [month], November 2026 unless said) at [time] in
-/// the patient's zone.
 DoseOccurrence _dose(
   int day,
   String time, {
@@ -186,17 +218,14 @@ final DoseRecord _taken = DoseRecord(
   takenAt: DateTime.utc(2026, 11, 3, 5),
 );
 
-/// The doses of each circle, and the readings the reminders asked for.
 class _Medications extends Fake implements MedicationsRepository {
   final Map<String, List<DoseOccurrence>> doses =
       <String, List<DoseOccurrence>>{};
   final List<(String, DateTime, DateTime)> reads =
       <(String, DateTime, DateTime)>[];
 
-  /// When set, a reading answers with it.
   Result<List<DoseOccurrence>, Failure>? answer;
 
-  /// When set, a reading waits for it.
   Completer<void>? gate;
 
   @override
@@ -231,7 +260,6 @@ void main() {
         doseMoment(riyadh, _dose(3, '08:30')),
         DateTime.utc(2026, 11, 3, 5, 30),
       );
-      // Just after midnight in Riyadh is the day before in UTC.
       expect(
         doseMoment(riyadh, _dose(4, '01:00')),
         DateTime.utc(2026, 11, 3, 22),
@@ -239,8 +267,6 @@ void main() {
     });
 
     test('a dose keeps the wall clock of a patient in a DST zone', () {
-      // London leaves summer time on 25 October 2026: 08:00 is 07:00 UTC
-      // the day before and 08:00 UTC the day after.
       final PatientClock london = PatientClock('Europe/London');
       DoseOccurrence on(int day) => _dose(day, '08:00', month: 10);
       expect(doseMoment(london, on(24)), DateTime.utc(2026, 10, 24, 7));
@@ -248,9 +274,6 @@ void main() {
     });
 
     test("a reminder follows the patient's zone, never the phone's", () {
-      // The same 08:00 dose for Noura in Riyadh and for a patient in
-      // Toronto: each is that patient's 08:00, whatever zone this phone
-      // (the test machine) is in.
       const ReminderCircle toronto = ReminderCircle(
         id: 'c-toronto',
         name: 'أمي نورة',
@@ -269,7 +292,6 @@ void main() {
         texts: _texts,
       );
       expect(riyadh.first.at, DateTime.utc(2026, 11, 4, 5));
-      // A patient in Toronto: 08:00 there is 13:00 UTC.
       expect(abroad.first.at, DateTime.utc(2026, 11, 4, 13));
     });
 
@@ -293,7 +315,6 @@ void main() {
       expect(planned[1].at, DateTime.utc(2026, 11, 3, 18));
       expect(planned[1].title, 'دواء أمي نورة');
       expect(planned[2].at, DateTime.utc(2026, 11, 4, 5));
-      // The note comes a minute after the last reminder.
       expect(planned[3].payload, keepRemindersPayload);
       expect(planned[3].at, DateTime.utc(2026, 11, 4, 5, 1));
       expect(planned[3].title, 'keep');
@@ -308,7 +329,6 @@ void main() {
         doses: <(ReminderCircle, DoseOccurrence)>[
           (_noura, _dose(3, '09:00', record: _taken)),
           (_noura, _dose(3, '07:00')),
-          // Now: too close to set.
           (_noura, _dose(3, '08:00')),
         ],
         now: _now,
@@ -319,7 +339,6 @@ void main() {
     });
 
     test('a medicine saved a minute before its dose is still reminded', () {
-      // 07:59:20 in Riyadh, and a dose at 08:00.
       final List<ScheduledNotification> planned = planDoseReminders(
         doses: <(ReminderCircle, DoseOccurrence)>[(_noura, _dose(3, '08:00'))],
         now: _now.subtract(const Duration(seconds: 40)),
@@ -366,8 +385,6 @@ void main() {
         limit: maxDoseReminders - 2,
       );
 
-      // 58 reminders and the note; with the two snoozes, 61 of the
-      // phone's 64.
       expect(planned, hasLength(59));
       expect(planned.last.payload, keepRemindersPayload);
       expect(
@@ -380,7 +397,6 @@ void main() {
       final List<ScheduledNotification> planned = planDoseReminders(
         measurements: <(ReminderCircle, MeasurementOccurrence)>[
           (_noura, _measurement(3, '10:00', kind: MeasurementKind.bp)),
-          // Already read, skipped, or missed: nothing to remind of.
           (_noura, _measurement(3, '11:00', status: MeasurementStatus.read)),
           (_noura, _measurement(3, '12:00', status: MeasurementStatus.skipped)),
           (_noura, _measurement(3, '07:00', status: MeasurementStatus.missed)),
@@ -412,7 +428,6 @@ void main() {
       );
 
       expect(planned, hasLength(3));
-      // 16:30 in Riyadh on the 4th, then an hour before it on the 5th.
       expect(planned[0].at, DateTime.utc(2026, 11, 4, 13, 30));
       expect(planned[0].title, 'موعد أمي نورة dayBefore');
       expect(planned[0].body, 'القلب');
@@ -437,8 +452,6 @@ void main() {
     });
 
     test('the near reminder follows the lead chosen for that visit', () {
-      // Three hours before 15:00 in Riyadh is 12:00 there, 09:00 UTC; the
-      // day-before reminder is not chosen and does not move.
       final List<ScheduledNotification> planned = planDoseReminders(
         appointments: <(ReminderCircle, CareAppointment)>[
           (_noura, _appointment(5, '15:00', lead: 180)),
@@ -466,8 +479,6 @@ void main() {
     });
 
     test('an appointment saved today for today is said right away, once', () {
-      // Saved at 08:00 in Riyadh for 15:00 the same day: its day-before
-      // moment has passed.
       final CareAppointment visit = _appointment(3, '15:00', savedAt: _now);
       final List<ScheduledNotification> planned = planDoseReminders(
         appointments: <(ReminderCircle, CareAppointment)>[(_noura, visit)],
@@ -480,7 +491,6 @@ void main() {
       expect(planned[1].title, 'موعد أمي نورة soon');
       expect(planned, hasLength(3));
 
-      // A later refresh does not say it again.
       final List<ScheduledNotification> later = planDoseReminders(
         appointments: <(ReminderCircle, CareAppointment)>[(_noura, visit)],
         now: _now.add(const Duration(minutes: 5)),
@@ -493,8 +503,6 @@ void main() {
     });
 
     test('a visit saved late for tomorrow says «غدًا», not «اليوم»', () {
-      // Saved at 08:00 in Riyadh for 07:00 the next morning: its
-      // day-before moment, 07:00 today, has passed.
       final CareAppointment visit = _appointment(4, '07:00', savedAt: _now);
       final List<ScheduledNotification> planned = planDoseReminders(
         appointments: <(ReminderCircle, CareAppointment)>[(_noura, visit)],
@@ -514,8 +522,6 @@ void main() {
         ),
         isNull,
       );
-      // Saved an hour and five minutes before its time: the visit's own
-      // near reminder is close enough, so nothing is said twice.
       expect(
         appointmentAnnouncedAt(
           _noura.clock,
@@ -585,7 +591,6 @@ void main() {
       );
       expect(dose.snoozable, isTrue);
       expect(reminderText(dose.payload), (dose.title, dose.body));
-      // And which dose it is, so its «ذكّرني لاحقًا» puts off that dose.
       expect(dose.payload.split('\u001F').sublist(3), <String>[
         doseSnoozeKey('c-me', _dose(3, '21:00')),
         'ميتفورمين',
@@ -629,8 +634,6 @@ void main() {
       expect(isReminderPayload('measurement:c-2'), isTrue);
       expect(isReminderPayload('appointment:c-3'), isTrue);
       expect(isReminderPayload('dose-snooze:c-4'), isFalse);
-      // A snooze is not one of the planned reminders, so the replace cycle
-      // never cancels it.
       expect(isReminderPayload('measurement-snooze:c-5'), isFalse);
     });
   });
@@ -650,11 +653,12 @@ void main() {
         useCase,
         phone,
         texts: _texts,
+        store: const SharedPreferencesStore(),
+        snoozeStore: const SnoozeStoreImpl(SharedPreferencesStore()),
         clock: () => _now,
       );
     });
 
-    /// Lets a reading started by a change finish.
     Future<void> settle() => Future<void>.delayed(Duration.zero);
 
     test('«ذكّرني لاحقًا» in a notification puts off that same dose, as '
@@ -686,8 +690,6 @@ void main() {
           at: at,
         ),
       });
-      // Put off before its time, its 21:00 reminder goes, and a reading
-      // again does not set it back while the snooze waits.
       bool atItsTime(ScheduledNotification n) =>
           n.at == DateTime.utc(2026, 11, 3, 18);
       expect(phone.scheduled.values.where(atItsTime), isEmpty);
@@ -739,9 +741,8 @@ void main() {
 
     test('putting a task off asks for the permission first: it may be the '
         'only reminder this phone sets', () async {
-      await reminders.snoozeDose(
-        _me.id,
-        _dose(3, '07:00', name: 'فيتامين د'),
+      await reminders.snooze(
+        _dose(3, '07:00', name: 'فيتامين د').snoozable(_me.id),
         const Duration(minutes: 15),
       );
 
@@ -794,7 +795,6 @@ void main() {
       await reminders.sync(<ReminderCircle>[_noura]);
       expect(phone.scheduled, hasLength(3));
 
-      // The server now has the 12:00 dose taken.
       medications.doses[_noura.id] = <DoseOccurrence>[
         _dose(3, '12:00', record: _taken),
         _dose(3, '21:00'),
@@ -814,17 +814,18 @@ void main() {
     });
 
     test('a dose put off from its card comes again, and says when', () async {
-      // Due an hour ago.
       final DoseOccurrence dose = _dose(3, '07:00');
       medications.doses[_me.id] = <DoseOccurrence>[dose];
       await reminders.sync(<ReminderCircle>[_me]);
       final DateTime half = _now.add(const Duration(minutes: 30));
 
-      await reminders.snoozeDose(_me.id, dose, const Duration(minutes: 30));
+      await reminders.snooze(
+        dose.snoozable(_me.id),
+        const Duration(minutes: 30),
+      );
 
       final ScheduledNotification again = phone.scheduled[cardSnoozeIdBase]!;
       expect(again.at, half);
-      // The words of its own reminder, with the circle's name.
       expect(again.title, 'دواء صحتي');
       expect(again.body, 'ميتفورمين');
       expect(again.snoozable, isTrue);
@@ -832,12 +833,10 @@ void main() {
       expect(reminderCircleId(again.payload), 'c-me');
       expect(reminders.snoozes.value[doseSnoozeKey(_me.id, dose)]?.at, half);
 
-      // A reading again leaves it: it is not one of the planned reminders.
       await reminders.refresh();
       expect(phone.scheduled[cardSnoozeIdBase]?.at, half);
 
-      // Put off again: still one reminder, at the new time.
-      await reminders.snoozeDose(_me.id, dose, const Duration(hours: 1));
+      await reminders.snooze(dose.snoozable(_me.id), const Duration(hours: 1));
       expect(
         phone.scheduled.keys.where(
           (int id) =>
@@ -858,7 +857,10 @@ void main() {
       await reminders.sync(<ReminderCircle>[_me]);
 
       for (final DoseOccurrence dose in <DoseOccurrence>[first, second]) {
-        await reminders.snoozeDose(_me.id, dose, const Duration(minutes: 15));
+        await reminders.snooze(
+          dose.snoozable(_me.id),
+          const Duration(minutes: 15),
+        );
       }
 
       expect(phone.scheduled[cardSnoozeIdBase]?.body, 'ميتفورمين');
@@ -870,7 +872,10 @@ void main() {
       final DoseOccurrence dose = _dose(3, '07:00');
       medications.doses[_me.id] = <DoseOccurrence>[dose];
       await reminders.sync(<ReminderCircle>[_me]);
-      await reminders.snoozeDose(_me.id, dose, const Duration(minutes: 30));
+      await reminders.snooze(
+        dose.snoozable(_me.id),
+        const Duration(minutes: 30),
+      );
 
       medications.doses[_me.id] = <DoseOccurrence>[
         _dose(3, '07:00', record: _taken),
@@ -894,6 +899,8 @@ void main() {
         useCase,
         phone,
         texts: _texts,
+        store: const SharedPreferencesStore(),
+        snoozeStore: const SnoozeStoreImpl(SharedPreferencesStore()),
         measurements: MeasurementsUseCase(measurements),
         clock: () => _now,
       );
@@ -901,7 +908,7 @@ void main() {
       measurements.tasks[_me.id] = <MeasurementOccurrence>[task];
       await both.sync(<ReminderCircle>[_me]);
 
-      await both.snoozeMeasurement(_me.id, task, const Duration(minutes: 15));
+      await both.snooze(task.snoozable(_me.id), const Duration(minutes: 15));
 
       final ScheduledNotification again = phone.scheduled[cardSnoozeIdBase]!;
       expect(again.title, 'قياس صحتي');
@@ -926,12 +933,17 @@ void main() {
     test('a card still shows its time when the app opens again', () async {
       final DoseOccurrence dose = _dose(3, '07:00');
       medications.doses[_me.id] = <DoseOccurrence>[dose];
-      await reminders.snoozeDose(_me.id, dose, const Duration(minutes: 30));
+      await reminders.snooze(
+        dose.snoozable(_me.id),
+        const Duration(minutes: 30),
+      );
 
       final DoseReminders opened = DoseReminders(
         useCase,
         phone,
         texts: _texts,
+        store: const SharedPreferencesStore(),
+        snoozeStore: const SnoozeStoreImpl(SharedPreferencesStore()),
         clock: () => _now,
       );
       await opened.sync(<ReminderCircle>[_me]);
@@ -999,9 +1011,8 @@ void main() {
 
       expect(await reminders.canRemindLater(), isFalse);
       expect(
-        await reminders.snoozeDose(
-          _noura.id,
-          dose,
+        await reminders.snooze(
+          dose.snoozable(_noura.id),
           const Duration(minutes: 30),
         ),
         isFalse,
@@ -1020,15 +1031,45 @@ void main() {
 
       expect(await reminders.canRemindLater(), isFalse);
       expect(
-        await reminders.snoozeDose(
-          _noura.id,
-          dose,
+        await reminders.snooze(
+          dose.snoozable(_noura.id),
           const Duration(minutes: 30),
         ),
         isFalse,
       );
       expect(phone.scheduled[cardSnoozeIdBase], isNull);
       expect(reminders.snoozes.value, isEmpty);
+    });
+
+    test('the exact minute is offered once and only when it may be '
+        'late', () async {
+      expect(await reminders.offerOnTime(), isFalse);
+
+      phone.onTime = false;
+      phone.allowed = AppPermission.denied;
+      expect(await reminders.offerOnTime(), isFalse);
+
+      phone.allowed = AppPermission.granted;
+      expect(await reminders.offerOnTime(), isTrue);
+      expect(await reminders.offerOnTime(), isFalse);
+    });
+
+    test('once the exact minute is allowed the reminders are set '
+        'again', () async {
+      phone.onTime = false;
+      medications.doses[_noura.id] = <DoseOccurrence>[_dose(3, '21:00')];
+      await reminders.sync(<ReminderCircle>[_noura]);
+      await reminders.refreshPermission();
+      expect(reminders.onTime.value, isFalse);
+      final int id = phone.inOrder.first.id;
+      phone.scheduled.remove(id);
+
+      await reminders.allowOnTime();
+      await settle();
+      await settle();
+
+      expect(reminders.onTime.value, isTrue);
+      expect(phone.scheduled, contains(id));
     });
 
     test('never asked yet: «ذكّرني لاحقًا» may go on, and asks', () async {
@@ -1039,9 +1080,8 @@ void main() {
       expect(phone.permissionRequests, 0);
       phone.allowed = AppPermission.granted;
       expect(
-        await reminders.snoozeDose(
-          _noura.id,
-          dose,
+        await reminders.snooze(
+          dose.snoozable(_noura.id),
           const Duration(minutes: 30),
         ),
         isTrue,
@@ -1076,7 +1116,6 @@ void main() {
         await settle();
 
         expect(phone.scheduled, isEmpty);
-        // The server stops: the phone sets them again.
         await reminders.server.set(false);
         await settle();
         await settle();
@@ -1091,7 +1130,10 @@ void main() {
       await reminders.server.set(true);
       await reminders.sync(<ReminderCircle>[_me]);
 
-      await reminders.snoozeDose(_me.id, dose, const Duration(minutes: 30));
+      await reminders.snooze(
+        dose.snoozable(_me.id),
+        const Duration(minutes: 30),
+      );
       await reminders.refresh();
 
       expect(phone.scheduled.keys, <int>[cardSnoozeIdBase]);
@@ -1103,20 +1145,6 @@ void main() {
       await reminders.clear();
 
       expect(reminders.server.on.value, isFalse);
-    });
-
-    test('the server says whether it sends this phone the reminders', () {
-      expect(
-        serverRemindsFrom(<String, dynamic>{'server_reminders': true}),
-        isTrue,
-      );
-      expect(
-        serverRemindsFrom(<String, dynamic>{'server_reminders': false}),
-        isFalse,
-      );
-      // A server from before answers nothing.
-      expect(serverRemindsFrom(null), isFalse);
-      expect(serverRemindsFrom(''), isFalse);
     });
 
     test('no circles: no reminders', () async {
@@ -1162,6 +1190,8 @@ void main() {
         MedicationsUseCase(medications),
         phone,
         texts: _texts,
+        store: const SharedPreferencesStore(),
+        snoozeStore: const SnoozeStoreImpl(SharedPreferencesStore()),
         measurements: MeasurementsUseCase(measurements),
         appointments: AppointmentsUseCase(appointments),
         clock: () => _now,
@@ -1177,7 +1207,6 @@ void main() {
       ];
       appointments.visits[_noura.id] = <CareAppointment>[
         _appointment(5, '16:30'),
-        // Beyond the week read: set at a later opening.
         _appointment(25, '16:30'),
       ];
 
@@ -1282,19 +1311,21 @@ void main() {
   group('a task put off, shared with the circle', () {
     late _Medications medications;
     late FakePhoneNotifications phone;
-    late List<SnoozeShare> shared;
+    late _Sharing sharing;
     late DoseReminders reminders;
 
     setUp(() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       medications = _Medications();
       phone = FakePhoneNotifications();
-      shared = <SnoozeShare>[];
+      sharing = _Sharing();
       reminders = DoseReminders(
         MedicationsUseCase(medications),
         phone,
         texts: _texts,
-        share: (SnoozeShare snooze) async => shared.add(snooze),
+        store: const SharedPreferencesStore(),
+        snoozeStore: const SnoozeStoreImpl(SharedPreferencesStore()),
+        sharing: sharing,
         clock: () => _now,
       );
     });
@@ -1303,10 +1334,13 @@ void main() {
         'long', () async {
       final DoseOccurrence dose = _dose(3, '07:00');
 
-      await reminders.snoozeDose(_me.id, dose, const Duration(minutes: 15));
+      await reminders.snooze(
+        dose.snoozable(_me.id),
+        const Duration(minutes: 15),
+      );
       await pumpEventQueue();
 
-      expect(shared, <SnoozeShare>[
+      expect(sharing.shared, <SnoozeShare>[
         SnoozeShare(
           circleId: _me.id,
           task: 'dose',
@@ -1318,14 +1352,13 @@ void main() {
     });
 
     test('a reading time is told with its time', () async {
-      await reminders.snoozeMeasurement(
-        _me.id,
-        _measurement(3, '10:00'),
+      await reminders.snooze(
+        _measurement(3, '10:00').snoozable(_me.id),
         const Duration(minutes: 30),
       );
       await pumpEventQueue();
 
-      expect(shared.single.toJson(), <String, Object>{
+      expect(sharing.shared.single.toJson(), <String, Object>{
         'task': 'measurement',
         'task_id': 'version-glucose',
         'scheduled_on': '2026-11-03',
@@ -1339,13 +1372,14 @@ void main() {
         MedicationsUseCase(medications),
         phone,
         texts: _texts,
-        share: (SnoozeShare _) async => throw Exception('offline'),
+        store: const SharedPreferencesStore(),
+        snoozeStore: const SnoozeStoreImpl(SharedPreferencesStore()),
+        sharing: _Sharing()..offline = true,
         clock: () => _now,
       );
 
-      await reminders.snoozeDose(
-        _me.id,
-        _dose(3, '07:00'),
+      await reminders.snooze(
+        _dose(3, '07:00').snoozable(_me.id),
         const Duration(minutes: 15),
       );
       await pumpEventQueue();
@@ -1370,7 +1404,6 @@ void main() {
 
       await reminders.sync(<ReminderCircle>[_noura]);
 
-      // 22:00 in Riyadh is 19:00 UTC; the note comes a minute after it.
       expect(phone.inOrder.map((ScheduledNotification n) => n.at), <DateTime>[
         DateTime.utc(2026, 11, 3, 19),
         DateTime.utc(2026, 11, 3, 19, 1),
@@ -1398,11 +1431,9 @@ void main() {
         reminders.snoozes.value[doseSnoozeKey(_me.id, dose)]?.at,
         byMe.remindAt,
       );
-      // The server has it already: the circle is not told again.
       await pumpEventQueue();
-      expect(shared, isEmpty);
+      expect(sharing.shared, isEmpty);
 
-      // Read again: still the one reminder.
       await reminders.refresh();
       expect(
         phone.scheduled.keys.where((int id) => id >= cardSnoozeIdBase),
@@ -1440,7 +1471,7 @@ void main() {
     });
 
     test("the server's snooze reads with who put it off", () {
-      final SharedSnooze? snooze = SharedSnooze.fromJson(<String, dynamic>{
+      final SharedSnooze? snooze = SharedSnoozeModel.fromJson(<String, dynamic>{
         'remind_at': '2026-11-03T05:20:00+00:00',
         'minutes': 15,
         'snoozed_by': <String, dynamic>{
@@ -1454,7 +1485,7 @@ void main() {
       expect(snooze?.byName, 'ريم');
       expect(snooze?.waitsAt(DateTime.utc(2026, 11, 3, 5, 19)), isTrue);
       expect(snooze?.waitsAt(DateTime.utc(2026, 11, 3, 5, 20)), isFalse);
-      expect(SharedSnooze.fromJson(null), isNull);
+      expect(SharedSnoozeModel.fromJson(null), isNull);
     });
 
     test('a key of another shape is told nothing', () {

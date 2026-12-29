@@ -33,10 +33,8 @@ class _HostState extends State<_Host> {
   );
 }
 
-/// The selector's boxes carry the day's name.
 String _pick(int day) => 'medications.weekday_pick.$day'.tr();
 
-/// The strip's narrow columns carry its letter.
 String _short(int day) => 'medications.weekday_short.$day'.tr();
 
 void main() {
@@ -91,7 +89,6 @@ void main() {
         find.ancestor(of: find.text(_pick(1)), matching: find.byType(InkWell)),
       );
       expect(box.height, greaterThanOrEqualTo(44));
-      // «كل الأيام» is the app's chip.
       expect(
         find.widgetWithText(FilterChip, 'weekday_picker.all_days'.tr()),
         findsOneWidget,

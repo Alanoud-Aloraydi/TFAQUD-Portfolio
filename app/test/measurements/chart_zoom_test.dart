@@ -8,11 +8,9 @@ import 'package:app/features/measurements/presentation/widgets/chart_legend.dart
 import 'package:app/features/measurements/presentation/widgets/chart_scale.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// [year]'s Gregorian [month], as the chart reads it.
 CalendarMonth _month(int year, int month) =>
     CalendarMonth.of(DateTime(year, month), DateCalendar.gregorian);
 
-/// A chart whose days share 300 points at zoom 1: 10 a day in November.
 ChartScale _scale([ChartZoom view = ChartZoom.none]) => ChartScale.of(
   const Size(333, 176),
   _month(2026, 11),
@@ -24,7 +22,7 @@ ChartScale _scale([ChartZoom view = ChartZoom.none]) => ChartScale.of(
 MeasurementReading _glucose(int day) => MeasurementReading(
   id: 'r-$day',
   kind: MeasurementKind.glucose,
-  outcome: 'read',
+  outcome: MeasurementOutcome.read,
   recordedAt: DateTime(2026, 11, day, 8),
   measuredAt: DateTime(2026, 11, day, 8),
   valueOne: 100,
@@ -94,7 +92,6 @@ void main() {
     });
 
     test('a reading scrolled out of view cannot be tapped', () {
-      // Zoomed in on the first days, day 30 is far off to the left.
       final ChartScale scale = _scale(const ChartZoom(zoom: 6));
       final double x = scale.x(30);
 

@@ -6,8 +6,6 @@ import 'package:app/core/widgets/layout/expand_reveal.dart';
 import 'package:app/core/widgets/layout/group_header.dart';
 import 'package:flutter/material.dart';
 
-/// Shared «يحتاج انتباهك» box: a warning icon, a title, an optional item
-/// count, and [child] below — collapsible when [onToggle] is given.
 class AttentionBox extends StatelessWidget {
   const AttentionBox({
     super.key,
@@ -30,8 +28,6 @@ class AttentionBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        // The simplified mode's cream: lighter than the honey of the
-        // badges, so the white cards on it stand out and it does not shout.
         color: AppSemanticColors.surfaceAttentionGroup,
         border: Border.all(color: AppSemanticColors.surfaceAttentionGroup),
         borderRadius: BorderRadius.circular(AppRadius.m),
@@ -53,7 +49,6 @@ class AttentionBox extends StatelessWidget {
               countFill: AppSemanticColors.accentWarm,
             ),
           ),
-          // Slides down from the title as it opens, like a plan's details.
           if (collapsible)
             ExpandReveal(open: expanded, child: child)
           else

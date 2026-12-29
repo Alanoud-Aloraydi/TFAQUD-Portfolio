@@ -3,7 +3,7 @@
 import pytest
 
 from app.care.rules import MAX_CIRCLES
-from app.errors import ValidationFailed
+from app.core.errors import ValidationFailed
 from integration_tests.helpers import BIRTH, offline_circle, run
 
 
@@ -40,7 +40,7 @@ def test_an_open_request_counts_and_a_cancelled_one_does_not(
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "detailed",
     )
 
@@ -63,7 +63,7 @@ def test_an_invitation_cannot_be_accepted_at_six(database, account):
     for _ in range(MAX_CIRCLES):
         offline_circle(database, invited)
     invitation = run(
-        database, "invite_manager", owner.id, circle.id, invited.phone_number
+        database, "invite_manager", owner.id, circle.id, invited.email
     )
 
     assert refused(
@@ -81,7 +81,7 @@ def test_a_patient_at_six_cannot_accept_a_request(database, account):
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "detailed",
     )
 

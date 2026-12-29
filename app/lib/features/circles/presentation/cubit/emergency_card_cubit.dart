@@ -1,43 +1,66 @@
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/failure.dart';
+import 'package:app/features/circles/domain/entities/card_picture.dart';
 import 'package:app/features/circles/domain/entities/emergency_card.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/features/circles/domain/usecases/share_emergency_card.dart';
+import 'package:app/features/medications/domain/entities/medication_plan.dart';
+import 'package:app/features/medications/domain/usecases/medications_use_case.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The emergency card page (CIRCLE-07, F18). The card is read-only and is built
-/// by the server from the medical file, so every visit reads it again and an
-/// edit of the file shows at once.
 class EmergencyCardCubit extends Cubit<EmergencyCardState> {
-  EmergencyCardCubit(this._circles, this.circleId)
-    : super(const EmergencyCardState());
+  EmergencyCardCubit(
+    this._medicalFiles,
+    this._medications,
+    this._share,
+    this.circleId,
+  ) : super(const EmergencyCardState());
 
-  final CirclesUseCase _circles;
+  final MedicalFileUseCase _medicalFiles;
+  final MedicationsUseCase _medications;
+  final ShareEmergencyCard _share;
   final String circleId;
   int _revision = 0;
 
-  /// Reads the card and, at the same time, the medical file for the age
-  /// line (only the file has the birth date). The card shows without the
-  /// age when the file cannot be read. A read that a newer one (a retry)
-  /// overtook is dropped.
   Future<void> load() async {
     final int revision = ++_revision;
     emit(const EmergencyCardState());
+    await (_loadCard(revision), _loadMedicines(revision)).wait;
+  }
+
+  Future<void> loadMedicines() {
+    emit(state.copyWith(medicines: const EmergencyMedicinesRead()));
+    return _loadMedicines(_revision);
+  }
+
+  // False when the card was not shared
+  Future<bool> share(Future<CardPicture?> drawn, String title) async {
+    if (state.sharing) return true;
+    emit(state.copyWith(sharing: true));
+    final CardPicture? picture = await drawn;
+    final bool shared =
+        picture != null && (await _share(picture, title)).isSuccess();
+    if (!isClosed) emit(state.copyWith(sharing: false));
+    return shared;
+  }
+
+  Future<void> _loadCard(int revision) async {
     final (cardResult, fileResult) = await (
-      _circles.getEmergencyCard(circleId),
-      _circles.getMedicalFile(circleId),
+      _medicalFiles.getEmergencyCard(circleId),
+      _medicalFiles.getMedicalFile(circleId),
     ).wait;
     if (isClosed || revision != _revision) return;
     cardResult.when(
       (EmergencyCard card) => emit(
-        EmergencyCardState(
+        state.copyWith(
           status: EmergencyCardStatus.ready,
           card: card,
           birthDate: fileResult.tryGetSuccess()?.patient.birthDate,
         ),
       ),
       (Failure failure) => emit(
-        EmergencyCardState(
+        state.copyWith(
           status: EmergencyCardStatus.failure,
           messageKey: failure.messageKey,
           sessionEnded:
@@ -47,11 +70,35 @@ class EmergencyCardCubit extends Cubit<EmergencyCardState> {
       ),
     );
   }
+
+  Future<void> _loadMedicines(int revision) async {
+    final result = await _medications.getPlans(circleId);
+    if (isClosed || revision != _revision) return;
+    emit(
+      state.copyWith(
+        medicines: result.when(
+          (List<MedicationPlan> plans) => EmergencyMedicinesRead(plans: plans),
+          (Failure failure) =>
+              EmergencyMedicinesRead(messageKey: failure.messageKey),
+        ),
+      ),
+    );
+  }
 }
 
 enum EmergencyCardStatus { loading, ready, failure }
 
-/// What the emergency card page shows: the card read from the server.
+/// The medicines or why they are missing and neither while they are read
+class EmergencyMedicinesRead extends Equatable {
+  const EmergencyMedicinesRead({this.plans, this.messageKey});
+
+  final List<MedicationPlan>? plans;
+  final String? messageKey;
+
+  @override
+  List<Object?> get props => [plans, messageKey];
+}
+
 class EmergencyCardState extends Equatable {
   const EmergencyCardState({
     this.status = EmergencyCardStatus.loading,
@@ -59,20 +106,40 @@ class EmergencyCardState extends Equatable {
     this.messageKey,
     this.sessionEnded = false,
     this.birthDate,
+    this.medicines = const EmergencyMedicinesRead(),
+    this.sharing = false,
   });
 
   final EmergencyCardStatus status;
   final EmergencyCard? card;
 
-  /// Why the load failed: a key in assets/translations.
   final String? messageKey;
 
-  /// True when the server said the sign-in ended; the page goes to sign-in.
   final bool sessionEnded;
 
-  /// From the medical file, for the age line under the name. The card itself
-  /// leaves out the birth date; null when the file could not be read.
   final DateTime? birthDate;
+
+  final EmergencyMedicinesRead medicines;
+
+  final bool sharing;
+
+  EmergencyCardState copyWith({
+    EmergencyCardStatus? status,
+    EmergencyCard? card,
+    String? messageKey,
+    bool? sessionEnded,
+    DateTime? birthDate,
+    EmergencyMedicinesRead? medicines,
+    bool? sharing,
+  }) => EmergencyCardState(
+    status: status ?? this.status,
+    card: card ?? this.card,
+    messageKey: messageKey ?? this.messageKey,
+    sessionEnded: sessionEnded ?? this.sessionEnded,
+    birthDate: birthDate ?? this.birthDate,
+    medicines: medicines ?? this.medicines,
+    sharing: sharing ?? this.sharing,
+  );
 
   @override
   List<Object?> get props => [
@@ -81,5 +148,7 @@ class EmergencyCardState extends Equatable {
     messageKey,
     sessionEnded,
     birthDate,
+    medicines,
+    sharing,
   ];
 }

@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// A 09:00 dose of 9 November 2026 with [record].
 DoseOccurrence _dose(DoseRecord record) => DoseOccurrence(
   planId: 'p-1',
   scheduleId: 's-1',
@@ -27,7 +26,6 @@ DoseOccurrence _dose(DoseRecord record) => DoseOccurrence(
   missedAfterMinutes: 120,
 );
 
-/// Taken at 9:40 in Riyadh, recorded by لينا.
 final DoseRecord _taken = DoseRecord(
   id: 'r-1',
   outcome: DoseOutcome.taken,
@@ -52,7 +50,6 @@ void main() {
         'with who recorded it under it, and no box under the dose', (
       tester,
     ) async {
-      // 9:40: forty minutes after its time.
       await _show(tester, _taken);
 
       expect(find.textContaining('9:40'), findsOneWidget);
@@ -62,7 +59,6 @@ void main() {
       expect(find.text('لينا'), findsOneWidget);
       expect(find.byType(PersonPhoto), findsOneWidget);
       expect(find.byType(DoseRecordedStatus), findsNothing);
-      // The person is under the pill, on the same side.
       expect(
         tester.getTopLeft(find.text('لينا')).dy,
         greaterThan(tester.getBottomLeft(pill).dy - 1),
@@ -78,9 +74,6 @@ void main() {
       tester,
     ) async {
       await _show(tester, _taken);
-      // The test font draws every letter a full square, so the name and
-      // its pills need a wider line than a phone's to fit on one; on a
-      // narrow one the pills move under the name instead.
       tester.view.physicalSize = const Size(800, 900);
       await tester.pumpAndSettle();
 
@@ -94,7 +87,6 @@ void main() {
           lessThan(4),
         );
       }
-      // No room left between the time and the medicine.
       expect(
         tester.getTopLeft(name).dy -
             tester.getBottomLeft(find.textContaining('9:40')).dy,
@@ -115,7 +107,7 @@ void main() {
         DoseRecord(
           id: 'r-2',
           outcome: DoseOutcome.skipped,
-          skipReasonCode: 'side_effects',
+          skipReason: DoseSkipReason.sideEffects,
           recordedAt: DateTime.utc(2026, 11, 9, 7),
           recordedByAccountId: 'a-2',
           recordedByName: 'خالد',

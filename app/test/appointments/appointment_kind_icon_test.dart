@@ -1,3 +1,4 @@
+import 'package:app/features/appointments/domain/entities/appointment_series.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/presentation/widgets/appointment_kind_choices.dart';

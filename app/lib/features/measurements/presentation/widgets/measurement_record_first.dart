@@ -1,11 +1,11 @@
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/features/measurements/domain/usecases/measurements_use_case.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/utils/scroll_insets.dart';
 import 'package:app/core/widgets/feedback/empty_state_note.dart';
 import 'package:app/core/widgets/feedback/retry_view.dart';
 import 'package:app/core/widgets/loading/loading_note.dart';
 import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
-import 'package:app/features/measurements/domain/repositories/measurements_repository.dart';
 import 'package:app/features/measurements/presentation/cubit/measurement_plans_cubit.dart';
 import 'package:app/features/measurements/presentation/cubit/measurement_ranges_cubit.dart';
 import 'package:app/features/measurements/presentation/cubit/measurement_tasks_loading.dart';
@@ -14,11 +14,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
-/// «الخطة»'s measurements: the active plans of [circleId], editable and
-/// stoppable when [canManage], read again after a change saved anywhere.
 class MeasurementPlanSection extends StatelessWidget {
   const MeasurementPlanSection({
     super.key,
@@ -33,11 +30,10 @@ class MeasurementPlanSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The normal ranges the opened details show, read once for the circle.
     return BlocProvider<MeasurementRangesCubit>(
       key: ValueKey<String>('measurement-ranges-$circleId'),
       create: (_) =>
-          MeasurementRangesCubit(GetIt.I<MeasurementsRepository>())
+          MeasurementRangesCubit(context.read<MeasurementsUseCase>())
             ..load(circleId),
       child: MeasurementPlanList(
         circleId: circleId,
@@ -48,8 +44,6 @@ class MeasurementPlanSection extends StatelessWidget {
   }
 }
 
-/// The list of «الخطة»'s measurements: loading, a retry when it failed, the
-/// empty note, or one card for each active plan of [circleId].
 class MeasurementPlanList extends StatelessWidget {
   const MeasurementPlanList({
     super.key,
@@ -98,8 +92,6 @@ class MeasurementPlanList extends StatelessWidget {
   }
 }
 
-/// «ما في قياسات»: nothing planned yet, with «إضافة قياس» for someone who
-/// can manage the plans.
 class MeasurementPlansEmpty extends StatelessWidget {
   const MeasurementPlansEmpty({
     super.key,

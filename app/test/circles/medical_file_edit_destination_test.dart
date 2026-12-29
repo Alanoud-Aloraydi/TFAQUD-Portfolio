@@ -1,8 +1,9 @@
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+
 import 'dart:async';
 
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/theme/app_theme.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
 import 'package:app/features/circles/presentation/cubit/medical_file_edit_cubit.dart';
 import 'package:app/features/circles/presentation/pages/medical_file_edit_screen.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_home_focus.dart';
@@ -27,8 +28,6 @@ void main() {
       await EasyLocalization.ensureInitialized();
     });
 
-    /// The edit page built by [screen] at [_editPage], over a medical file
-    /// page and a circle tab; the app opens on [start].
     Future<GoRouter> open(
       WidgetTester tester, {
       required MedicalFileEditScreen screen,
@@ -55,7 +54,7 @@ void main() {
             path: _editPage,
             builder: (context, state) => BlocProvider(
               create: (context) => MedicalFileEditCubit(
-                CirclesUseCase(CirclesFakeRepository()),
+                MedicalFileUseCase(CirclesFakeRepository()),
                 'circle-1',
               )..start(CirclesFakeRepository.nouraFile),
               child: screen,

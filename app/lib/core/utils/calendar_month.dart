@@ -2,10 +2,6 @@ import 'package:app/core/localization/app_calendar.dart';
 import 'package:app/core/utils/hijri/hijri_date.dart';
 import 'package:equatable/equatable.dart';
 
-/// A month of the chosen calendar, as the Gregorian days it covers: a Hijri
-/// month is 29 or 30 days that start mid Gregorian month. [year] and
-/// [month] are the calendar's own; [first] is its first day at midnight.
-/// Outside the Hijri table (before 1924) a Hijri month is Gregorian.
 class CalendarMonth extends Equatable {
   const CalendarMonth._(
     this.calendar,
@@ -15,7 +11,6 @@ class CalendarMonth extends Equatable {
     this.days,
   );
 
-  /// The month of [calendar] that holds [date].
   factory CalendarMonth.of(DateTime date, DateCalendar calendar) {
     final HijriDate? h = calendar == DateCalendar.hijri
         ? HijriDate.of(date)
@@ -49,14 +44,11 @@ class CalendarMonth extends Equatable {
   final DateTime first;
   final int days;
 
-  /// Its last day.
   DateTime get last => dayAt(days);
 
-  /// Its day [number] (1 is [first]); past [days] runs into the next month.
   DateTime dayAt(int number) =>
       DateTime(first.year, first.month, first.day + number - 1);
 
-  /// [date]'s day in this month, 1 to [days]; null outside it.
   int? numberOf(DateTime date) {
     final int number =
         DateTime.utc(
@@ -70,7 +62,6 @@ class CalendarMonth extends Equatable {
 
   bool holds(DateTime date) => numberOf(date) != null;
 
-  /// The month [offset] months after this one (before it when negative).
   CalendarMonth shift(int offset) {
     CalendarMonth month = this;
     for (int i = 0; i < offset.abs(); i++) {

@@ -7,15 +7,6 @@ import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// Shows the app's alert (design system Alert), in the iOS 26 style: a
-/// white panel with large concentric corners, a short title and message, and
-/// capsule buttons. Two buttons sit side by side, cancel on the right and
-/// the action on the left, as Arabic iOS places them; more, or long labels,
-/// stack with the action on top.
-///
-/// It fades in with a slight spring from a little larger than its size, over
-/// a soft dim, and fades out; with Reduce Motion on, it only fades. Tapping
-/// outside does nothing, as in iOS. Returns the tapped button's value.
 Future<T?> showAppAlert<T>(
   BuildContext context, {
   required String title,
@@ -37,7 +28,6 @@ Future<T?> showAppAlert<T>(
   );
 }
 
-/// The alert panel. Use [showAppAlert] to open it.
 class AppAlert<T> extends StatelessWidget {
   const AppAlert({
     super.key,
@@ -80,9 +70,6 @@ class AppAlert<T> extends StatelessWidget {
   }
 }
 
-/// How the alert comes and goes: it fades, and unless Reduce Motion is on it
-/// also scales, from a little larger than its size with a small overshoot
-/// when opening, and with a slight shrink while it fades when closing.
 Widget appAlertTransition(
   BuildContext context,
   Animation<double> animation,
@@ -96,8 +83,6 @@ Widget appAlertTransition(
       final bool closing = animation.status == AnimationStatus.reverse;
       final double opacity = AppMotion.easeOut.transform(animation.value);
       if (still) return Opacity(opacity: opacity, child: child);
-      // Opening: from 108% down to its size with a small overshoot.
-      // Closing: a slight shrink while it fades.
       final double scale = closing
           ? lerpDouble(AppMotion.alertClosingScale, 1, animation.value)!
           : lerpDouble(
@@ -114,7 +99,6 @@ Widget appAlertTransition(
   );
 }
 
-/// The white rounded panel of an alert, with its shadow and padding.
 class AppAlertPanel extends StatelessWidget {
   const AppAlertPanel({super.key, required this.child});
 
@@ -144,7 +128,6 @@ class AppAlertPanel extends StatelessWidget {
   }
 }
 
-/// The title and the optional message of an alert, centered.
 class AppAlertText extends StatelessWidget {
   const AppAlertText({super.key, required this.title, this.message});
 
@@ -154,7 +137,6 @@ class AppAlertText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
-    // Text 16 from the panel's edge: 12 + 4.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       child: Column(
@@ -170,15 +152,11 @@ class AppAlertText extends StatelessWidget {
   }
 }
 
-/// The buttons of an alert: two short ones side by side, cancel on the right
-/// and the action on the left as Arabic iOS places them; more, or long
-/// labels, stack with the action on top and cancel last, as iOS 26 does.
 class AppAlertButtons<T> extends StatelessWidget {
   const AppAlertButtons({super.key, required this.actions});
 
   final List<AppAlertAction<T>> actions;
 
-  /// Longer labels than this stack the buttons, so none is cut.
   static const int _sideBySideLength = 14;
 
   @override
@@ -188,8 +166,6 @@ class AppAlertButtons<T> extends StatelessWidget {
         actions.every(
           (AppAlertAction<T> a) => a.label.length <= _sideBySideLength,
         );
-    // Side by side: cancel first (on the right in Arabic). Stacked: the
-    // action on top, cancel last, as iOS 26 does.
     final List<AppAlertAction<T>> ordered = sideBySide
         ? <AppAlertAction<T>>[
             ...actions.where((AppAlertAction<T> a) => !a.isAction),
@@ -225,8 +201,6 @@ class AppAlertButtons<T> extends StatelessWidget {
   }
 }
 
-/// The capsule button of one [AppAlertAction]; tapping it closes the alert
-/// with the action's value.
 class AppAlertButton<T> extends StatelessWidget {
   const AppAlertButton({super.key, required this.action});
 
@@ -263,7 +237,6 @@ class AppAlertButton<T> extends StatelessWidget {
   }
 }
 
-/// One button of an [AppAlert].
 class AppAlertAction<T> {
   const AppAlertAction({
     required this.label,
@@ -274,20 +247,11 @@ class AppAlertAction<T> {
 
   final String label;
 
-  /// What [showAppAlert] returns when this button is tapped.
   final T? value;
 
-  /// The action the alert asks about, such as «حفظ»: an ink capsule. The
-  /// others are light grey capsules.
   final bool primary;
 
-  /// The action deletes something or cannot be undone, such as «حذف»,
-  /// «تسجيل الخروج» or «تجاهل التغييرات»: a light grey capsule with its
-  /// label in the error red (#A53636, 4.98:1 on the grey), as iOS draws a
-  /// destructive action. It takes the place of the action the alert asks
-  /// about.
   final bool destructive;
 
-  /// Whether this is the action the alert asks about (not the way out).
   bool get isAction => primary || destructive;
 }

@@ -4,15 +4,12 @@ import 'package:app/core/utils/schedule_day.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/core/widgets/status/status_badge.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
+import 'package:app/features/appointments/domain/entities/appointment_names.dart';
 import 'package:app/features/appointments/domain/entities/appointment_outcome.dart';
 import 'package:app/features/appointments/presentation/widgets/appointment_texts.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The badge of an appointment card: how far away it is when it is listed
-/// as a plan ([relative]), otherwise its status: «ما أُكّد الحضور» once its
-/// time passed without an answer, and «فائت» once it left «يحتاج انتباهك»
-/// unanswered, as a dose does.
 class AppointmentCardStatus extends StatelessWidget {
   const AppointmentCardStatus({
     super.key,
@@ -23,7 +20,6 @@ class AppointmentCardStatus extends StatelessWidget {
 
   final CareAppointment value;
   final bool relative;
-  // The caret of a badge that opens a choice (AppointmentOutcomeBadge).
   final IconData? trailing;
 
   @override
@@ -62,7 +58,6 @@ class AppointmentCardStatus extends StatelessWidget {
     AppointmentStatus.cancelled => StatusTone.danger,
   };
 
-  /// «اليوم», «بكرة», … for an appointment [days] away.
   static String _relativeKey(int days) => switch (days) {
     0 => 'appointments.today',
     1 => 'appointments.tomorrow',
@@ -71,7 +66,6 @@ class AppointmentCardStatus extends StatelessWidget {
   };
 }
 
-/// What an appointment card calls the visit.
 Widget appointmentCardTitle(BuildContext context, CareAppointment value) {
   return Text(
     appointmentTitle(context, value),
@@ -79,7 +73,6 @@ Widget appointmentCardTitle(BuildContext context, CareAppointment value) {
   );
 }
 
-/// The clinic or doctor under the title; null when none was typed.
 Widget? appointmentCardClinic(CareAppointment value) {
   return switch (appointmentClinic(value)) {
     final String clinic => Text(clinic),
@@ -87,7 +80,6 @@ Widget? appointmentCardClinic(CareAppointment value) {
   };
 }
 
-/// The date and time a card starts with.
 String appointmentCardStart(BuildContext context, CareAppointment value) {
   return '${appointmentDate(context, value.scheduledOn)}، '
       '${clockText(value.time)}';

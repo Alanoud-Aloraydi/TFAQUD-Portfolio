@@ -32,8 +32,6 @@ void main() {
       tester,
       home: Builder(
         builder: (BuildContext context) {
-          // The patient's wall time is on the UTC scale: noon is three hours
-          // after 09:00, with a two-hour window.
           status = DoseRowStatus.of(
             context,
             _dose(),

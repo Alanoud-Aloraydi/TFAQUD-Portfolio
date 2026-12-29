@@ -7,10 +7,6 @@ import 'package:app/core/utils/arabic_digits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Code entry: [length] boxes drawn left to right, filled from the left.
-/// One invisible text field on top receives the keyboard, so typing, delete,
-/// and paste all work. iOS offers the code from the SMS above the keyboard
-/// (one-time code autofill), and the last digit sends it: [onCompleted].
 class OtpField extends StatefulWidget {
   const OtpField({
     super.key,
@@ -23,12 +19,9 @@ class OtpField extends StatefulWidget {
 
   final int length;
 
-  /// The digits typed so far, written 0-9.
   final String value;
   final ValueChanged<String> onChanged;
 
-  /// Called once the last digit is in (typed, pasted or filled from the
-  /// SMS), so the user does not have to press «تأكيد».
   final ValueChanged<String>? onCompleted;
 
   final bool hasError;
@@ -82,7 +75,6 @@ class _OtpFieldState extends State<OtpField> {
   @override
   void didUpdateWidget(OtpField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // The cubit cleared or changed the code (for example after a wrong code).
     if (controller.text != widget.value) {
       controller.value = TextEditingValue(
         text: widget.value,
@@ -99,15 +91,12 @@ class _OtpFieldState extends State<OtpField> {
     super.dispose();
   }
 
-  /// Hands the digits on, and sends them once the last one is in.
   void entered(String digits) {
     widget.onChanged(digits);
     if (digits.length == widget.length) widget.onCompleted?.call(digits);
   }
 }
 
-/// The invisible text field over the code's boxes. It receives the keyboard,
-/// so typing, delete and paste all work.
 class OtpHiddenField extends StatelessWidget {
   const OtpHiddenField({
     super.key,
@@ -130,8 +119,6 @@ class OtpHiddenField extends StatelessWidget {
       autofocus: true,
       keyboardType: TextInputType.number,
       textInputAction: TextInputAction.done,
-      // iOS reads the code from the SMS and offers it above the
-      // keyboard; one tap fills every box.
       autofillHints: const <String>[AutofillHints.oneTimeCode],
       showCursor: false,
       enableInteractiveSelection: false,
@@ -153,7 +140,6 @@ class OtpHiddenField extends StatelessWidget {
   }
 }
 
-/// Keeps only digits (Western or Arabic-Indic) and cuts the text at [length].
 class OtpDigitsFormatter extends TextInputFormatter {
   OtpDigitsFormatter(this.length);
 
@@ -173,8 +159,6 @@ class OtpDigitsFormatter extends TextInputFormatter {
   }
 }
 
-/// The [length] boxes of the code, filled from the left with [value]; the
-/// box the next digit goes in is marked while the field has focus.
 class OtpBoxes extends StatelessWidget {
   const OtpBoxes({
     super.key,
@@ -228,8 +212,6 @@ class OtpBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Control borders use stone (3.98:1), as the other fields do; the active
-    // box shows the focus color.
     final Color border = hasError
         ? AppSemanticColors.statusError
         : (isActive ? context.tokens.focus : context.tokens.borderControl);

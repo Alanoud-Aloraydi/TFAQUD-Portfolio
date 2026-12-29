@@ -1,4 +1,4 @@
-import 'package:app/core/media/person_photo_editor.dart';
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/widgets/layout/recorder_line.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/core/widgets/status/status_badge.dart';
@@ -7,9 +7,6 @@ import 'package:app/features/medications/presentation/widgets/dose_row_status.da
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The corner of a dose in the history, as on «جدول اليوم»: «تم أخذها» or
-/// «تم تخطيها» in their colours with who recorded it centred under it, or,
-/// while nobody recorded it, its timing.
 class DoseHistoryOutcome extends StatelessWidget {
   const DoseHistoryOutcome({
     super.key,
@@ -20,10 +17,8 @@ class DoseHistoryOutcome extends StatelessWidget {
 
   final DoseOccurrence occurrence;
 
-  /// Its pill as «جدول اليوم» says it; null while nobody recorded it.
   final DoseRowStatus? status;
 
-  /// Needed to show who recorded it; null leaves the pill alone.
   final String? circleId;
 
   @override
@@ -40,7 +35,7 @@ class DoseHistoryOutcome extends StatelessWidget {
           if ((circleId, name) case (final String circle, final String who))
             RecorderLine(
               name: who,
-              photoPath: personPhotoPath(circle, record.recordedByAccountId),
+              photo: PhotoRef.person(circle, record.recordedByAccountId),
               avatarCode: record.recordedByAvatarCode,
               large: true,
             ),
@@ -54,9 +49,6 @@ class DoseHistoryOutcome extends StatelessWidget {
   }
 }
 
-/// Where a dose stands against its time: upcoming, due, late, or not
-/// recorded. A missed dose of today or yesterday still says «غير مسجلة»,
-/// because it is not proof the dose was skipped.
 class DoseTimingBadge extends StatelessWidget {
   const DoseTimingBadge({
     super.key,
@@ -93,7 +85,4 @@ class DoseTimingBadge extends StatelessWidget {
   }
 }
 
-/// Where a dose's answers are drawn, which decides how they are laid out:
-/// the task-button grid of «اليوم» and «يحتاج انتباهك», or the plain row a
-/// medicine's own history uses.
 enum DoseControlsLayout { regular, today, attention }

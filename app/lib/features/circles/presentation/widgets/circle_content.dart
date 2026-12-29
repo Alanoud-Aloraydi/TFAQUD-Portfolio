@@ -1,6 +1,6 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
-import 'package:app/core/errors/failure.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
@@ -18,25 +18,23 @@ import 'package:app/features/circles/presentation/widgets/circle_feature_tiles.d
 import 'package:app/features/circles/presentation/widgets/circle_invitation_row.dart';
 import 'package:app/features/circles/presentation/widgets/circle_member_row.dart';
 import 'package:app/features/circles/presentation/widgets/circle_members_header.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
-import 'package:app/features/home/presentation/cubit/home_cubit.dart';
-import 'package:app/features/home/presentation/widgets/record_header.dart';
-import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
-import 'package:app/features/measurements/domain/usecases/measurements_use_case.dart';
-import 'package:app/features/medications/domain/entities/medication_plan.dart';
-import 'package:app/features/medications/domain/usecases/medications_use_case.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:multiple_result/multiple_result.dart';
 
-/// Renders the circle content element of circle tab screen.
 class CircleContent extends StatelessWidget {
-  const CircleContent({super.key, required this.circle});
+  const CircleContent({
+    super.key,
+    required this.circle,
+    required this.onExport,
+    required this.onLeft,
+  });
 
   final CareCircleSummary circle;
+  final Future<void> Function() onExport;
+  final Future<void> Function() onLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -77,13 +75,16 @@ class CircleContent extends StatelessWidget {
       ],
       if (overview.canLeave) ...<Widget>[
         const SizedBox(height: AppSpacing.sm),
-        LeaveCircleButton(overview: overview),
+        LeaveCircleButton(
+          overview: overview,
+          onExport: onExport,
+          onLeft: onLeft,
+        ),
       ],
     ];
   }
 }
 
-/// The circle could not be read: why, and a button that reads it again.
 class CircleOverviewFailure extends StatelessWidget {
   const CircleOverviewFailure({
     super.key,
@@ -109,8 +110,6 @@ class CircleOverviewFailure extends StatelessWidget {
   }
 }
 
-/// The members, then the pending invitations, in one slate group with
-/// lines between the rows.
 class CircleMembersList extends StatelessWidget {
   const CircleMembersList({
     super.key,
@@ -164,13 +163,17 @@ class CircleMembersList extends StatelessWidget {
   }
 }
 
-/// «مغادرة الدائرة»: for the last manager and the patient it deletes the
-/// circle instead, after a confirmation. A member whose editing is paused
-/// can leave too.
 class LeaveCircleButton extends StatelessWidget {
-  const LeaveCircleButton({super.key, required this.overview});
+  const LeaveCircleButton({
+    super.key,
+    required this.overview,
+    required this.onExport,
+    required this.onLeft,
+  });
 
   final CircleOverview overview;
+  final Future<void> Function() onExport;
+  final Future<void> Function() onLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +193,6 @@ class LeaveCircleButton extends StatelessWidget {
 
   Future<void> _leave(BuildContext context) async {
     final bool deletesCircle = overview.leaveDeletesCircle;
-    final String circleId = context.read<CircleOverviewCubit>().circleId;
     final LeaveCircleChoice? choice = await askLeaveConfirmation(
       context,
       deletesCircle,
@@ -200,10 +202,7 @@ class LeaveCircleButton extends StatelessWidget {
         choice == LeaveCircleChoice.cancel) {
       return;
     }
-    if (choice == LeaveCircleChoice.export) {
-      await exportBeforeLeaving(context, circleId);
-      return;
-    }
+    if (choice == LeaveCircleChoice.export) return onExport();
     final String? error = await context.read<CircleOverviewCubit>().leave(
       confirmDelete: deletesCircle,
     );
@@ -212,55 +211,15 @@ class LeaveCircleButton extends StatelessWidget {
       AppToast.show(context, error, kind: ToastKind.error);
       return;
     }
-    await context.read<HomeCubit>().refresh();
+    await onLeft();
     if (!context.mounted) return;
     AppToast.show(context, 'toast.circle_left');
     context.go(Routes.today);
   }
 }
 
-/// Opens the record export with what this circle has, so its data can be
-/// taken out before the circle goes. The circle is not left: the person
-/// taps «مغادرة الدائرة» again once the file is saved.
-Future<void> exportBeforeLeaving(BuildContext context, String circleId) async {
-  final Result<List<MedicationPlan>, Failure> plans = await GetIt.I
-      .get<MedicationsUseCase>()
-      .getPlans(circleId);
-  final List<MeasurementPlan> measurementPlans = await GetIt.I
-      .get<MeasurementsUseCase>()
-      .plans(circleId);
-  if (!context.mounted) return;
-  final Failure? failure = plans.tryGetError();
-  if (failure != null) {
-    AppToast.show(context, failure.messageKey, kind: ToastKind.error);
-    return;
-  }
-  await showRecordExportSheet(
-    context,
-    circleId: circleId,
-    plans: plans.tryGetSuccess()!,
-    measurementPlans: measurementPlans,
-  );
-}
+enum LeaveCircleChoice { cancel, export, leave }
 
-/// What the person chose in the leave alert.
-enum LeaveCircleChoice {
-  /// Nothing happens.
-  cancel,
-
-  /// Take the record out first; the circle is not left.
-  export,
-
-  /// Leave, which deletes the circle when they are its patient or its last
-  /// member.
-  leave,
-}
-
-/// Asks to confirm leaving the circle, or deleting it when the person
-/// leaving is its patient or its last member.
-///
-/// Leaving deletes the data with it, so that alert also offers to export
-/// the record first; the ordinary one has nothing to save.
 Future<LeaveCircleChoice?> askLeaveConfirmation(
   BuildContext context,
   bool deletesCircle,

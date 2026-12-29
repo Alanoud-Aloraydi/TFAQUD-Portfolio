@@ -1,4 +1,4 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_button.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_recent_readings.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_style.dart';
@@ -7,7 +7,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Two or three big choices in one capsule («ضغط الدم | سكر الدم»).
 class SimplifiedSegmented<T> extends StatelessWidget {
   const SimplifiedSegmented({
     super.key,
@@ -72,13 +71,9 @@ class SimplifiedSegmented<T> extends StatelessWidget {
   }
 }
 
-/// «ذكّرني», the detailed sheet's own button, and «رجوع» under it, which
-/// puts nothing off.
 class SimplifiedSnoozeActions extends StatelessWidget {
   const SimplifiedSnoozeActions({super.key, required this.onConfirm});
 
-  /// Null while it is being saved, and when there is no room to put the
-  /// task off.
   final VoidCallback? onConfirm;
 
   @override

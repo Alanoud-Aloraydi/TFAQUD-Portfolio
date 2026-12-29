@@ -7,15 +7,11 @@ import 'package:app/features/circles/presentation/cubit/circle_overview_cubit.da
 import 'package:app/features/circles/presentation/cubit/circle_overview_state.dart';
 import 'package:app/features/circles/presentation/widgets/edit_patient_photo.dart';
 import 'package:app/features/circles/presentation/widgets/patient_city_field.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 
-/// The patient's picture at the top of «تعديل الدائرة», with «تغيير
-/// الصورة» under it; a new one shows here and on the card at once.
 class CircleEditPhoto extends StatelessWidget {
   const CircleEditPhoto({
     super.key,
@@ -25,7 +21,6 @@ class CircleEditPhoto extends StatelessWidget {
 
   final String circleId;
 
-  /// The circle as the sheet opened; the picture follows its reads.
   final CircleOverview overview;
 
   @override
@@ -54,8 +49,6 @@ class CircleEditPhoto extends StatelessWidget {
   }
 }
 
-/// What «تعديل الدائرة» holds: the patient's picture with «تغيير الصورة»,
-/// the circle's name, and the save button.
 class CircleEditForm extends StatefulWidget {
   const CircleEditForm({
     super.key,
@@ -66,7 +59,6 @@ class CircleEditForm extends StatefulWidget {
 
   final String circleId;
 
-  /// The name the circle has now.
   final String name;
   final CircleOverview overview;
 
@@ -74,8 +66,6 @@ class CircleEditForm extends StatefulWidget {
   State<CircleEditForm> createState() => CircleEditFormState();
 }
 
-/// The name typed in «تعديل الدائرة», and whether save was tapped with
-/// none; the picture is saved on its own sheet, at once.
 class CircleEditFormState extends State<CircleEditForm> {
   late final TextEditingController nameField = TextEditingController(
     text: widget.name,
@@ -119,7 +109,6 @@ class CircleEditFormState extends State<CircleEditForm> {
     ],
   );
 
-  /// Save was tapped with no name.
   bool missingName = false;
 
   Future<void> saveName() async {
@@ -129,7 +118,7 @@ class CircleEditFormState extends State<CircleEditForm> {
       return;
     }
     final NavigatorState navigator = Navigator.of(context);
-    // Read before the sheet closes, as the other sheets do.
+    // Read before the sheet closes
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final String saved = context.tr('circle_edit.saved');
     if (name == widget.name.trim()) {
@@ -137,15 +126,12 @@ class CircleEditFormState extends State<CircleEditForm> {
       return;
     }
     final CircleOverviewCubit cubit = context.read<CircleOverviewCubit>();
-    final String? failed = await cubit.act(
-      () => cubit.circles.renameCircle(widget.circleId, name),
-    );
+    final String? failed = await cubit.rename(name);
     if (!mounted) return;
     if (failed != null) {
       AppToast.show(context, failed, kind: ToastKind.error);
       return;
     }
-    GetIt.I<HomeUseCase>().notifyCirclesChanged();
     navigator.pop();
     AppToast.showText(messenger, saved);
   }

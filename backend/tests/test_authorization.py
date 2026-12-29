@@ -1,18 +1,12 @@
-"""The circle authorization interface.
-
-The test app gets a small route that needs a role in the circle named in the
-URL. Real circle routes will use the same decorator.
-"""
-
 from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
 
-from app.authz import CircleRole, current_circle_role, require_circle_role
-from app.errors import NotFound
-from app.photos import routes as photo_routes
+from app.care.authz import CircleRole, current_circle_role, require_circle_role
+from app.core.errors import NotFound
+from app.photos.queries import writable_portrait
 from tests.conftest import bearer
 
 
@@ -150,10 +144,9 @@ def test_signed_out_user_is_refused_even_if_still_a_member(
 
 
 def test_default_circle_access_refuses_everyone():
-    """With nothing connected, the app fails closed."""
     from app import create_app
 
-    app = create_app("testing")  # no circle_access given -> DenyAll
+    app = create_app("testing")
     session = app.extensions["session_service"].create_session("user-1")
 
     @app.get("/test/circles/<circle_id>/today")
@@ -168,52 +161,42 @@ def test_default_circle_access_refuses_everyone():
     assert response.status_code == 403
 
 
-@pytest.mark.parametrize(
-    "mode, allowed",
-    [(None, True), ("simplified", False), ("detailed", False)],
-)
-def test_manager_edits_only_an_offline_patient_photo(
-    monkeypatch, mode, allowed
-):
-    """A patient with an account chooses their own picture, in any mode."""
-    viewer = uuid4()
-    patient = SimpleNamespace(
-        account_id=None if mode is None else uuid4()
-    )
+def session_with(patient):
+    """A session that finds this patient's circle."""
     session = Mock()
-    session.get.return_value = SimpleNamespace(app_mode=mode)
-    monkeypatch.setattr(photo_routes, "patient_or_404", lambda *_: patient)
-    monkeypatch.setattr(
-        photo_routes, "current_auth",
-        lambda: SimpleNamespace(user_id=str(viewer)),
-    )
-    monkeypatch.setattr(
-        photo_routes, "current_circle_role",
-        lambda: CircleRole.MANAGER,
+    session.scalar.return_value = patient
+    session.get.return_value = patient
+    return session
+
+
+def test_manager_edits_the_portrait_of_an_offline_patient():
+    patient = SimpleNamespace(id=uuid4(), account_id=None)
+
+    assert writable_portrait(
+        session_with(patient), patient.id, uuid4(), CircleRole.MANAGER
+    ) == ("patient", patient.id)
+
+
+@pytest.mark.parametrize(
+    "role, has_account",
+    [(CircleRole.MANAGER, True), (CircleRole.MEMBER, False)],
+)
+def test_nobody_else_edits_a_patient_portrait(role, has_account):
+    patient = SimpleNamespace(
+        id=uuid4(), account_id=uuid4() if has_account else None
     )
 
-    if allowed:
-        assert photo_routes.require_patient_write(session, uuid4()) is patient
-    else:
-        with pytest.raises(NotFound):
-            photo_routes.require_patient_write(session, uuid4())
+    with pytest.raises(NotFound):
+        writable_portrait(session_with(patient), patient.id, uuid4(), role)
 
 
 @pytest.mark.parametrize(
     "role", [CircleRole.MANAGER, CircleRole.SIMPLIFIED_PATIENT]
 )
-def test_linked_patient_can_edit_own_portrait(monkeypatch, role):
-    """Patient ownership is enough, regardless of their circle role."""
+def test_linked_patient_can_edit_own_portrait(role):
     viewer = uuid4()
-    patient = SimpleNamespace(account_id=viewer)
-    monkeypatch.setattr(photo_routes, "patient_or_404", lambda *_: patient)
-    monkeypatch.setattr(
-        photo_routes, "current_auth",
-        lambda: SimpleNamespace(user_id=str(viewer)),
-    )
-    monkeypatch.setattr(
-        photo_routes, "current_circle_role",
-        lambda: role,
-    )
+    patient = SimpleNamespace(id=uuid4(), account_id=viewer)
 
-    assert photo_routes.require_patient_write(Mock(), uuid4()) is patient
+    assert writable_portrait(
+        session_with(patient), patient.id, viewer, role
+    ) == ("account", viewer)

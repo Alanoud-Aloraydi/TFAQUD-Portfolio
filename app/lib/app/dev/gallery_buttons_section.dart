@@ -1,7 +1,7 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:flutter/material.dart';
 
-/// The buttons of the gallery.
 class GalleryButtonsSection extends StatelessWidget {
   const GalleryButtonsSection({super.key});
 
@@ -24,7 +24,6 @@ class GalleryButtonsSection extends StatelessWidget {
   }
 }
 
-/// The card of the gallery.
 class GalleryCardSection extends StatelessWidget {
   const GalleryCardSection({super.key});
 
@@ -44,7 +43,6 @@ class GalleryCardSection extends StatelessWidget {
   }
 }
 
-/// A titled group of sample widgets in the gallery.
 class GallerySection extends StatelessWidget {
   const GallerySection({
     super.key,

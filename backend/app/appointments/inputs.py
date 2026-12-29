@@ -1,19 +1,20 @@
-"""Validated appointment input and state transitions."""
-
 from datetime import date, datetime, time
 from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import Field, model_validator
 
+from app.core.plan_limits import (
+    MAX_REMINDER_LEAD_MINUTES,
+    MIN_REMINDER_LEAD_MINUTES,
+)
 from app.models.appointment import APPOINTMENT_KINDS
-from app.validation import Dto
+from app.core.validation import Dto
 
 
 class AppointmentRequest(Dto):
-    """A single appointment, with the circle members going to it, if any."""
+    """A single appointment with the circle members going to it if any"""
 
-    # The clinic or doctor, as typed; optional.
     specialty: Annotated[str | None, Field(max_length=80)] = None
     kind: str
     other_text: Annotated[str | None, Field(max_length=80)] = None
@@ -21,25 +22,18 @@ class AppointmentRequest(Dto):
     time_of_day: time
     place: Annotated[str | None, Field(max_length=160)] = None
     remote_method: Literal["video", "phone"] | None = None
-    # How long before the visit its own reminder comes, chosen on the
-    # app's ruler: 5 minutes up to 6 hours. The day-before reminder is
-    # always set besides it and is not chosen here.
-    reminder_lead_minutes: Annotated[int, Field(ge=5, le=360)] = 60
-    # Who goes with the patient: none, one or more managers of the circle.
+    reminder_lead_minutes: Annotated[
+        int,
+        Field(ge=MIN_REMINDER_LEAD_MINUTES, le=MAX_REMINDER_LEAD_MINUTES),
+    ] = 60
     companion_account_ids: list[UUID] = Field(default_factory=list)
-    # The dates of the other visits booked at the same time, each saved as
-    # its own appointment with the same kind, time, place and companions.
-    # Empty for a visit on its own; the clinic's sheet is rarely longer
-    # than a year of monthly visits.
     also_on: Annotated[list[date], Field(max_length=23)] = Field(
         default_factory=list
     )
 
     @model_validator(mode="after")
     def valid_location(self):
-        """Remote visits have a method; physical visits have a place."""
-        # A known kind; a type of its own only for «أخرى»; a local time;
-        # each companion once.
+        """Remote visits have a method; physical visits have a place"""
         if self.kind not in APPOINTMENT_KINDS:
             raise ValueError("Unknown appointment kind.")
         if self.kind == "other":
@@ -53,11 +47,9 @@ class AppointmentRequest(Dto):
             set(self.companion_account_ids)
         ):
             raise ValueError("Appointment companions must be unique.")
-        # Every date of a series once, and none of them the first.
         series = [self.scheduled_on, *self.also_on]
         if len(series) != len(set(series)):
             raise ValueError("Appointment dates must be unique.")
-        # A remote visit has its method and no place; any other has a place.
         if self.kind == "remote":
             if self.remote_method is None or self.place is not None:
                 raise ValueError("A remote method is required.")
@@ -69,21 +61,27 @@ class AppointmentRequest(Dto):
 
 
 class AppointmentStatusRequest(Dto):
-    """An explicit completion or cancellation."""
+    """An explicit completion or cancellation"""
 
     status: Literal["completed", "cancelled"]
     expected_updated_at: datetime
 
 
 class AppointmentOutcomeRequest(Dto):
-    """How a visit went, changed from «السجل»; «scheduled» brings a
-    cancelled visit still ahead back."""
 
     status: Literal["completed", "cancelled", "missed", "scheduled"]
     expected_updated_at: datetime
 
 
 class ReviseAppointmentRequest(AppointmentRequest):
-    """An edit against the version last read by the client."""
+    """An edit against the version last read by the client"""
 
     expected_updated_at: datetime
+
+
+class VisitRequest(Dto):
+    """The three editable fields visible in the visit paper"""
+
+    summary: str | None = Field(default=None, max_length=2000)
+    recommendations: str | None = Field(default=None, max_length=2000)
+    follow_up: str | None = Field(default=None, max_length=500)

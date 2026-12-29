@@ -8,16 +8,14 @@ import 'package:flutter/material.dart';
 
 export 'package:app/features/medications/presentation/cubit/medication_schedule_form_data.dart';
 
-/// Holds medication form values for this workflow.
-class MedicationFormData {
-  /// Filled from [plan]'s latest version: a change waiting for later, when
-  /// there is one, so editing again starts from it. [today] is the
-  /// patient's, where a new medicine and an edit start.
+/// What the medication form holds and the rules it is checked by
+class MedicationFormData extends ChangeNotifier {
   MedicationFormData(MedicationPlan? plan, {required DateTime today})
     : this._(plan?.pendingVersion ?? plan?.version, today);
 
   MedicationFormData._(MedicationVersion? version, DateTime today)
-    : name = TextEditingController(text: version?.name),
+    : isNew = version == null,
+      name = TextEditingController(text: version?.name),
       strength = TextEditingController(
         text: version == null ? null : formNumberText(version.strengthValue),
       ),
@@ -30,8 +28,6 @@ class MedicationFormData {
       startsOn = version?.startsOn ?? today,
       endsOn = version?.endsOn,
       effectiveFromOn = version == null ? null : today,
-      // A new medicine starts with no dose time: one taken when needed
-      // keeps none, and its doses go through «سجّل جرعة الآن».
       schedules = version == null
           ? <ScheduleFormData>[]
           : version.schedules.map(scheduleFormOf).toList();
@@ -42,9 +38,6 @@ class MedicationFormData {
   final TextEditingController reason;
   final TextEditingController instructions;
 
-  /// Whether «أخرى» is chosen among the instructions, so their text field
-  /// shows, even while it is still empty. Instructions of their own words
-  /// already saved count as «أخرى» too.
   bool otherInstructions = false;
   final FocusNode nameFocus = FocusNode();
   final FocusNode strengthFocus = FocusNode();
@@ -56,10 +49,37 @@ class MedicationFormData {
   DateTime? endsOn;
   DateTime? effectiveFromOn;
   final List<ScheduleFormData> schedules;
-}
+  final bool isNew;
+  bool dirty = false;
+  String? errorKey;
+  MedicationFormIssue? issue;
 
-/// Letting go of the form's controllers and focus nodes.
-extension MedicationFormDispose on MedicationFormData {
+  void changed() {
+    dirty = true;
+    errorKey = null;
+    issue = null;
+    notifyListeners();
+  }
+
+  void refuse(String? key) {
+    errorKey = key;
+    notifyListeners();
+  }
+
+  // An edit that touched nothing here has nothing to check
+  bool isReady(DateTime today) {
+    issue = null;
+    errorKey = null;
+    if (isNew && startsOn.isBefore(today)) {
+      errorKey = 'medications.start_in_past';
+    } else if (isNew || dirty) {
+      issue = firstIssue();
+    }
+    notifyListeners();
+    return issue == null && errorKey == null;
+  }
+
+  @override
   void dispose() {
     name.dispose();
     strength.dispose();
@@ -72,13 +92,11 @@ extension MedicationFormDispose on MedicationFormData {
     for (final schedule in schedules) {
       schedule.dispose();
     }
+    super.dispose();
   }
 }
 
-/// Adding and removing dose times while the form is open.
 extension MedicationFormSchedules on MedicationFormData {
-  /// A new dose time keeps the unit of the one before it, when that unit
-  /// belongs to the form chosen.
   void addSchedule() {
     final previousUnit = schedules.isEmpty ? null : schedules.last.doseUnit;
     final unit = form.doseUnits.contains(previousUnit)
@@ -90,7 +108,6 @@ extension MedicationFormSchedules on MedicationFormData {
   void removeSchedule(int index) => schedules.removeAt(index).dispose();
 }
 
-/// Describes one medication form validation issue.
 class MedicationFormIssue {
   const MedicationFormIssue(this.field, {this.scheduleIndex});
 
@@ -98,10 +115,7 @@ class MedicationFormIssue {
   final int? scheduleIndex;
 }
 
-/// What the form refuses, and which field to open at.
 extension MedicationFormValidation on MedicationFormData {
-  /// The first field that is not filled in, in the order the form reads;
-  /// null when the whole form can be saved.
   MedicationFormIssue? firstIssue() {
     if (name.text.trim().isEmpty) {
       return const MedicationFormIssue(MedicationFormField.name);
@@ -145,9 +159,7 @@ extension MedicationFormValidation on MedicationFormData {
   }
 }
 
-/// What the form sends to the server.
 extension MedicationFormDraft on MedicationFormData {
-  /// The medicine as typed, or null while the form still refuses something.
   MedicationPlanDraft? toDraft() {
     if (firstIssue() != null) return null;
     final strengthText = ArabicDigits.toWesternDecimal(strength.text.trim());

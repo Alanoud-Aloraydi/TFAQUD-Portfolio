@@ -1,24 +1,21 @@
-"""Circle requests as the API answers them: as the sender sees them, and
-as the patient does."""
-
 from datetime import datetime, timedelta
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from app.care.addressing import addressed_to
 from app.circles.views import iso_time
 from app.models import Account, CareCircleRequest
 
 
-# How long the sender still sees a declined request in their list.
 DECLINED_VISIBLE_DAYS = 7
 
 
 def sent_request_view(request: CareCircleRequest) -> dict:
-    """A request as the person who sent it sees it."""
+    """A request as the person who sent it sees it"""
     return {
         "id": str(request.id),
-        "patient_phone_number": request.patient_phone_number,
+        "addressee": request.addressee,
         "proposed_app_mode": request.proposed_app_mode,
         "status": request.status,
         "created_at": iso_time(request.created_at),
@@ -32,11 +29,7 @@ def sent_request_view(request: CareCircleRequest) -> dict:
 def received_request_view(
     request: CareCircleRequest, requester: Account
 ) -> dict:
-    """A request as the person it is about (the future patient) sees it.
-
-    The patient names the circle themself when they complete the request,
-    so there is no circle name yet (`circle_name` is null).
-    """
+    """A request as the person it is about (the future patient) sees it"""
     return {
         "id": str(request.id),
         "status": request.status,
@@ -55,11 +48,9 @@ def received_request_view(
 def creation_requests_view(
     session: Session, account: Account, now: datetime
 ) -> dict:
-    """Requests the account sent, and requests that name its phone number."""
+    """Requests the account sent and requests that are for it"""
     request = CareCircleRequest
     recent = now - timedelta(days=DECLINED_VISIBLE_DAYS)
-    # Sent: the open ones, and the declined ones for a few days so the sender
-    # sees the answer.
     sent = session.scalars(
         select(request)
         .where(
@@ -73,12 +64,11 @@ def creation_requests_view(
         )
         .order_by(request.created_at.desc(), request.id)
     ).all()
-    # Received: the open ones naming this account's number, with who sent each.
     received = session.execute(
         select(request, Account)
         .join(Account, Account.id == request.requested_by_account_id)
         .where(
-            request.patient_phone_number == account.phone_number,
+            addressed_to(request, account),
             request.status.in_(["pending", "accepted"]),
         )
         .order_by(request.created_at.desc(), request.id)

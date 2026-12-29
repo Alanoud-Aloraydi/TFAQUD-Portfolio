@@ -1,3 +1,5 @@
+import 'package:app/features/measurements/domain/entities/measurement_snooze.dart';
+import 'package:app/features/snoozes/presentation/widgets/snooze_task_button.dart';
 import 'package:app/core/localization/duration_text.dart';
 import 'package:app/core/theme/components/task_button_role.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
@@ -5,17 +7,11 @@ import 'package:app/core/widgets/buttons/task_button.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/features/measurements/domain/entities/measurement.dart';
 import 'package:app/features/measurements/presentation/widgets/measurement_answer.dart';
-import 'package:app/features/measurements/presentation/widgets/measurement_painter.dart';
 import 'package:app/features/measurements/presentation/widgets/measurement_reading_sheet.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// «تسجيل قراءة» and «تخطي» under a measurement row that can still be
-/// answered, in the buttons every task shares (TaskButtonRole). Once the
-/// next task of its kind is due ([superseded]) a reading would answer that
-/// one, so only «تخطي» stays, under the reason ([sayWhy]: false where the
-/// card says it already).
 class MeasurementTaskActions extends StatelessWidget {
   const MeasurementTaskActions({
     super.key,
@@ -27,7 +23,6 @@ class MeasurementTaskActions extends StatelessWidget {
 
   final MeasurementOccurrence task;
 
-  /// Null hides «ذكّرني لاحقًا»: a reminder belongs to a circle.
   final String? circleId;
   final bool superseded;
   final bool sayWhy;
@@ -46,7 +41,14 @@ class MeasurementTaskActions extends StatelessWidget {
             ),
       choices: <Widget>[
         if (!superseded && circleId != null)
-          MeasurementSnoozeButton(task: task, circleId: circleId!),
+          SnoozeTaskButton(
+            task: task.snoozable(circleId!),
+            shared: task.snooze,
+            limit: () => task.snoozeRoom(
+              PatientClockScope.of(context),
+              DateTime.now().toUtc(),
+            ),
+          ),
         TaskButton(
           role: TaskButtonRole.skip,
           icon: CupertinoIcons.minus_circle,
@@ -70,8 +72,6 @@ class MeasurementTaskActions extends StatelessWidget {
   }
 }
 
-/// «بعد 5 ساعات من الموعد»; without the reading's time, «تسجّلت بعد
-/// الموعد».
 String measurementLateLine(BuildContext context, MeasurementOccurrence task) {
   final MeasurementReading? record = task.record;
   if (record == null) {
@@ -88,7 +88,6 @@ String measurementLateLine(BuildContext context, MeasurementOccurrence task) {
   );
 }
 
-/// Whether [task] was due before yesterday on the patient's calendar.
 bool isOlderMeasurementTask(BuildContext context, MeasurementOccurrence task) {
   final DateTime yesterday = DateUtils.dateOnly(
     PatientClockScope.of(context).today(),

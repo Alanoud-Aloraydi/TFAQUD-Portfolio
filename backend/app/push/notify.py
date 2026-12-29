@@ -1,12 +1,3 @@
-"""Sending one message to the phones of some accounts, through OneSignal,
-after the request's transaction has committed: a push never announces
-something that was rolled back, and a push that fails never fails the
-request.
-
-Each result is counted, the sign-ins of phones whose app was deleted end,
-and each push says which item it is about (a dose, a reading, a visit, an
-invitation, a request or a circle), so a tap opens that very item."""
-
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -15,10 +6,9 @@ from uuid import UUID
 
 from sqlalchemy import select, update
 
-from app import metrics
-from app.background import run_later
-from app.database import transaction
-from app.extensions import get_clock, get_push_sender
+from app.core import metrics
+from app.core.database import transaction
+from app.core.extensions import get_clock, get_push_sender
 from app.models import AccountSession
 from app.push.sender import NO_DEVICE, PushMessage, SENT
 
@@ -29,7 +19,7 @@ Target = tuple[tuple[str, str], ...]
 
 
 def dose_target(circle_id: UUID | str, schedule_id, day) -> Target:
-    """A dose: its circle, its schedule and its day."""
+    """A dose: its circle its schedule and its day"""
     return (
         ("circle_id", str(circle_id)),
         ("schedule_id", str(schedule_id)),
@@ -40,7 +30,7 @@ def dose_target(circle_id: UUID | str, schedule_id, day) -> Target:
 def measurement_target(
     circle_id: UUID | str, version_id, day, time_of_day: str
 ) -> Target:
-    """A reading time: its circle, its plan's version, its day and time."""
+    """A reading time: its circle its plan's version its day and time"""
     return (
         ("circle_id", str(circle_id)),
         ("plan_version_id", str(version_id)),
@@ -50,7 +40,7 @@ def measurement_target(
 
 
 def appointment_target(circle_id: UUID | str, appointment_id) -> Target:
-    """A visit: its circle and its id."""
+    """A visit: its circle and its id"""
     return (
         ("circle_id", str(circle_id)),
         ("appointment_id", str(appointment_id)),
@@ -58,17 +48,17 @@ def appointment_target(circle_id: UUID | str, appointment_id) -> Target:
 
 
 def circle_target(circle_id: UUID | str) -> Target:
-    """A circle, opened on its «اليوم»."""
+    """A circle opened on its «اليوم»"""
     return (("circle_id", str(circle_id)),)
 
 
 def request_target(request_id) -> Target:
-    """A circle request on the bell."""
+    """A circle request on the bell"""
     return (("request_id", str(request_id)),)
 
 
 def invitation_target(invitation_id) -> Target:
-    """An invitation on the bell."""
+    """An invitation on the bell"""
     return (("invitation_id", str(invitation_id)),)
 
 
@@ -85,11 +75,8 @@ def send_to_accounts(
     message: PushMessage,
     *,
     reminder: bool = False,
-) -> None:
-    """Send to each account that has a live sign-in, counting every result;
-    then end the sign-ins whose phone deleted the app. A `reminder` goes
-    only to the phones whose app asked for the server's reminders, and
-    never to the account as a whole, which reaches the others too."""
+) -> bool:
+    """Send to every signed in phone; False when one push did not go"""
     query = select(
         AccountSession.account_id, AccountSession.push_subscription_id
     ).where(
@@ -108,29 +95,23 @@ def send_to_accounts(
         known = phones.setdefault(account_id, set())
         if subscription_id is not None:
             known.add(str(subscription_id))
-    # To the phones themselves: an account's external id reaches nothing
-    # when the app's OneSignal.login did not take.
+    failed = False
     for account_id in sorted(phones, key=str):
         result = sender.send(str(account_id), message, phones[account_id])
         metrics.increment(_COUNTERS.get(result, "push.failed"))
+        failed = failed or result not in _COUNTERS
     deleted: set[str] = set()
     for account_id in sorted(phones, key=str):
-        # Only accounts with a phone the server can tie to a sign-in.
         if phones[account_id]:
             deleted |= (
                 sender.deleted_apps(str(account_id)) & phones[account_id]
             )
     if deleted:
         sign_out_deleted_apps(deleted)
+    return not failed
 
 
 def sign_out_deleted_apps(subscriptions: set[str]) -> None:
-    """End the live sign-ins on the phones whose app was deleted, by their
-    OneSignal subscription, as a sign-out would.
-
-    It ends the sign-in that has the subscription now: if the phone signed
-    in again since, that sign-in is on the phone whose app is gone.
-    """
     with transaction() as session:
         signed_out = session.execute(
             update(AccountSession)
@@ -149,37 +130,21 @@ def sign_out_deleted_apps(subscriptions: set[str]) -> None:
 
 @dataclass(frozen=True)
 class Push:
-    """A message and the accounts it goes to. A `reminder` (at a task's
-    time) goes only to the phones whose app leaves its reminders to the
-    server (app/push/reminders.py): the others set their own."""
+    """A message and the accounts it goes to"""
 
     account_ids: tuple[UUID, ...]
     message: PushMessage
     reminder: bool = False
 
 
-def notify(push: Push | None) -> None:
-    """Send `push` to the phones of its accounts that are signed in now.
-    Nothing here raises."""
-    sender = get_push_sender()
-    if push is None or not sender.enabled:
-        return
-    accounts: set[UUID] = set(push.account_ids)
-    if not accounts:
-        return
-    run_later(_deliver, accounts, push.message, push.reminder)
-
-
-def _deliver(
-    accounts: set[UUID], message: PushMessage, reminder: bool = False
-) -> None:
-    """The background job: send `message` to the signed-in accounts among
-    `accounts`, and never raise.
-    """
+def deliver(push: Push) -> bool:
+    """Send `push`; False when it has to be tried again"""
     try:
-        send_to_accounts(
-            get_push_sender(), accounts, message, reminder=reminder
+        return send_to_accounts(
+            get_push_sender(), set(push.account_ids), push.message,
+            reminder=push.reminder,
         )
-    except Exception:  # noqa: BLE001 - see the module docstring
+    except Exception:  # noqa: BLE001 - the caller tries again later
         metrics.increment("push.failed")
         log.warning("Push notifications were not sent.", exc_info=True)
+        return False

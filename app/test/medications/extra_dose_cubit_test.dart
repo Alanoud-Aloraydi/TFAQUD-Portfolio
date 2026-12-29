@@ -1,7 +1,8 @@
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 import 'package:app/features/medications/domain/entities/extra_dose.dart';
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
@@ -117,7 +118,6 @@ class _ExtraDoses extends Fake implements MedicationsRepository {
   List<ExtraDose> history = <ExtraDose>[];
   final List<(DateTime, DateTime)> ranges = <(DateTime, DateTime)>[];
 
-  /// The month, counted from 0, from which the reads fail.
   int? failFrom;
 
   @override

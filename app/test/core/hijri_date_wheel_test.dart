@@ -8,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// Opens the wheel on 19 November 2026 (9 جمادى الآخرة 1448) and keeps
-/// what it confirms.
 Future<List<DateTime?>> _open(
   WidgetTester tester, {
   required bool offerCalendars,

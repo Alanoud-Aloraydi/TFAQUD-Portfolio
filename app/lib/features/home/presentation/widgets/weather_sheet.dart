@@ -1,17 +1,14 @@
 import 'dart:async';
 
-import 'package:app/app/services/weather/patient_weather.dart';
+import 'package:app/features/weather/domain/entities/patient_weather.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
+import 'package:app/core/utils/open_link.dart';
 import 'package:app/core/widgets/overlays/glass_menu_route.dart';
 import 'package:app/features/home/presentation/widgets/weather_icon.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-/// The weather's sheet: the weather large, then Apple's Weather mark and
-/// its data sources, which Apple asks to show with its weather. Both modes
-/// open this one sheet, so the mark is shown wherever the weather is.
 Future<void> showWeatherSheet(
   BuildContext context,
   PatientWeather weather,
@@ -43,7 +40,6 @@ Future<void> showWeatherSheet(
         const SizedBox(height: AppSpacing.xs),
         Text(condition, textAlign: TextAlign.center, style: text.bodyLarge),
         const SizedBox(height: AppSpacing.xl),
-        // Apple's Weather mark, and its data sources.
         Center(
           child: Image.network(
             dark ? weather.markDark : weather.markLight,
@@ -53,12 +49,7 @@ Future<void> showWeatherSheet(
         ),
         Center(
           child: TextButton(
-            onPressed: () => unawaited(
-              launchUrl(
-                Uri.parse(weather.legalPage),
-                mode: LaunchMode.externalApplication,
-              ),
-            ),
+            onPressed: () => unawaited(openLink(weather.legalPage)),
             child: Text(context.tr('weather.sources')),
           ),
         ),

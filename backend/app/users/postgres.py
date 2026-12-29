@@ -1,23 +1,22 @@
-"""The account store in PostgreSQL: accounts by phone number, and their
-names, birth date and city."""
-
-from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from app.database import db, transaction
-from app.errors import ServiceUnavailable
-from app.models import Account, CareCircle
-from app.users.store import User, UserStore
+from app.core.database import db, transaction
+from app.core.errors import ServiceUnavailable
+from app.legal.policy import POLICY_VERSION
+from app.models import Account, AccountIdentity, CareCircle
+from app.users.store import User, UserStore, email_taken, username_taken
 
 
 def as_user(account: Account) -> User:
-    """Keep API fields and compact IDs outside persistence."""
+    """Keep API fields and compact IDs outside persistence"""
     return User(
         id=account.id.hex,
-        phone=account.phone_number,
+        email=account.email,
+        username=account.username,
+        phone_number=account.phone_number,
         created_at=account.created_at,
         first_name=account.first_name,
         last_name=account.last_name,
@@ -25,34 +24,38 @@ def as_user(account: Account) -> User:
         app_mode=account.app_mode,
         birth_date=account.birth_date,
         city=account.city,
+        accepted_policy=account.policy_version,
     )
+
+
+def account_key(user_id: str) -> UUID | None:
+    try:
+        return UUID(user_id)
+    except (ValueError, TypeError, AttributeError):
+        return None
 
 
 _CREATION_ATTEMPTS = 3
 
 
 class PostgresUserStore(UserStore):
-    """Own one short transaction per existing account-store operation."""
+    """Own one short transaction per existing account-store operation"""
 
-    def get_or_create_by_phone(
-        self, phone: str, now: datetime
-    ) -> tuple[User, bool]:
-        """Use database uniqueness, including concurrent first sign-ins."""
-        # Insert the account, or find it when the number has one; another
-        # sign-in can make it in between, so a few tries.
+    def get_or_create_by_email(self, email, now):
+        """Use database uniqueness including concurrent first sign-ins"""
         with transaction():
             for _ in range(_CREATION_ATTEMPTS):
                 account = db.session.scalar(
                     insert(Account)
-                    .values(phone_number=phone, created_at=now)
-                    .on_conflict_do_nothing(index_elements=["phone_number"])
+                    .values(email=email, created_at=now)
+                    .on_conflict_do_nothing(index_elements=["email"])
                     .returning(Account)
                 )
                 if account is not None:
                     return as_user(account), True
                 account = db.session.scalar(
                     select(Account)
-                    .where(Account.phone_number == phone)
+                    .where(Account.email == email)
                     .with_for_update()
                 )
                 if account is not None:
@@ -61,58 +64,98 @@ class PostgresUserStore(UserStore):
                 "The account changed. Try signing in again."
             )
 
-    def get(self, user_id: str) -> User | None:
-        """Read a detached API value without leaking ORM state."""
-        try:
-            account_id = UUID(user_id)
-        except (ValueError, TypeError, AttributeError):
-            return None
+    def get(self, user_id):
+        """Read a detached API value without leaking ORM state"""
+        key = account_key(user_id)
+        return self._one(Account.id == key) if key else None
+
+    def find_by_username(self, username):
+        return self._one(Account.username == username)
+
+    def find_by_identity(self, provider, subject):
+        return self._one(Account.id == (
+            select(AccountIdentity.account_id)
+            .where(
+                AccountIdentity.provider == provider,
+                AccountIdentity.subject == subject,
+            )
+            .scalar_subquery()
+        ))
+
+    @staticmethod
+    def _one(condition) -> User | None:
         with transaction():
-            account = db.session.get(Account, account_id)
+            account = db.session.scalar(select(Account).where(condition))
             return as_user(account) if account else None
 
-    # Saves the profile of an account.
-    def update_profile(
-        self,
-        user_id: str,
-        first_name: str,
-        last_name: str,
-        display_name: str,
-        birth_date: date | None = None,
-        city: str | None = None,
-        time_zone: str | None = None,
-    ) -> User | None:
-        """Replace the complete name group in one transaction.
-
-        A birth date or city that is None keeps the saved one. `time_zone`
-        becomes the zone of the circle the account is the patient of.
-        """
-        # An id that is not a UUID is no account; the account is locked while
-        # its profile changes.
-        try:
-            account_id = UUID(user_id)
-        except (ValueError, TypeError, AttributeError):
-            return None
+    def link_identity(self, user_id, provider, subject, refresh_token):
         with transaction():
-            account = db.session.get(Account, account_id, with_for_update=True)
+            db.session.execute(
+                insert(AccountIdentity)
+                .values(
+                    provider=provider,
+                    subject=subject,
+                    account_id=UUID(user_id),
+                    refresh_token=refresh_token,
+                )
+                .on_conflict_do_nothing()
+            )
+
+    def identity_tokens(self, user_id):
+        with transaction():
+            return list(db.session.scalars(
+                select(AccountIdentity.refresh_token).where(
+                    AccountIdentity.account_id == UUID(user_id),
+                    AccountIdentity.refresh_token.is_not(None),
+                )
+            ))
+
+    def set_email(self, user_id, email):
+        with transaction():
+            account = self._locked(user_id)
+            if account is None or account.email or self._has(email=email):
+                raise email_taken()
+            account.email = email
+            db.session.flush()
+            return as_user(account)
+
+    def accept_policy(self, user_id, now):
+        with transaction():
+            account = self._locked(user_id)
             if account is None:
                 return None
-            account.first_name = first_name
-            account.last_name = last_name
-            account.display_name = display_name
-            # The birth date and city change only when sent (onboarding sends
-            # both, the account page the city alone).
-            if birth_date is not None:
-                account.birth_date = birth_date
-            if city is not None:
-                account.city = city
-            # The patient lives in their city: their circle's times follow
-            # its zone.
+            if account.policy_version != POLICY_VERSION:
+                account.policy_version = POLICY_VERSION
+                account.policy_accepted_at = now
+            db.session.flush()
+            return as_user(account)
+
+    def update_profile(self, user_id, *, time_zone=None, **changes):
+        with transaction():
+            account = self._locked(user_id)
+            if account is None:
+                return None
+            username = changes.get("username", account.username)
+            if username != account.username and self._has(username=username):
+                raise username_taken()
+            for field, value in changes.items():
+                setattr(account, field, value)
             if time_zone is not None:
                 db.session.execute(
                     update(CareCircle)
-                    .where(CareCircle.account_id == account_id)
+                    .where(CareCircle.account_id == account.id)
                     .values(time_zone=time_zone)
                 )
             db.session.flush()
             return as_user(account)
+
+    @staticmethod
+    def _locked(user_id: str) -> Account | None:
+        key = account_key(user_id)
+        return key and db.session.get(Account, key, with_for_update=True)
+
+    @staticmethod
+    def _has(**wanted) -> bool:
+        return db.session.scalar(
+            select(Account.id).filter_by(**wanted)
+        ) is not None

@@ -2,8 +2,6 @@ import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/widgets/pickers/ruler_picker.dart';
 import 'package:flutter/material.dart';
 
-/// A wheel turned on its side: its first number on the start side, the next
-/// ones toward the end. A wheel this large is flat, as a ruler is.
 class RulerWheel extends StatelessWidget {
   const RulerWheel({
     super.key,
@@ -13,7 +11,6 @@ class RulerWheel extends StatelessWidget {
     required this.onSelected,
   });
 
-  /// The width of one number on the ruler.
   static const double tickWidth = 14;
 
   final FixedExtentScrollController controller;
@@ -56,9 +53,6 @@ class RulerWheel extends StatelessWidget {
   }
 }
 
-/// The ruler as VoiceOver meets it: one slider that says what it sets and
-/// what the next and previous values are, with the ruler itself excluded,
-/// since a row of marks has nothing to read.
 class RulerSliderSemantics extends StatelessWidget {
   const RulerSliderSemantics({
     super.key,
@@ -93,7 +87,6 @@ class RulerSliderSemantics extends StatelessWidget {
   }
 }
 
-/// One mark: a long one with its words under it, or a short one between.
 class RulerTick extends StatelessWidget {
   const RulerTick({
     super.key,
@@ -119,7 +112,6 @@ class RulerTick extends StatelessWidget {
           color: major ? look.major : look.minor,
         ),
         const Spacer(),
-        // A number is wider than its mark: it overflows to both sides.
         SizedBox(
           height: 18 * scale,
           child: label != null

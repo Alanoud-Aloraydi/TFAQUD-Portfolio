@@ -5,9 +5,6 @@ import 'package:app/core/widgets/loading/skeleton_line.dart';
 import 'package:app/core/widgets/loading/skeleton_page.dart';
 import 'package:flutter/material.dart';
 
-/// A form section as `FormGroup` draws it: a header line, then a white card
-/// of [rows] rows, each a short label in the label column and a value.
-/// [header] false leaves the header out, as for a field on its own.
 class SkeletonFormGroup extends StatelessWidget {
   const SkeletonFormGroup({super.key, this.rows = 3, this.header = true});
 
@@ -67,7 +64,6 @@ class SkeletonFormGroup extends StatelessWidget {
   }
 }
 
-/// The large title of a tab, and the line under it when [subtitle].
 class SkeletonLargeTitle extends StatelessWidget {
   const SkeletonLargeTitle({
     super.key,

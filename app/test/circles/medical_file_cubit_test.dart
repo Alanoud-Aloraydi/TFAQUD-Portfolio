@@ -1,8 +1,10 @@
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/emergency_contact.dart';
 import 'package:app/features/circles/domain/entities/medical_file.dart';
@@ -15,7 +17,6 @@ import 'package:multiple_result/multiple_result.dart';
 
 import '../support/circles_fakes.dart';
 
-/// The file of Noura with [count] contacts.
 MedicalFile _fileWithContacts(int count) =>
     CirclesFakeRepository.nouraFile.copyWith(
       contacts: <EmergencyContact>[
@@ -35,12 +36,15 @@ void main() {
 
   setUp(() {
     circles = CirclesFakeRepository();
-    cubit = MedicalFileCubit(CirclesUseCase(circles), 'circle-1');
+    cubit = MedicalFileCubit(
+      MedicalFileUseCase(circles),
+      CirclesUseCase(circles),
+      'circle-1',
+    );
   });
 
   tearDown(() => cubit.close());
 
-  /// Opens the form for a new contact and fills it.
   void fillNewContact({
     String relation = 'wife',
     String name = 'سلمى',
@@ -52,7 +56,6 @@ void main() {
     cubit.phoneChanged(phone);
   }
 
-  /// Lets a read that the cubit started without waiting for finish.
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
   group('reading the file', () {
@@ -161,6 +164,7 @@ void main() {
 
     test('no form opens before the file is read', () {
       final MedicalFileCubit early = MedicalFileCubit(
+        MedicalFileUseCase(circles),
         CirclesUseCase(circles),
         'circle-1',
       );

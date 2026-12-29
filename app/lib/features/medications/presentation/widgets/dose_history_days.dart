@@ -1,5 +1,5 @@
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/localization/medication_format.dart';
-import 'package:app/core/media/person_photo_editor.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
@@ -19,8 +19,6 @@ import 'package:app/features/medications/presentation/widgets/extra_dose_lines.d
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// [entries], newest first, under the date of their day: the doses of the
-/// dose times and the extra doses, each in the same card.
 class DoseHistoryDays extends StatelessWidget {
   const DoseHistoryDays({
     super.key,
@@ -30,7 +28,6 @@ class DoseHistoryDays extends StatelessWidget {
 
   final List<DoseHistoryEntry> entries;
 
-  /// Needed to show who recorded each dose.
   final String circleId;
 
   @override
@@ -81,9 +78,6 @@ class DoseHistoryDays extends StatelessWidget {
   }
 }
 
-/// One dose in a medicine's history, read as one sentence: its time right
-/// above the medicine with its strength and dose beside the name, and in
-/// the corner what became of it with who recorded it, as on «جدول اليوم».
 class DoseOccurrenceCard extends StatelessWidget {
   const DoseOccurrenceCard({
     super.key,
@@ -93,7 +87,6 @@ class DoseOccurrenceCard extends StatelessWidget {
 
   final DoseOccurrence occurrence;
 
-  /// Needed to show who recorded it; null hides that line.
   final String? circleId;
 
   @override
@@ -133,15 +126,11 @@ class DoseOccurrenceCard extends StatelessWidget {
   }
 }
 
-/// An extra dose in «سجل الجرعات», drawn as the other doses are: the time
-/// it was taken above the medicine with its strength and dose, and in the
-/// corner «إضافية» with who recorded it.
 class ExtraDoseCard extends StatelessWidget {
   const ExtraDoseCard({super.key, required this.entry, this.circleId});
 
   final ExtraDoseEntry entry;
 
-  /// Needed to show who recorded it; null hides that line.
   final String? circleId;
 
   @override
@@ -163,14 +152,11 @@ class ExtraDoseCard extends StatelessWidget {
   );
 }
 
-/// The corner of an extra dose in the history, where the other doses say
-/// what became of them: «إضافية», with who recorded it centred under it.
 class ExtraDoseOutcome extends StatelessWidget {
   const ExtraDoseOutcome({super.key, required this.dose, this.circleId});
 
   final ExtraDose dose;
 
-  /// Needed to show who recorded it; null leaves the pill alone.
   final String? circleId;
 
   @override
@@ -186,7 +172,7 @@ class ExtraDoseOutcome extends StatelessWidget {
         if ((circleId, name) case (final String circle, final String who))
           RecorderLine(
             name: who,
-            photoPath: personPhotoPath(circle, dose.recordedByAccountId),
+            photo: PhotoRef.person(circle, dose.recordedByAccountId),
             avatarCode: dose.recordedByAvatarCode,
             large: true,
           ),
@@ -195,15 +181,11 @@ class ExtraDoseOutcome extends StatelessWidget {
   }
 }
 
-/// The words of a dose in the history: its time right above the medicine,
-/// whose strength and dose sit beside its name in small pills, then the
-/// note, then how late it was taken or why it was skipped.
 class DoseOccurrenceLines extends StatelessWidget {
   const DoseOccurrenceLines({super.key, required this.occurrence, this.status});
 
   final DoseOccurrence occurrence;
 
-  /// Its pill as «جدول اليوم» says it; null while nobody recorded it.
   final DoseRowStatus? status;
 
   @override
@@ -242,9 +224,6 @@ class DoseOccurrenceLines extends StatelessWidget {
   }
 }
 
-/// The small lines under a recorded dose of the history, the words
-/// «جدول اليوم» uses: how long after its time it was taken, and why a
-/// skipped dose was not taken.
 List<Widget> doseHistoryNotes(
   BuildContext context,
   DoseRecord record,
@@ -253,7 +232,7 @@ List<Widget> doseHistoryNotes(
   final TextStyle? small = Theme.of(context).textTheme.bodySmall;
   return <Widget>[
     if (status.lateBy case final String lateBy) Text(lateBy, style: small),
-    if (record.outcome == DoseOutcome.skipped && record.skipReasonCode != null)
+    if (record.outcome == DoseOutcome.skipped && record.skipReason != null)
       Text(
         context.tr(
           'medications.skip_reason_line',

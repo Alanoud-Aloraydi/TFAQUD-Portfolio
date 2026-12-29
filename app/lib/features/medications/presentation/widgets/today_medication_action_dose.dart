@@ -4,7 +4,6 @@ import 'package:app/core/localization/duration_text.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
-import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/core/utils/schedule_day.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
@@ -15,9 +14,6 @@ import 'package:app/features/medications/presentation/widgets/today_medication_v
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The dose «اليوم» asks about: its photo, what it is, when it is due and
-/// how long is left, and the buttons that answer it once it can be
-/// recorded.
 class TodayMedicationActionDose extends StatelessWidget {
   const TodayMedicationActionDose({
     super.key,
@@ -29,7 +25,6 @@ class TodayMedicationActionDose extends StatelessWidget {
   final DoseOccurrence occurrence;
   final String circleId;
 
-  /// Passed on to the medicine's page.
   final bool canManage;
 
   @override
@@ -61,8 +56,6 @@ class TodayMedicationActionDose extends StatelessWidget {
   }
 }
 
-/// The warm frame «اليوم» draws around the dose it is asking about, so the
-/// one task that wants an answer is told apart from the day's list.
 class TodayDoseFrame extends StatelessWidget {
   const TodayDoseFrame({super.key, required this.children});
 
@@ -85,9 +78,6 @@ class TodayDoseFrame extends StatelessWidget {
   }
 }
 
-/// Shows the planned time and the medicine's own missed-dose boundary of
-/// an unrecorded dose; [now] is the patient's wall time
-/// ([PatientClock.now]).
 class TodayDoseWindow extends StatelessWidget {
   const TodayDoseWindow({
     super.key,
@@ -139,8 +129,6 @@ class TodayDoseWindow extends StatelessWidget {
   }
 }
 
-/// How much of a dose's window is left, as a capsule that empties from the
-/// start side. [remaining] is between 0 and 1.
 class DoseWindowBar extends StatelessWidget {
   const DoseWindowBar({super.key, required this.remaining});
 

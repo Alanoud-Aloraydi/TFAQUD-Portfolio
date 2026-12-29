@@ -1,17 +1,10 @@
-/// The Umm al-Qura calendar, the official calendar of Saudi Arabia, from
-/// 1 Muharram 1343 (1 August 1924) to the end of 1500 (16 November 2077),
-/// as its authority published it, a few odd months before 1365 included.
 library;
 
-/// The first month's start, as a reduced Julian day (the Julian day less
-/// 2400000).
 const int _firstStart = 23999;
 
-/// Months before 1 Muharram 1343, counted from 1 Muharram 1.
 const int monthsBeforeTable = 16104;
 
-// One character a month from 1343 on: its length less 20, mod 10
-// («9» is 29, «0» 30, «8» 28, «1» 31).
+// One character a month from 1343 on holding its length less 20 mod 10
 const String _lengths =
     '090090008000990909090909090919080090990090099009990090090099090909009918'
     '090909000810909099090090090909990090090909090909090090900990909090090909'
@@ -41,8 +34,6 @@ const String _lengths =
     '099090990090009909909090009090990909000909099090900900990909090900909090'
     '909090909009009909909000';
 
-/// The reduced Julian day each month of the table starts on, and one past
-/// its last month.
 final List<int> monthStarts = _decode();
 
 List<int> _decode() {

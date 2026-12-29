@@ -1,4 +1,3 @@
-/// The measurement plans of one circle, their ranges, tasks and readings.
 abstract final class MeasurementEndpoints {
   static String measurementPlans(String circleId) =>
       '/circles/$circleId/measurement-plans';
@@ -17,7 +16,6 @@ abstract final class MeasurementEndpoints {
   static String measurementFirstReading(String circleId) =>
       '${measurementReadings(circleId)}/first';
 
-  /// One task: a version's reading [time] («HH:mm») on [scheduledOn].
   static String measurementRecord(
     String circleId,
     String versionId,

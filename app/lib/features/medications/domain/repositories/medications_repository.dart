@@ -4,7 +4,6 @@ import 'package:app/features/medications/domain/entities/extra_dose.dart';
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-/// The medicine operations the application needs, whatever provides them.
 abstract class MedicationsRepository {
   Future<Result<List<MedicationPlan>, Failure>> getPlans(String circleId);
   Future<Result<MedicationPlan, Failure>> getPlan(
@@ -42,7 +41,6 @@ abstract class MedicationsRepository {
     DoseRecordDraft record,
   );
 
-  /// «سجّل جرعة الآن»: always one more dose, never a scheduled one.
   Future<Result<ExtraDose, Failure>> recordExtraDose(
     String circleId,
     ExtraDoseDraft draft,

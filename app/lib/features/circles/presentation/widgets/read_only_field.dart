@@ -2,9 +2,6 @@ import 'package:app/core/widgets/layout/inset_field_row.dart';
 import 'package:app/core/widgets/layout/inset_group.dart';
 import 'package:flutter/material.dart';
 
-/// A field the person cannot change, in the design system's form row: the
-/// small label on the right, the value after it, and a small note at the end
-/// that says where the value comes from ("من حسابك", "حدده صاحب الطلب").
 class ReadOnlyField extends StatelessWidget {
   const ReadOnlyField({
     super.key,
@@ -16,7 +13,6 @@ class ReadOnlyField extends StatelessWidget {
   final String label;
   final String note;
 
-  /// The value, or a spinner or a retry link while it loads.
   final Widget child;
 
   @override

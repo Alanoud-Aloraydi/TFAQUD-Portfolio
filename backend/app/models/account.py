@@ -1,8 +1,3 @@
-"""An account and how it signs in: the `account` table (one row per
-phone-verified person), its sign-ins (`account_session`), and the requests
-for a sign-in code with each SMS sent for them (`otp_request`,
-`otp_send`)."""
-
 from datetime import date, datetime
 from uuid import UUID
 
@@ -17,24 +12,27 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import db
+from app.core.database import db
 
 
 class Account(db.Model):
-    """The ``account`` table: one row per phone-verified person.
-
-    Created at the first sign-in with the phone number only; onboarding then
-    fills the names, birth date and city through PUT
-    /api/v1/accounts/me/profile. The names are all null or all set, with the
-    lengths the API checks (``profile_names``). Caring for a circle is a
-    separate membership row, not a column here.
-    """
+    """The ``account`` table: one row per person known by a verified email"""
 
     __tablename__ = "account"
     __table_args__ = (
         CheckConstraint(
             "phone_number ~ '^\\+[1-9][0-9]{1,14}$'",
             name="phone_format",
+        ),
+        CheckConstraint(
+            "email = lower(email) AND email LIKE '%_@_%'", name="email"
+        ),
+        CheckConstraint(
+            "username ~ '^[a-z][a-z0-9_.]{2,19}$'", name="username"
+        ),
+        CheckConstraint(
+            "(policy_version IS NULL) = (policy_accepted_at IS NULL)",
+            name="policy_acceptance",
         ),
         CheckConstraint(
             "app_mode IN ('detailed', 'simplified')",
@@ -71,7 +69,17 @@ class Account(db.Model):
         primary_key=True,
         server_default=text("gen_random_uuid()"),
     )
-    phone_number: Mapped[str] = mapped_column(Text, unique=True)
+    email: Mapped[str | None] = mapped_column(
+        Text,
+        unique=True,
+        comment="Null only for an account from before emails.",
+    )
+    username: Mapped[str | None] = mapped_column(
+        Text, unique=True, comment="Null until onboarding saves the profile."
+    )
+    phone_number: Mapped[str | None] = mapped_column(
+        Text, comment="For calls from the circle; nobody verified it."
+    )
     first_name: Mapped[str | None] = mapped_column(
         Text,
         comment="Null until onboarding saves the profile.",
@@ -83,9 +91,6 @@ class Account(db.Model):
         Text,
         comment="Null until the account first joins care.",
     )
-    # Asked once at onboarding, so a circle for the person's own care needs
-    # only its name. A circle copies them into its patient when it is
-    # created.
     birth_date: Mapped[date | None] = mapped_column(
         comment=(
             "Null for an account made before onboarding asked; required once "
@@ -93,24 +98,55 @@ class Account(db.Model):
         ),
     )
     city: Mapped[str | None] = mapped_column(Text)
+    policy_version: Mapped[str | None] = mapped_column(
+        Text, comment="The privacy policy the person agreed to last."
+    )
+    policy_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=text("now()"),
     )
 
 
-class AccountSession(db.Model):
-    """One independently revocable sign-in; only refresh hashes are stored.
+class AccountIdentity(db.Model):
+    """The ``account_identity`` table: a Google or Apple sign-in"""
 
-    It has no end date: it lasts until `revoked_at` is set (sign-out, the
-    account deleted, or the app deleted from the phone).
-    """
+    __tablename__ = "account_identity"
+    __table_args__ = (
+        CheckConstraint("provider IN ('google', 'apple')", name="provider"),
+    )
+
+    provider: Mapped[str] = mapped_column(Text, primary_key=True)
+    subject: Mapped[str] = mapped_column(Text, primary_key=True)
+    account_id: Mapped[UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), index=True
+    )
+    refresh_token: Mapped[str | None] = mapped_column(
+        Text, comment="Apple's; ends that sign-in when the account goes."
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class AccountSession(db.Model):
+    """One independently revocable sign-in; only refresh hashes are stored"""
 
     __tablename__ = "account_session"
     __table_args__ = (
         CheckConstraint("revoked_at >= created_at", name="revocation_order"),
+        Index(
+            "ix_account_session_revoked_at", "revoked_at",
+            postgresql_where=text("revoked_at IS NOT NULL"),
+        ),
         CheckConstraint(
             "refresh_token_hash ~ '^[0-9a-f]{64}$'", name="refresh_hash"
+        ),
+        CheckConstraint(
+            "previous_refresh_hash ~ '^[0-9a-f]{64}$'",
+            name="previous_refresh_hash",
         ),
     )
 
@@ -119,35 +155,26 @@ class AccountSession(db.Model):
         ForeignKey("account.id", ondelete="CASCADE"), index=True
     )
     refresh_token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    previous_refresh_hash: Mapped[str | None] = mapped_column(
+        Text, unique=True, comment="Works until the current token is used."
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # Null while the sign-in is live.
     revoked_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
-    # The OneSignal subscription of the phone this sign-in is on, which its
-    # app sends after signing in (PUT /accounts/me/push-subscription). When
-    # OneSignal reports that phone's app deleted, the sign-in ends
-    # (app/push/notify.py). One phone belongs to one sign-in at a time.
     push_subscription_id: Mapped[UUID | None] = mapped_column(unique=True)
-    # Whether the app on that phone leaves the reminders at the tasks'
-    # times to the server (app/push/reminders.py), as it asks with
-    # its subscription; false for an app from before, which sets its own.
     server_reminders: Mapped[bool] = mapped_column(
         default=False, server_default=false()
     )
 
 
 class OtpRequest(db.Model):
-    """The ``otp_request`` table: one request for a sign-in code to a phone.
-
-    The application counts wrong codes; the provider owns the code itself.
-    Kept 30 days (`app.push.scheduled.purge_old_rows`).
-    """
+    """The ``otp_request`` table: one request for a sign-in code by email"""
 
     __tablename__ = "otp_request"
     __table_args__ = (
         CheckConstraint(
-            "phone_number ~ '^\\+[1-9][0-9]{1,14}$'", name="phone_format"
+            "code_hash ~ '^[0-9a-f]{64}$'", name="code_hash"
         ),
         CheckConstraint("wrong_try_count >= 0", name="wrong_try_count"),
         CheckConstraint(
@@ -162,16 +189,21 @@ class OtpRequest(db.Model):
         ),
         CheckConstraint("expires_at > created_at", name="expiry_order"),
         Index(
-            "uq_otp_request_phone_number_pending",
-            "phone_number",
+            "uq_otp_request_email_pending",
+            "email",
             unique=True,
             postgresql_where=text("status = 'pending'"),
         ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
-    phone_number: Mapped[str] = mapped_column(Text, index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    email: Mapped[str] = mapped_column(Text, index=True)
+    code_hash: Mapped[str | None] = mapped_column(
+        Text, comment="Of the last code sent; null until one is."
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), index=True
+    )
     expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         comment="Null until the first code is sent.",
@@ -184,8 +216,6 @@ class OtpRequest(db.Model):
 
 
 class OtpSend(db.Model):
-    """The ``otp_send`` table: one SMS reserved, sent or failed, so a quota
-    holds even when the provider's answer is uncertain."""
 
     __tablename__ = "otp_send"
     __table_args__ = (
@@ -211,8 +241,5 @@ class OtpSend(db.Model):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(Text, server_default="reserved")
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Who asked: the app's install id (X-Device-Id) and the network address,
-    # for the caps of one device and one IP (see app.auth.otp_store); null
-    # when the app or the network did not tell.
     device_id: Mapped[str | None] = mapped_column(Text)
     client_ip: Mapped[str | None] = mapped_column(Text)

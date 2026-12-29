@@ -1,8 +1,6 @@
 import 'package:app/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 
-/// Colours and timing of a tab bar that is transparent at rest and dark only
-/// while a finger is on it. Ink and white give 14:1 contrast in both states.
 abstract class AppTabBarStyle {
   AppTabBarStyle._();
 

@@ -5,8 +5,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// Asks for a time of day in a glass sheet of 12-hour wheels; null when the
-/// sheet is dismissed.
 Future<TimeOfDay?> showTafaqodTimeSheet(
   BuildContext context, {
   required String title,
@@ -74,8 +72,6 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
   }
 }
 
-/// One wheel of the time picker sheet. It owns its scroll controller so a
-/// rebuild of the sheet never resets the wheel, and releases it on dispose.
 class TimeWheel extends StatefulWidget {
   const TimeWheel({
     super.key,

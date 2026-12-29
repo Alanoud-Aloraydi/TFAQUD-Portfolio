@@ -1,4 +1,5 @@
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
@@ -19,8 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The visit page once everything it needs has arrived: the appointment it
-/// belongs to, its written paper, its recording, and what can be changed.
 Widget visitBody(
   BuildContext context,
   CareAppointment appointment,
@@ -61,7 +60,6 @@ Widget visitBody(
   );
 }
 
-/// «إضافة موعد متابعة»: starts a new appointment in the same circle.
 Widget visitFollowUpButton(BuildContext context) => OutlinedButton.icon(
   onPressed: () => context.push<bool>(
     CareItemRoutes.newAppointment(context.read<VisitCubit>().circleId),
@@ -70,8 +68,6 @@ Widget visitFollowUpButton(BuildContext context) => OutlinedButton.icon(
   label: Text(context.tr('appointments.add_follow_up_appointment')),
 );
 
-/// The first block of the visit page: what the appointment was, when it
-/// was, and where it was with whom.
 Widget visitHeading(BuildContext context, CareAppointment appointment) {
   final String day = appointmentDate(context, appointment.scheduledOn);
   final String clock = clockText(appointment.time);
@@ -102,7 +98,6 @@ Widget visitHeading(BuildContext context, CareAppointment appointment) {
   );
 }
 
-/// The recording a visit paper carries: play or stop it, and how long it is.
 Widget visitAudioRow(BuildContext context, VisitState state) => Material(
   color: AppSemanticColors.surfaceContent,
   borderRadius: BorderRadius.circular(AppRadius.m),
@@ -133,8 +128,6 @@ Widget visitAudioRow(BuildContext context, VisitState state) => Material(
   ),
 );
 
-/// The still waveform beside the play button: 28 bars of fixed heights,
-/// a picture of a recording rather than a reading of one.
 Widget visitAudioBars() => Expanded(
   child: Row(
     children: [
@@ -153,8 +146,6 @@ Widget visitAudioBars() => Expanded(
   ),
 );
 
-/// What only someone who may change the visit sees: the two buttons, and
-/// the ways out of a recording that is running or already saved.
 List<Widget> visitManageActions(
   BuildContext context, {
   required VisitState state,
@@ -174,7 +165,6 @@ List<Widget> visitManageActions(
     ),
 ];
 
-/// Asks before throwing the recording away, because it cannot come back.
 Future<void> removeVisitAudio(BuildContext context) async {
   final remove = await showAppAlert<bool>(
     context,
@@ -193,7 +183,6 @@ Future<void> removeVisitAudio(BuildContext context) async {
   }
 }
 
-/// The pair of wide buttons under a visit paper: «تعديل» and the recorder.
 Widget visitManageButtons(
   BuildContext context,
   VisitState state,
@@ -232,7 +221,6 @@ Widget visitManageButtons(
   ],
 );
 
-/// «4:05» for a length in [seconds], and «--:--» when there is none yet.
 String visitDuration(int? seconds) {
   if (seconds == null) return '--:--';
   return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';

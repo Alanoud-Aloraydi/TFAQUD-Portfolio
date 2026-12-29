@@ -1,1 +1,1 @@
-"""Measurement plan and reading operations."""
+"""Measurement plan and reading operations"""

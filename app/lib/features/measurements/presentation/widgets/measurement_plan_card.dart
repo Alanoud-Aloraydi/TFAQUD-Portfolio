@@ -1,4 +1,4 @@
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/localization/medication_format.dart';
@@ -26,9 +26,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// One measurement plan as a plan card: its kind and status with the
-/// pencil, a change waiting for later, and «تفاصيل القياس» with its times,
-/// days, normal range, who added or changed it, and stopping it.
 class MeasurementPlanCard extends StatelessWidget {
   const MeasurementPlanCard({
     super.key,
@@ -52,8 +49,6 @@ class MeasurementPlanCard extends StatelessWidget {
         measurementKindTitle(context, plan.kind),
         style: Theme.of(context).textTheme.titleMedium,
       ),
-      // With one reading its condition sits under the name; with several,
-      // each condition is beside its time below.
       subtitle: condition == null
           ? null
           : Text(context.tr('measurements.condition.$condition')),
@@ -64,8 +59,6 @@ class MeasurementPlanCard extends StatelessWidget {
         planId: plan.id,
       ),
       status: PlanStatusBadge(plan.statusOn(today)),
-      // The times, days and normal range are in «تفاصيل القياس», so the
-      // closed card is only what tells the plans apart.
       body: <Widget>[
         if (plan.pendingVersion case final MeasurementVersion pending)
           MeasurementPlanPendingNote(pending: pending),
@@ -82,8 +75,6 @@ class MeasurementPlanCard extends StatelessWidget {
   }
 }
 
-/// The pencil of a measurement plan card, to its form; none for someone who
-/// cannot manage the plans.
 EditAction? measurementPlanEditAction(
   BuildContext context, {
   required bool canManage,
@@ -97,11 +88,6 @@ EditAction? measurementPlanEditAction(
       )
     : null;
 
-/// What a measurement plan card opens, in groups: «الجدول» (each time in
-/// bold with its meal state, and the days), «المعدل الطبيعي» of its
-/// readings, «عن القياس» (when a reading counts as missed), «الأشخاص» (who
-/// added and last changed it, with their pictures), and «إيقاف الخطة» in
-/// red for a manager.
 List<Widget> measurementPlanDetails(
   BuildContext context, {
   required String circleId,
@@ -136,8 +122,6 @@ List<Widget> measurementPlanDetails(
   ];
 }
 
-/// Asks to confirm, then stops [plan] and says how it went. [context] must
-/// stay mounted while the answer is awaited.
 Future<void> stopMeasurementPlan(
   BuildContext context,
   MeasurementPlan plan,
@@ -167,10 +151,6 @@ Future<void> stopMeasurementPlan(
   AppToast.show(context, errorKey, kind: ToastKind.error);
 }
 
-/// «المعدل الطبيعي» of a plan's readings, from the section's
-/// [MeasurementRangesCubit]: one line per range (glucose: per meal state
-/// its times use). Nothing while the ranges load or fail; the reading
-/// sheet shows them too.
 class MeasurementPlanRanges extends StatelessWidget {
   const MeasurementPlanRanges({super.key, required this.plan});
 
@@ -216,8 +196,6 @@ class MeasurementPlanRanges extends StatelessWidget {
   }
 }
 
-/// «الجدول» of a measurement plan: each time in bold with its meal state,
-/// and the days.
 class MeasurementPlanSchedule extends StatelessWidget {
   const MeasurementPlanSchedule({super.key, required this.version});
 

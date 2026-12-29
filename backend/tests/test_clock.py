@@ -1,11 +1,9 @@
-"""The patient's zone rules in `app.clock`, with real DST."""
-
 from datetime import date, datetime, time, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
 
-from app.clock import (
+from app.core.clock import (
     DEFAULT_ZONE,
     as_utc,
     is_zone,
@@ -31,7 +29,6 @@ AUCKLAND = SimpleNamespace(time_zone="Pacific/Auckland")
         ("", False),
         ("Mars/Olympus", False),
         ("../etc/passwd", False),
-        # A folder of the zone database, not a zone.
         ("America", False),
     ],
 )
@@ -40,7 +37,6 @@ def test_only_iana_zones_are_zones(name, known):
 
 
 def test_the_day_is_the_patients_own():
-    """One instant is three different days for three patients."""
     now = datetime(2026, 10, 15, 22, 30, tzinfo=timezone.utc)
 
     assert patient_today(LONDON, now) == date(2026, 10, 15)
@@ -50,8 +46,6 @@ def test_the_day_is_the_patients_own():
 
 
 def test_a_dose_keeps_its_wall_clock_time_across_dst():
-    """08:00 in London is 07:00 UTC in summer and 08:00 UTC in winter;
-    a fixed offset would move it by an hour on one side."""
     before = local_moment(date(2026, 3, 28), time(8), patient_zone(LONDON))
     after = local_moment(date(2026, 3, 29), time(8), patient_zone(LONDON))
 
@@ -61,7 +55,6 @@ def test_a_dose_keeps_its_wall_clock_time_across_dst():
 
 
 def test_a_time_skipped_by_dst_lands_an_hour_later():
-    """01:30 does not exist in London on 29 March 2026."""
     moment = local_moment(date(2026, 3, 29), time(1, 30), patient_zone(LONDON))
 
     assert moment == datetime(2026, 3, 29, 1, 30, tzinfo=timezone.utc)
@@ -69,8 +62,6 @@ def test_a_time_skipped_by_dst_lands_an_hour_later():
 
 
 def test_minutes_after_a_dose_are_real_minutes_in_the_repeated_hour():
-    """01:30 on 25 October 2026 happens twice in London; the dose is the
-    first one, and it is missed 30 real minutes later, not 90."""
     scheduled = local_moment(
         date(2026, 10, 25), time(1, 30), patient_zone(LONDON)
     )
@@ -95,7 +86,6 @@ def test_latest_today_is_the_day_at_utc_plus_14():
 
 
 def test_a_sent_time_is_saved_as_the_same_instant_in_utc():
-    """A phone's `+03:00` becomes the UTC the database reads back."""
     sent = datetime(2026, 11, 11, 0, 18, tzinfo=timezone(timedelta(hours=3)))
     saved = as_utc(sent)
     assert saved == sent

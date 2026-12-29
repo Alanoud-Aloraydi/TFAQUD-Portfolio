@@ -1,43 +1,47 @@
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
-import 'package:app/core/utils/saudi_mobile.dart';
+import 'package:app/core/widgets/forms/field_with_error.dart';
+import 'package:app/core/widgets/forms/phone_field.dart';
 import 'package:app/core/widgets/forms/picker_field.dart';
+import 'package:app/core/widgets/forms/username_field.dart';
 import 'package:app/core/widgets/layout/info_row.dart';
 import 'package:app/core/widgets/layout/inset_text.dart';
 import 'package:app/core/widgets/layout/settings_icon_tile.dart';
 import 'package:app/features/account/presentation/widgets/account_name_fields.dart';
+import 'package:app/features/account/presentation/widgets/account_names.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The editor's form: the first, last and display names, each a row with
-/// «هذا الحقل مطلوب» under it when left empty, the display name's help, the
-/// city and the phone number read-only.
 class AccountEditFields extends StatelessWidget {
   const AccountEditFields({
     super.key,
-    required this.first,
-    required this.last,
-    required this.display,
+    required this.names,
     required this.city,
     required this.onCity,
-    required this.phoneNumber,
-    required this.requiredError,
+    required this.username,
+    required this.phone,
+    required this.email,
+    required this.errorKey,
     required this.onChanged,
   });
 
-  final TextEditingController first;
-  final TextEditingController last;
-  final TextEditingController display;
+  final AccountNames names;
   final String? city;
 
-  /// Opens the city sheet.
   final VoidCallback onCity;
-  final String phoneNumber;
+  final TextEditingController username;
+  final TextEditingController phone;
+  final String? email;
 
-  /// The error under a name: «هذا الحقل مطلوب» when it is left empty.
-  final String? Function(TextEditingController name) requiredError;
+  final String? errorKey;
 
-  /// Called when any of the names is typed in.
+  /// The messages shown under a field of this page
+  static const Set<String> fieldErrors = <String>{
+    'account.username_invalid',
+    'account.username_taken',
+    'auth.phone_hint',
+  };
+
   final VoidCallback onChanged;
 
   @override
@@ -47,17 +51,10 @@ class AccountEditFields extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AccountNameFields(
-            first: first,
-            last: last,
-            display: display,
-            requiredError: requiredError,
-            onChanged: onChanged,
-          ),
+          AccountNameFields(names: names, onChanged: onChanged),
           const SizedBox(height: AppSpacing.labelGap),
           InsetText.note(context.tr('account.display_name_help')),
           const SizedBox(height: AppSpacing.lg),
-          // The weather of «اليوم» is this city's.
           PickerField(
             label: context.tr('circles.city'),
             hint: context.tr('circles.city_hint'),
@@ -66,29 +63,44 @@ class AccountEditFields extends StatelessWidget {
             onTap: onCity,
           ),
           const SizedBox(height: AppSpacing.lg),
-          AccountPhoneSection(phoneNumber: phoneNumber),
+          UsernameField(
+            controller: username,
+            onChanged: (_) => onChanged(),
+            error:
+                fieldError(context, errorKey, 'account.username_invalid') ??
+                fieldError(context, errorKey, 'account.username_taken'),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          PhoneField(
+            controller: phone,
+            label: context.tr('account.phone_optional'),
+            autofocus: false,
+            onChanged: (_) => onChanged(),
+            error: fieldError(context, errorKey, 'auth.phone_hint'),
+          ),
+          const SizedBox(height: AppSpacing.labelGap),
+          InsetText.note(context.tr('account.phone_help')),
+          if (email case final String email) ...<Widget>[
+            const SizedBox(height: AppSpacing.lg),
+            AccountEmailSection(email: email),
+          ],
         ],
       ),
     );
   }
 }
 
-/// The verified phone number, shown but not editable.
-class AccountPhoneSection extends StatelessWidget {
-  const AccountPhoneSection({super.key, required this.phoneNumber});
+class AccountEmailSection extends StatelessWidget {
+  const AccountEmailSection({super.key, required this.email});
 
-  final String phoneNumber;
+  final String email;
 
   @override
   Widget build(BuildContext context) {
     return SettingsSection(
-      title: context.tr('account.phone'),
+      title: context.tr('account.email'),
       children: [
-        InfoRow(
-          label: context.tr('account.phone'),
-          value: SaudiMobile.display(phoneNumber),
-          ltr: true,
-        ),
+        InfoRow(label: context.tr('account.email'), value: email, ltr: true),
       ],
     );
   }

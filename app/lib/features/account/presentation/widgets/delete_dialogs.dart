@@ -5,9 +5,6 @@ import 'package:app/features/circles/domain/entities/account_summary.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// Asks the question of the delete flow that [cubit] is waiting on, and
-/// gives the answer back to it. [confirm] asks the first question; a mode
-/// can ask it its own way.
 Future<void> answerDeletePrompt(
   BuildContext context,
   AccountCubit cubit,
@@ -42,8 +39,6 @@ Future<void> answerDeletePrompt(
   }
 }
 
-/// The account is the patient of a circle: delete it with the account, or keep
-/// it. Null when the person stopped.
 Future<PatientChoice?> showPatientChoiceDialog(BuildContext context) {
   return showAppAlert<PatientChoice>(
     context,
@@ -65,7 +60,6 @@ Future<PatientChoice?> showPatientChoiceDialog(BuildContext context) {
   );
 }
 
-/// "Delete your account?" True when the person agreed.
 Future<bool?> showDeleteConfirmDialog(BuildContext context) {
   return confirmDestructive(
     context,
@@ -75,8 +69,6 @@ Future<bool?> showDeleteConfirmDialog(BuildContext context) {
   );
 }
 
-/// The account is the only manager of a circle: delete those circles too, or
-/// stop. True when the person agreed.
 Future<bool?> showLastManagerDialog(BuildContext context) {
   return confirmDestructive(
     context,
@@ -86,8 +78,6 @@ Future<bool?> showLastManagerDialog(BuildContext context) {
   );
 }
 
-/// "Cancel this request?" asked of the person who sent it. True when they
-/// agreed.
 Future<bool?> showCancelRequestDialog(BuildContext context) {
   return confirmDestructive(
     context,
@@ -98,8 +88,6 @@ Future<bool?> showCancelRequestDialog(BuildContext context) {
   );
 }
 
-/// A question with two answers, the yes in the red of a destructive action:
-/// the title, body and button words are keys. True when the person said yes.
 Future<bool?> confirmDestructive(
   BuildContext context, {
   required String title,
@@ -113,8 +101,6 @@ Future<bool?> confirmDestructive(
     message: context.tr(body),
     actions: <AppAlertAction<bool>>[
       AppAlertAction<bool>(label: context.tr(no), value: false),
-      // Each of these deletes or cancels for good: the red of a
-      // destructive action.
       AppAlertAction<bool>(
         label: context.tr(yes),
         value: true,

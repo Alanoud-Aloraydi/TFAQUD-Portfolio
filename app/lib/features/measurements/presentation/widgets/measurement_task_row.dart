@@ -1,6 +1,6 @@
-import 'package:app/core/localization/arabic_names.dart';
-import 'package:app/core/media/person_photo_editor.dart';
 import 'package:app/core/reminders/shared_snooze.dart';
+import 'package:app/core/media/photo_ref.dart';
+import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/core/theme/care_visuals.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/utils/patient_clock.dart';
@@ -20,11 +20,6 @@ import 'package:app/features/measurements/presentation/widgets/measurement_task_
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// One measurement task of «اليوم»: a [CareItemRow] with its condition,
-/// status and the reading that answered it, and «تسجيل قراءة»/«تخطي» while
-/// it can be answered ([now] is the patient's wall time); only «تخطي» once
-/// the next task of its kind is due. The row itself is not tappable:
-/// editing lives in «الخطة».
 class MeasurementTaskRow extends StatelessWidget {
   const MeasurementTaskRow({
     super.key,
@@ -47,7 +42,6 @@ class MeasurementTaskRow extends StatelessWidget {
     );
     return CareItemRow(
       time: clockText(task.time),
-      // The kind of reading first, then the clock.
       spokenLabel: <String>[
         measurementKindTitle(context, task.kind),
         clockText(task.time),
@@ -77,9 +71,6 @@ class MeasurementTaskRow extends StatelessWidget {
   }
 }
 
-/// Whether [task] can still be answered at [now] (the patient's wall time):
-/// not once it is resolved or [readOnly], and only until the next task of
-/// its kind is due.
 bool canRecordMeasurement(
   MeasurementOccurrence task,
   DateTime now, {
@@ -97,8 +88,6 @@ bool canRecordMeasurement(
       );
 }
 
-/// The lines under a measurement row's title: its condition, a snooze, and
-/// the reading that answered it.
 List<Widget> measurementTaskDetails(
   BuildContext context,
   MeasurementOccurrence task,
@@ -123,7 +112,6 @@ List<Widget> measurementTaskDetails(
   ];
 }
 
-/// «ذكّرني لاحقًا» put off by someone in the circle, while it waits.
 String? measurementSnoozeText(
   BuildContext context,
   MeasurementOccurrence task,
@@ -142,8 +130,6 @@ String? measurementSnoozeText(
         );
 }
 
-/// The lines of the reading that answered a measurement task: its value,
-/// when it was recorded, who recorded it, and why it was skipped.
 List<Widget> measurementTaskRecordLines(
   BuildContext context,
   MeasurementReading record,
@@ -152,7 +138,7 @@ List<Widget> measurementTaskRecordLines(
 ) {
   final TextStyle? small = Theme.of(context).textTheme.bodySmall;
   return <Widget>[
-    if (record.outcome == 'read')
+    if (record.outcome == MeasurementOutcome.read)
       Text(record.valueText, style: Theme.of(context).textTheme.titleSmall),
     Text(
       context.tr(
@@ -164,10 +150,11 @@ List<Widget> measurementTaskRecordLines(
     if (record.recordedByName case final String name)
       RecorderLine(
         name: name,
-        photoPath: personPhotoPath(circleId, record.recordedByAccountId),
+        photo: PhotoRef.person(circleId, record.recordedByAccountId),
         avatarCode: record.recordedByAvatarCode,
       ),
-    if (record.outcome == 'skipped' && record.skipReasonCode != null)
+    if (record.outcome == MeasurementOutcome.skipped &&
+        record.skipReason != null)
       Text(
         context.tr(
           'measurements.skip_reason_line',

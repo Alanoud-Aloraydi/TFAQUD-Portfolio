@@ -1,19 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-/// What the patient's answer led to.
-enum ReplyOutcome {
-  /// Nothing yet.
-  none,
+enum ReplyOutcome { none, accepted, declined }
 
-  /// The patient agreed. The page goes on to the basic data.
-  accepted,
-
-  /// The patient declined. The page goes back to the notifications.
-  declined,
-}
-
-/// The request page's state: the answer on its way, what it led to, and
-/// why it failed.
 class RequestReplyState extends Equatable {
   const RequestReplyState({
     this.sending = false,
@@ -25,7 +13,6 @@ class RequestReplyState extends Equatable {
   final bool sending;
   final ReplyOutcome outcome;
 
-  /// A key in assets/translations, never a text from the server.
   final String? errorKey;
   final bool sessionEnded;
 

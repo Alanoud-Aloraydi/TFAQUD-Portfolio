@@ -1,8 +1,6 @@
 import 'package:app/features/prayer_times/domain/entities/prayer_day.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_task.dart';
 
-/// The part of the day a task falls in, named after the prayer before it
-/// («بعد المغرب»): the way the simplified mode tells the time of a task.
 enum PrayerPeriod {
   beforeFajr,
   afterFajr,
@@ -12,8 +10,6 @@ enum PrayerPeriod {
   afterIsha,
 }
 
-/// The period of [time] («HH:mm») on [day]: after the last prayer at or
-/// before it, or before Fajr.
 PrayerPeriod prayerPeriodOf(String time, PrayerDay day) {
   final int minute = _minutes(time);
   PrayerPeriod result = PrayerPeriod.beforeFajr;
@@ -26,8 +22,6 @@ PrayerPeriod prayerPeriodOf(String time, PrayerDay day) {
   return result;
 }
 
-/// [tasks] (in time order) in runs of one period each. Without prayer
-/// times ([day] null) they stay one run with no period.
 List<(PrayerPeriod?, List<TodayTask>)> groupByPeriod(
   List<TodayTask> tasks,
   PrayerDay? day,

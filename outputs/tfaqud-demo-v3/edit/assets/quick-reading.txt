@@ -1,3 +1,0 @@
-file 'quick-reading-0.mp4'
-file 'quick-reading-1.mp4'
-file 'quick-reading-2.mp4'

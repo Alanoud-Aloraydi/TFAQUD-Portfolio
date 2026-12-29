@@ -1,12 +1,10 @@
-"""The body of recording a dose or an extra dose («سجّل جرعة الآن»), and
-the query of listing doses."""
-
-from datetime import date, datetime
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import field_validator, model_validator
 
+from app.core.validation import DateRange, Dto, parse_uuid
 from app.medications.inputs import (
     DoseUnit,
     DoseValue,
@@ -14,13 +12,9 @@ from app.medications.inputs import (
     SkipReason,
     english_decimal,
 )
-from app.validation import Dto, MAX_RANGE_DAYS
 
 
 class DoseRecordRequest(Dto):
-    """The body of recording a dose: taken (at a time) or skipped (with an
-    optional reason).
-    """
 
     outcome: Literal["taken", "skipped"]
     taken_at: datetime | None = None
@@ -29,9 +23,6 @@ class DoseRecordRequest(Dto):
 
     @model_validator(mode="after")
     def valid_outcome(self):
-        """A taken dose has its time and no skip reason; a skipped dose has no
-        taken time.
-        """
         if self.outcome == "taken":
             if self.taken_at is None:
                 raise ValueError("Taken doses require the actual time.")
@@ -44,28 +35,18 @@ class DoseRecordRequest(Dto):
         return self
 
 
-class OccurrenceQuery(Dto):
-    """The query of listing doses: from and to dates, optionally one medicine.
-    """
+class OccurrenceQuery(DateRange):
+    """The query of listing doses: some days optionally of one medicine"""
 
-    from_date: date = Field(validation_alias="from")
-    to_date: date = Field(validation_alias="to")
     plan_id: str | None = None
 
-    @model_validator(mode="after")
-    def valid_range(self):
-        """The range runs forward and covers at most MAX_RANGE_DAYS days."""
-        if self.to_date < self.from_date:
-            raise ValueError("The end date cannot precede the start date.")
-        if (self.to_date - self.from_date).days >= MAX_RANGE_DAYS:
-            raise ValueError(
-                f"A request can cover at most {MAX_RANGE_DAYS} days."
-            )
-        return self
+    @property
+    def plan_uuid(self) -> UUID | None:
+        return parse_uuid(self.plan_id) if self.plan_id else None
 
 
 class ExtraDoseRequest(Dto):
-    """One extra dose: the medicine, when it was taken, and how much."""
+    """One extra dose: the medicine when it was taken and how much"""
 
     plan_id: UUID
     taken_at: datetime
@@ -75,7 +56,4 @@ class ExtraDoseRequest(Dto):
     @field_validator("dose_value", mode="before")
     @classmethod
     def valid_dose_number(cls, value):
-        """Accept the dose only in English digits, with a zero before the
-        decimal point (0.5, not .5).
-        """
         return english_decimal(value)

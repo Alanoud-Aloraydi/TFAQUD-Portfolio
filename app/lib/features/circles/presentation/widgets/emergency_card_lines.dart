@@ -8,8 +8,6 @@ import 'package:app/features/circles/domain/entities/medical_profile_draft.dart'
 import 'package:app/features/circles/presentation/widgets/emergency_card_text.dart';
 import 'package:flutter/material.dart';
 
-/// The allergies — in the red box when there are any to name — and the
-/// chronic conditions under them.
 List<Widget> emergencyCardLines(
   EmergencyCardText words,
   MedicalProfileDraft profile,
@@ -31,7 +29,6 @@ List<Widget> emergencyCardLines(
   ];
 }
 
-/// A small grey label over its value.
 class EmergencyLine extends StatelessWidget {
   const EmergencyLine({super.key, required this.label, required this.value});
 
@@ -53,7 +50,6 @@ class EmergencyLine extends StatelessWidget {
   }
 }
 
-/// The medical answers of the emergency card, in the card's language.
 extension EmergencyCardAnswers on EmergencyCardText {
   String conditions(ConditionsDraft? answer) {
     if (answer == null) return t('unknown');
@@ -66,8 +62,6 @@ extension EmergencyCardAnswers on EmergencyCardText {
     ]);
   }
 
-  /// The allergies that are listed, or null when there are none to show in
-  /// the red box (none, or nobody answered).
   String? allergies(AllergiesDraft? answer) {
     if (answer == null || answer.answer == ListAnswer.none) return null;
     final String joined = join(<String>[
@@ -87,8 +81,6 @@ extension EmergencyCardAnswers on EmergencyCardText {
       answer == null ? t('unknown') : t('no_allergies');
 }
 
-/// The allergy in a light red box with a red edge: it is what a helper must
-/// not miss.
 class EmergencyAllergyBox extends StatelessWidget {
   const EmergencyAllergyBox({
     super.key,

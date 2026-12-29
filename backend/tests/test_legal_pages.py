@@ -1,12 +1,10 @@
-"""The privacy policy, the terms and the deletion page: open to anyone,
-in Arabic, each with the project's address for questions."""
-
 import pytest
 
 PAGES = {
     "/privacy": "سياسة الخصوصية",
     "/terms": "الشروط والأحكام",
     "/delete-account": "حذف حساب تفقُد",
+    "/support": "الدعم والمساعدة",
 }
 
 
@@ -19,3 +17,10 @@ def test_each_page_opens_without_signing_in(client, path, heading):
     assert response.mimetype == "text/html"
     assert heading in page
     assert 'href="mailto:tafaqod.app@gmail.com"' in page
+
+
+@pytest.mark.parametrize("service", [
+    "Render", "Backblaze", "Brevo", "OneSignal", "Sentry", "Google", "Apple",
+])
+def test_the_policy_names_every_service_that_receives_data(client, service):
+    assert service in client.get("/privacy").get_data(as_text=True)

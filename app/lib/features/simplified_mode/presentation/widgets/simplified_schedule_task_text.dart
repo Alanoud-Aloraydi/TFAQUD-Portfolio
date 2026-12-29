@@ -1,5 +1,5 @@
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/media/person_photo.dart';
-import 'package:app/core/media/person_photo_editor.dart';
 import 'package:app/core/theme/app_text_theme.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_day.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_task.dart';
@@ -15,8 +15,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_tex
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// What a schedule row says beside its mark: the name, the time and kind,
-/// how to take it, who comes along, and where it stands.
 class SimplifiedScheduleTaskText extends StatelessWidget {
   const SimplifiedScheduleTaskText({
     super.key,
@@ -29,10 +27,8 @@ class SimplifiedScheduleTaskText extends StatelessWidget {
   final TodayTask task;
   final SimplifiedDay day;
 
-  /// The patient's moment, for how long a task has been late.
   final DateTime now;
 
-  /// «سأذكّرك 2:09 مساءً» in place of the status while the task is put off.
   final String? snoozed;
 
   @override
@@ -63,8 +59,6 @@ class SimplifiedScheduleTaskText extends StatelessWidget {
   }
 }
 
-/// What the delete sheet holds: the question, what deleting means, and the
-/// two big answers.
 Widget simplifiedDeleteSheetBody(BuildContext context) => Column(
   mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,8 +98,6 @@ Widget simplifiedDeleteSheetBody(BuildContext context) => Column(
   ],
 );
 
-/// Where a schedule row stands: what was recorded once it is done, else
-/// its status or what it was put off to.
 class SimplifiedScheduleTaskStatus extends StatelessWidget {
   const SimplifiedScheduleTaskStatus({
     super.key,
@@ -118,10 +110,8 @@ class SimplifiedScheduleTaskStatus extends StatelessWidget {
   final TodayTask task;
   final SimplifiedDay day;
 
-  /// The patient's moment, for how long a task has been late.
   final DateTime now;
 
-  /// «سأذكّرك 2:09 مساءً» in place of the status while the task is put off.
   final String? snoozed;
 
   @override
@@ -144,9 +134,6 @@ class SimplifiedScheduleTaskStatus extends StatelessWidget {
   }
 }
 
-/// A done task's last line: «تم 4:30 مساءً»، then the photo of who
-/// pressed it, then their name alone («سارة»), so the patient sees at a
-/// glance when, and by whom, before reading the name.
 class SimplifiedDoneLine extends StatelessWidget {
   const SimplifiedDoneLine({
     super.key,
@@ -173,7 +160,7 @@ class SimplifiedDoneLine extends StatelessWidget {
         Text('$at،', style: style),
         PersonPhoto(
           name: done.name ?? '',
-          photoPath: personPhotoPath(day.circleId, done.accountId),
+          photo: PhotoRef.person(day.circleId, done.accountId),
           avatarCode: done.avatarCode,
           size: 26,
         ),

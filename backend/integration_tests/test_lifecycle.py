@@ -12,13 +12,14 @@ from sqlalchemy import delete, event, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database import db
-from app.errors import Forbidden, NotFound, ValidationFailed
+from app.core.database import db
+from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.models import Account, CareCircle, CareCircleRequest
 from app.models import CareCircleManager, CareCircleInvitation, TaskSnooze
 from app.users.postgres import PostgresUserStore
 from integration_tests.helpers import BIRTH, NOW, add_manager, count
 from integration_tests.helpers import offline_circle, run
+from tests.conftest import code_sent_to
 
 
 def test_simplified_patient_can_edit_own_profile(database, account):
@@ -28,7 +29,7 @@ def test_simplified_patient_can_edit_own_profile(database, account):
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "simplified",
     )
     run(database, "respond_creation", patient.id, request.id, True)
@@ -69,7 +70,7 @@ def test_patient_can_delete_circle_without_deleting_account(database, account):
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "simplified",
     )
     run(database, "respond_creation", patient.id, request.id, True)
@@ -118,7 +119,7 @@ def test_canceling_consent_leaves_the_mode_unset(database, account):
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "simplified",
     )
     run(database, "respond_creation", patient.id, request.id, True)
@@ -132,13 +133,13 @@ def test_canceling_consent_leaves_the_mode_unset(database, account):
 
 
 def test_deleting_patient_account_removes_accepted_request(database, account):
-    """An accepted request addressed to a deleted phone is removed."""
+    """An accepted request addressed to a deleted account is removed."""
     owner, patient = account(), account()
     request = run(
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "simplified",
     )
     run(database, "respond_creation", patient.id, request.id, True)
@@ -155,7 +156,7 @@ def test_only_one_accepted_incomplete_request(database, account):
             database,
             "request_creation",
             owner.id,
-            patient.phone_number,
+            patient.email,
             "detailed",
         )
         for owner in (first, second)
@@ -171,7 +172,7 @@ def test_other_manager_can_cancel_pending_invitation(database, account):
     circle = offline_circle(database, owner)
     add_manager(database, owner, circle, other)
     invitation = run(
-        database, "invite_manager", owner.id, circle.id, target.phone_number
+        database, "invite_manager", owner.id, circle.id, target.email
     )
     run(database, "cancel_invitation", other.id, invitation.id)
     with Session(database) as session:
@@ -182,7 +183,7 @@ def test_other_manager_can_cancel_pending_invitation(database, account):
 
 
 def test_direct_parallel_deletes_cannot_bypass_integrity(database, account):
-    """Database locking also protects writes made outside CareService."""
+    """Database locking also protects writes made outside the care services."""
     first, second = account(), account()
     circle = offline_circle(database, first)
     add_manager(database, first, circle, second)
@@ -214,8 +215,8 @@ def test_concurrent_first_sign_ins_create_one_account(database, database_app):
     def sign_in(_):
         with database_app.app_context():
             barrier.wait(timeout=10)
-            result = PostgresUserStore().get_or_create_by_phone(
-                "+966501234567", NOW
+            result = PostgresUserStore().get_or_create_by_email(
+                "nora@example.com", NOW
             )
             db.session.remove()
             return result
@@ -229,17 +230,17 @@ def test_concurrent_first_sign_ins_create_one_account(database, database_app):
 def test_api_registration_and_profile_use_postgres(database, database_app):
     """The existing Flutter endpoints persist an account and its names."""
     client = database_app.test_client()
-    phone = "+966501234567"
+    email = "nora@example.com"
     response = client.post(
-        "/api/v1/auth/request-code", json={"phone_number": phone}
+        "/api/v1/auth/request-code", json={"login": email}
     )
     verification = response.get_json()["verification_id"]
-    sms = database_app.extensions["sms_sender"]
+    mail = database_app.extensions["email_sender"]
     result = client.post(
         "/api/v1/auth/verify-code",
         json={
             "verification_id": verification,
-            "code": sms.last_message_to(phone).code,
+            "code": code_sent_to(mail, email),
         },
     ).get_json()
     assert result["account"]["profile_complete"] is False
@@ -269,7 +270,7 @@ def test_migrations_round_trip(database, database_app):
 def test_sign_in_survives_deletion_before_account_read(database):
     """A conflicting account may disappear before the following SELECT."""
     store = PostgresUserStore()
-    original, _ = store.get_or_create_by_phone("+966501234567", NOW)
+    original, _ = store.get_or_create_by_email("nora@example.com", NOW)
     deleted = False
 
     def delete_account(connection, cursor, statement, *args):
@@ -282,7 +283,7 @@ def test_sign_in_survives_deletion_before_account_read(database):
 
     event.listen(database, "after_cursor_execute", delete_account)
     try:
-        result, created = store.get_or_create_by_phone(original.phone, NOW)
+        result, created = store.get_or_create_by_email(original.email, NOW)
     finally:
         event.remove(database, "after_cursor_execute", delete_account)
     assert deleted and created
@@ -297,7 +298,7 @@ def test_completion_handles_deletion_before_request_lock(database, account):
         database,
         "request_creation",
         owner.id,
-        patient.phone_number,
+        patient.email,
         "detailed",
     )
     run(database, "respond_creation", patient.id, request.id, True)

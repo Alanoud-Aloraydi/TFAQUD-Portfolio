@@ -1,4 +1,5 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/utils/birth_date_rules.dart';
@@ -15,8 +16,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The way back, the page's name, and the pencil «تعديل» that opens the
-/// edit page once the file is loaded.
 class MedicalFileHeader extends StatelessWidget {
   const MedicalFileHeader({
     super.key,
@@ -59,14 +58,11 @@ class MedicalFileHeader extends StatelessWidget {
   );
 }
 
-/// The three sheets the medical file picks its answers from. Each keeps the
-/// saved answer selected, and leaves it alone when the sheet is dismissed.
 Future<void> pickBirthDate(
   BuildContext context,
   MedicalFileEditState state,
   MedicalFileEditCubit cubit,
 ) async {
-  // A patient with an account holds it, so is 15 or older.
   final DateTime? picked = await showBirthDateSheet(
     context,
     selected: state.birthDate,
@@ -102,8 +98,6 @@ Future<void> pickTimeZone(
   if (picked != null) cubit.timeZoneChanged(picked);
 }
 
-/// Opens the sheet that picks the zone where the patient lives: every IANA
-/// zone, searchable. Returns the confirmed zone, or null when closed.
 Future<String?> showTimeZoneSheet(BuildContext context, {String? selected}) {
   return showGlassSheet<String>(
     context,
@@ -112,8 +106,6 @@ Future<String?> showTimeZoneSheet(BuildContext context, {String? selected}) {
   );
 }
 
-/// The content of the zone sheet: a search field, the list of zones and
-/// the confirm button, like the city sheet. A tap on a zone only marks it; the button returns it.
 class TimeZoneSheet extends StatefulWidget {
   const TimeZoneSheet({super.key, this.selected});
 
@@ -135,7 +127,6 @@ class _TimeZoneSheetState extends State<TimeZoneSheet> {
       for (final String zone in _all)
         if (zone.toLowerCase().contains(wanted)) zone,
     ];
-    // The glass sheet draws the title and stays above the keyboard.
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,8 +152,6 @@ class _TimeZoneSheetState extends State<TimeZoneSheet> {
   }
 }
 
-/// The search field over the zones. The zone names are Latin, so it reads
-/// left to right whatever the app's language.
 class TimeZoneSearchField extends StatelessWidget {
   const TimeZoneSearchField({super.key, required this.onChanged});
 

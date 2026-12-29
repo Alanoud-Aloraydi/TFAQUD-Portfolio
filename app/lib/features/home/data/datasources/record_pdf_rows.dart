@@ -2,8 +2,6 @@ import 'package:app/features/home/data/datasources/record_pdf_page.dart';
 import 'package:app/features/home/domain/entities/record_pdf_model.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-/// A value on its own: left to right when it is a number or a code, and
-/// still placed at the start (the right) of its cell.
 pw.Widget pdfValue(String value, {required bool ltr, pw.TextStyle? style}) {
   return pw.Align(
     alignment: pw.Alignment.centerRight,
@@ -15,7 +13,6 @@ pw.Widget pdfValue(String value, {required bool ltr, pw.TextStyle? style}) {
   );
 }
 
-/// One label-value line.
 pw.Widget pdfRow(RecordPdfRow row) {
   final String? label = row.label;
   final String? extra = row.extra;
@@ -41,7 +38,6 @@ pw.Widget pdfRow(RecordPdfRow row) {
   );
 }
 
-/// Label-value lines in a light box, with a thin line between them.
 pw.Widget pdfBox(List<RecordPdfRow> rows) {
   return pw.Container(
     padding: const pw.EdgeInsets.symmetric(horizontal: 14),
@@ -68,7 +64,6 @@ pw.Widget pdfBox(List<RecordPdfRow> rows) {
   );
 }
 
-/// One time and what is taken at it, the time pushed to the start.
 pw.Widget pdfTimeRow(RecordPdfRow row) {
   return pw.Padding(
     padding: const pw.EdgeInsets.only(top: 3),

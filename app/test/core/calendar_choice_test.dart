@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/widget_harness.dart';
 
-/// A date written under the scope, so it follows the choice.
 class _Day extends StatelessWidget {
   const _Day();
 

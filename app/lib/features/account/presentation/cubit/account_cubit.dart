@@ -1,137 +1,89 @@
+import 'package:app/features/circles/domain/usecases/circle_requests_use_case.dart';
+import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/features/account/domain/usecases/profile_use_case.dart';
-import 'package:app/features/account/presentation/cubit/account_loading.dart';
+import 'package:app/features/account/domain/entities/profile_changes.dart';
+import 'package:app/features/account/domain/usecases/delete_account.dart';
+import 'package:app/features/account/domain/usecases/load_account.dart';
+import 'package:app/features/account/domain/usecases/save_account_profile.dart';
 import 'package:app/features/account/presentation/cubit/account_state.dart';
-import 'package:app/features/auth/domain/usecases/auth_use_case.dart';
 import 'package:app/features/circles/domain/entities/account_summary.dart';
 import 'package:app/features/circles/domain/entities/circle_failures.dart';
 import 'package:app/features/circles/domain/entities/new_circle_request.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The account page (F05): the names, the phone number, the requests sent that
-/// wait for the patient, changing the names, and deleting the account.
-class AccountCubit extends Cubit<AccountState>
-    with
-        AccountScope,
-        AccountLoading,
-        AccountProfileSaving,
-        AccountRequests,
-        AccountDeleteRun,
-        AccountDeleting {
-  AccountCubit(this.circles, this.profile, this.auth, this.home)
-    : super(const AccountState());
+class AccountCubit extends Cubit<AccountState> {
+  AccountCubit(
+    this._requests, {
+    required this._loadAccount,
+    required this._saveProfile,
+    required this._deleteAccount,
+  }) : super(const AccountState());
 
-  @override
-  final CirclesUseCase circles;
-  @override
-  final ProfileUseCase profile;
-  @override
-  final AuthUseCase auth;
-  @override
-  final HomeUseCase home;
-}
+  final CircleRequestsUseCase _requests;
+  final LoadAccount _loadAccount;
+  final SaveAccountProfile _saveProfile;
+  final DeleteAccount _deleteAccount;
 
-/// Deleting the account, one question at a time.
-mixin AccountDeleting on AccountScope, AccountDeleteRun {
-  /// Asks the first question: "Delete your account?".
-  void startDelete() {
-    if (state.deleting) return;
-    emit(
-      state.copyWith(
-        deletePrompt: DeletePrompt.confirm,
-        deletion: const AccountDeletion(),
-        clearMessages: true,
-      ),
-    );
-  }
+  int _revision = 0;
 
-  /// The person answered no to a question: nothing is deleted.
-  void cancelDelete() {
-    emit(
-      state.copyWith(
-        deletePrompt: DeletePrompt.none,
-        deletion: const AccountDeletion(),
-      ),
-    );
-  }
+  bool _endsSession(Failure failure) =>
+      failure is UnauthorizedFailure || failure is SessionExpiredFailure;
 
-  /// The person answered yes to the first question.
-  Future<void> confirmDelete() => runDelete(const AccountDeletion());
-
-  /// The person chose what happens to the circle they receive care in.
-  Future<void> choosePatient(PatientChoice choice) =>
-      runDelete(state.deletion.copyWith(patientChoice: choice));
-
-  /// The person agreed to delete the circles they are the only manager of.
-  Future<void> confirmLastManager() =>
-      runDelete(state.deletion.copyWith(deleteLastManagedCircles: true));
-}
-
-/// Changing the names and the city on the account.
-mixin AccountProfileSaving on AccountScope {
-  /// Saves the three names, and [city] when it changed. Returns null when
-  /// they were saved, and the key of the message to show otherwise, so the
-  /// page that asked can stay open.
-  Future<String?> saveProfile({
-    required String firstName,
-    required String lastName,
-    required String displayName,
-    String? city,
-  }) async {
-    final AccountSummary? current = state.account;
-    final String first = firstName.trim();
-    final String last = lastName.trim();
-    final String display = displayName.trim();
-    if (current == null || first.isEmpty || last.isEmpty || display.isEmpty) {
-      return 'common.field_required';
+  Future<void> load() async {
+    final int current = ++_revision;
+    if (state.status != AccountStatus.ready) {
+      emit(state.copyWith(status: AccountStatus.loading, clearMessages: true));
     }
-    // An unchanged city is not sent: it would set the zone of the circle
-    // the account is the patient of again, over one chosen on its file.
-    final String? newCity = city == current.city ? null : city;
-    final result = await profile.saveProfile(
-      firstName: first,
-      lastName: last,
-      displayName: display,
-      city: newCity,
-    );
-    if (isClosed) return null;
-    return result.when(
-      (_) {
-        emit(
-          state.copyWith(
-            account: AccountSummary(
-              firstName: first,
-              lastName: last,
-              displayName: display,
-              phoneNumber: current.phoneNumber,
-              patientCircleId: current.patientCircleId,
-              birthDate: current.birthDate,
-              city: newCity ?? current.city,
-              avatarCode: current.avatarCode,
+    final result = await _loadAccount();
+    if (isClosed || current != _revision) return;
+    result.when(
+      (AccountOverview overview) => emit(
+        state.copyWith(
+          status: AccountStatus.ready,
+          account: overview.account,
+          circles: overview.circles ?? state.circles,
+          sent: overview.waiting ?? state.sent,
+        ),
+      ),
+      (Failure failure) {
+        if (state.status == AccountStatus.ready) {
+          emit(
+            state.copyWith(
+              errorKey: failure.messageKey,
+              sessionEnded: _endsSession(failure),
             ),
-            noticeKey: 'account.saved',
+          );
+          return;
+        }
+        emit(
+          AccountState(
+            status: AccountStatus.failure,
+            messageKey: failure.messageKey,
+            sessionEnded: _endsSession(failure),
           ),
         );
-        // The first letter of the display name is on the top bar of the home
-        // screen, and the weather of «اليوم» follows the city: the home
-        // screen loads again.
-        home.notifyCirclesChanged();
+      },
+    );
+  }
+
+  /// The message of what went wrong or null once it is saved
+  Future<String?> saveProfile(ProfileChanges changes) async {
+    final AccountSummary? current = state.account;
+    if (current == null) return 'common.field_required';
+    final result = await _saveProfile(current, changes);
+    if (isClosed) return null;
+    return result.when(
+      (AccountSummary saved) {
+        emit(state.copyWith(account: saved, noticeKey: 'account.saved'));
         return null;
       },
       (Failure failure) {
-        if (endsSession(failure)) emit(state.copyWith(sessionEnded: true));
+        if (_endsSession(failure)) emit(state.copyWith(sessionEnded: true));
         return failure.messageKey;
       },
     );
   }
-}
 
-/// Cancelling the requests this account sent, and clearing what the page
-/// showed.
-mixin AccountRequests on AccountScope, AccountLoading {
-  /// Cancels a request this account sent. Returns true when it was canceled.
   Future<bool> cancelRequest(String id) async {
     if (state.busyIds.contains(id)) return false;
     emit(
@@ -140,7 +92,7 @@ mixin AccountRequests on AccountScope, AccountLoading {
         clearMessages: true,
       ),
     );
-    final result = await circles.cancelRequest(id);
+    final result = await _requests.cancelRequest(id);
     if (isClosed) return false;
     final Set<String> busy = <String>{...state.busyIds}..remove(id);
     return result.when(
@@ -162,26 +114,46 @@ mixin AccountRequests on AccountScope, AccountLoading {
           state.copyWith(
             busyIds: busy,
             errorKey: failure.messageKey,
-            sessionEnded: endsSession(failure),
+            sessionEnded: _endsSession(failure),
           ),
         );
-        // The request may be gone already: read the list again.
         if (failure is RequestUnavailableFailure) load();
         return false;
       },
     );
   }
 
-  /// Clears the failure and the notice once the page showed them, so that the
-  /// same message can be shown again later.
   void messagesShown() => emit(state.copyWith(clearMessages: true));
-}
 
-/// Sending the deletion of the account, and what the answer means.
-mixin AccountDeleteRun on AccountScope {
-  /// Asks the server to delete the account with the choices made so far, and
-  /// says where that got to.
-  Future<void> runDelete(AccountDeletion deletion) async {
+  void startDelete() {
+    if (state.deleting) return;
+    emit(
+      state.copyWith(
+        deletePrompt: DeletePrompt.confirm,
+        deletion: const AccountDeletion(),
+        clearMessages: true,
+      ),
+    );
+  }
+
+  void cancelDelete() {
+    emit(
+      state.copyWith(
+        deletePrompt: DeletePrompt.none,
+        deletion: const AccountDeletion(),
+      ),
+    );
+  }
+
+  Future<void> confirmDelete() => _runDelete(const AccountDeletion());
+
+  Future<void> choosePatient(PatientChoice choice) =>
+      _runDelete(state.deletion.copyWith(patientChoice: choice));
+
+  Future<void> confirmLastManager() =>
+      _runDelete(state.deletion.copyWith(deleteLastManagedCircles: true));
+
+  Future<void> _runDelete(AccountDeletion deletion) async {
     if (state.deleting) return;
     emit(
       state.copyWith(
@@ -191,13 +163,9 @@ mixin AccountDeleteRun on AccountScope {
         clearMessages: true,
       ),
     );
-    final result = await circles.deleteAccount(deletion);
+    final result = await _deleteAccount(deletion);
     if (isClosed) return;
     if (result.isSuccess()) {
-      // Every sign-in of the account ended on the server. This one is ended on
-      // the phone too: the tokens are removed.
-      await auth.signOut();
-      if (isClosed) return;
       emit(state.copyWith(deleting: false, signedOut: true));
       return;
     }
@@ -215,7 +183,7 @@ mixin AccountDeleteRun on AccountScope {
                 failure is LastManagerFailure
             ? null
             : failure.messageKey,
-        sessionEnded: endsSession(failure),
+        sessionEnded: _endsSession(failure),
       ),
     );
   }

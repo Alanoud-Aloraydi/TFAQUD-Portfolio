@@ -1,4 +1,4 @@
-import 'package:app/core/widgets/status/plan_status_badge.dart';
+import 'package:app/core/constants/plan_status.dart';
 import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
 import 'package:app/features/measurements/domain/entities/measurement_version.dart';

@@ -1,9 +1,9 @@
-import 'package:app/app/router/routers.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart' show TaskSnooze;
+import 'package:app/core/media/photo_ref.dart';
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/media/person_photo.dart';
-import 'package:app/core/network/account_endpoints.dart';
 import 'package:app/core/theme/care_visuals.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_day.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_schedule.dart';
@@ -30,7 +30,6 @@ class SimplifiedHomeBody extends StatelessWidget {
   final TodaySchedule schedule;
   final DateTime now;
 
-  /// The tasks put off with «ذكّرني لاحقًا», by [TodayTaskSnoozeKey.snoozeKey].
   final Map<String, TaskSnooze> snoozes;
 
   @override
@@ -71,7 +70,6 @@ class SimplifiedHomeBody extends StatelessWidget {
   }
 }
 
-/// The patient's photo on the corner of «اليوم»: a tap opens their account.
 class SimplifiedHomeAccountButton extends StatelessWidget {
   const SimplifiedHomeAccountButton({super.key, required this.day});
 
@@ -89,7 +87,7 @@ class SimplifiedHomeAccountButton extends StatelessWidget {
           onTap: () => context.push(Routes.simplifiedAccount),
           child: PersonPhoto(
             name: day.displayName ?? '',
-            photoPath: AccountEndpoints.accountPhoto,
+            photo: const AccountPhoto(),
             avatarCode: day.avatarCode,
             size: SimplifiedStyle.touch,
           ),
@@ -152,7 +150,6 @@ class SimplifiedScheduleLink extends StatelessWidget {
   }
 }
 
-/// What the schedule link says: its title, then how the day stands.
 List<String> simplifiedScheduleLinkLines(
   BuildContext context,
   TodaySchedule schedule,
@@ -225,8 +222,6 @@ class SimplifiedSquare extends StatelessWidget {
     return Semantics(
       button: true,
       label: spoken('$title. $subtitle'),
-      // The tap lives on the card inside, which is excluded below, so the
-      // node that VoiceOver lands on needs the action of its own.
       onTap: onTap,
       excludeSemantics: true,
       child: _card(context),

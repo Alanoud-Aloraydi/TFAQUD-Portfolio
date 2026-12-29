@@ -1,3 +1,4 @@
+import 'package:app/features/simplified_mode/presentation/widgets/simplified_contact_lines.dart';
 import 'package:app/core/utils/account_ids.dart';
 import 'package:app/core/utils/schedule_day.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
@@ -7,8 +8,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_tex
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
-/// Who recorded a done task and when they pressed: its dose's or its
-/// reading's record, or who said «حضرت» for its visit.
 typedef SimplifiedDone = ({
   DateTime at,
   String? accountId,
@@ -16,7 +15,6 @@ typedef SimplifiedDone = ({
   String? avatarCode,
 });
 
-/// The record of a done [task]; null when it has none.
 SimplifiedDone? simplifiedDone(TodayTask task) =>
     switch ((task.dose?.record, task.measurement?.record, task.appointment)) {
       (final dose?, _, _) => (
@@ -31,7 +29,6 @@ SimplifiedDone? simplifiedDone(TodayTask task) =>
         name: reading.recordedByName,
         avatarCode: reading.recordedByAvatarCode,
       ),
-      // An attended visit's last change is «حضرت», with who pressed it.
       (_, _, final visit?) when visit.status == AppointmentStatus.completed => (
         at: visit.updatedAt,
         accountId: visit.updatedBy?.id,
@@ -41,7 +38,6 @@ SimplifiedDone? simplifiedDone(TodayTask task) =>
       _ => null,
     };
 
-/// «تم 4:30 مساءً»: done, at the patient's clock time it was pressed.
 String simplifiedDoneAt(BuildContext context, SimplifiedDone? done) =>
     done == null
     ? context.tr('simplified_mode.status.done')
@@ -50,8 +46,6 @@ String simplifiedDoneAt(BuildContext context, SimplifiedDone? done) =>
         args: <String>[simplifiedClockAt(context, done.at)],
       );
 
-/// Who pressed it, by name alone: «سارة», or the patient's own name;
-/// «أنت» when their record carries none; null when who is not known.
 String? simplifiedDoneBy(
   BuildContext context,
   SimplifiedDone? done,
@@ -65,11 +59,6 @@ String? simplifiedDoneBy(
       : null;
 }
 
-/// What a visit's reminder opens with, by its day against [today] (the
-/// patient's): «موعدك اليوم», «موعدك بكرة», «عندك موعد قريب», or, for one
-/// whose day passed with nobody saying «حضرت», «موعدك كان». Calendar days,
-/// never 24-hour steps: on a phone whose own clocks change, «بكرة» stays
-/// tomorrow.
 String simplifiedAppointmentLead(
   BuildContext context,
   CareAppointment visit,

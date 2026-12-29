@@ -64,22 +64,30 @@ Every error has this shape and nothing else:
 | 401 | `invalid_token` | The access token is damaged, forged, or of the wrong kind. | Sign in again. | Built |
 | 401 | `access_token_expired` | The access token is valid but past its time. | Refresh once, then repeat the request once. | Built |
 | 401 | `session_revoked` | The session was ended by sign-out, or does not exist. | Sign in again. | Built |
-| 401 | `invalid_refresh_token` | The refresh token is unknown, expired, or its session was ended. | Sign in again. | Built |
+| 401 | `invalid_refresh_token` | The refresh token is unknown, was replaced long ago, or its session was ended. | Sign in again. | Built |
 | 403 | `forbidden` | The caller has no access to this circle (see section 6). | Show "no access". | Built |
 | 404 | `not_found` | The URL does not exist, or an id in it (a circle request, an invitation, an emergency contact) is unknown or belongs to someone else. The two cases look the same on purpose. | Fix the request, or refresh the list. | Built |
-| 404 | `verification_not_found` | The `verification_id` is unknown, belongs to another phone number, or its request is finished. | Start again: ask for a new code without the id. | Built |
+| 404 | `verification_not_found` | The `verification_id` is unknown, belongs to another email, or its request is finished. | Start again: ask for a new code without the id. | Built |
 | 404 | `user_not_found` | The access token is valid but its user does not exist. | Sign in again. | Built |
 | 405 | `method_not_allowed` | Wrong HTTP method for this URL. | Fix the request. | Built |
-| 422 | `validation_error` | The JSON is valid but a field is missing, has the wrong type, or is unknown. For the phone number, the code and the names, the detail code says why (section 5). | Fix the request or show the field error. | Built |
+| 422 | `validation_error` | The JSON is valid but a field is missing, has the wrong type, or is unknown. For the email or username, the code and the names, the detail code says why (section 5). | Fix the request or show the field error. | Built |
+| 404 | `username_not_found` | No account has this username. | Show it under the field. | Built |
+| 404 | `identity_unavailable` | This server has no Google or Apple sign-in set up. | Offer the code. | Built |
+| 422 | `identity_rejected` | The ID token of Google or Apple is not valid for this app. | Try again, or offer the code. | Built |
+| 422 | `email_code_needed` | The provider does not vouch for the email of a first sign-in. | Ask for a code to that email. | Built |
 | 422 | `invalid_code` | The code is not correct. One of the 3 tries is used. | Show "wrong code". | Built |
 | 422 | `code_expired` | The code is older than 300 seconds. No try is used. | Offer to send a new code (a resend). | Built |
 | 422 | `code_already_used` | The request is finished: its code was accepted before. | Start again. | Built |
+| 413 | `payload_too_large` | The body is bigger than 256 KB, a photo than 4 MB, or a voice note than 5 MB. | Send a smaller file. | Built |
+| 429 | `too_many_requests` | The account asked more than 240 times in a minute, or the network called `/auth` more than 300 times. Carries `retry_after_seconds`. | Show "try again soon". | Built |
 | 429 | `too_many_attempts` | The request used its 3 wrong tries. | Tell the user; start a new request. | Built |
-| 429 | `too_many_codes` | The phone number had its 20 codes for the day (counted since its last sign-in), or the asking device (10) or network (30) had its codes for the hour. Carries `retry_after_seconds`. | Show how long to wait. | Built |
-| 429 | `resend_wait` | A code went to this phone number a moment ago. The wait grows with each code: 30 s, 1, 2, 5, then 10 minutes. Carries `retry_after_seconds`. | Show the countdown. | Built |
+| 429 | `too_many_codes` | The email had its 20 codes for the day (counted since its last sign-in), or the asking device (10) or network (30) had its codes for the hour. Carries `retry_after_seconds`. | Show how long to wait. | Built |
+| 429 | `resend_wait` | A code went to this email a moment ago. The wait grows with each code: 30 s, 1, 2, 5, then 10 minutes. Carries `retry_after_seconds`. | Show the countdown. | Built |
+| 409 | `email_taken`, `username_taken` | Another account has it. | Ask for another one. | Built |
+| 409 | `policy_changed` | The person agreed to a version that is no longer the current one. | Show the current policy again. | Built |
 | 409 | `data_conflict` | The database refused a write that broke one of its rules, for example two requests at the same time. | Reload the data and try once more. | Built |
 | 500 | `internal_error` | An unexpected error on the server. | Show a general error. Keep the `request_id`. | Built |
-| 503 | `sms_unavailable` | The SMS provider could not send or check the code. Nothing was counted. | Show "try again". | Built |
+| 503 | `email_unavailable` | The email provider did not take the code. A refused email is not counted. | Show "try again". | Built |
 | 503 | `database_unavailable` | The server cannot reach PostgreSQL. | Show "try again". | Built |
 | 503 | `database_not_migrated` | PostgreSQL is reachable but its tables are missing or old. Only `GET /api/v1/health` returns it (section 5). | A problem of the server setup, not of the app. | Built |
 | 503 | `service_unavailable` | The endpoint needs the database and none is configured (a server started without `DATABASE_URL` or `DATABASE_HOST`). | A problem of the server setup. | Built |
@@ -128,7 +136,7 @@ Tests: `tests/test_errors.py`, `tests/test_validation.py`, `tests/test_sign_in.p
   A typo in the app is found at once.
 - Text fields lose the spaces at the start and the end.
 - The error names the field and the kind of problem, and never repeats the
-  value that was sent. A phone number or a code does not end up in a response
+  value that was sent. An email or a code does not end up in a response
   or a log.
 
 Examples (real output):
@@ -157,7 +165,7 @@ Authorization: Bearer <access token>
 | What it is | A signed token (JWT, HS256) holding the user id, the session id and the expiry time | A random string with nothing inside |
 | Lifetime | 15 minutes (**Decided**) | None: it works until the session is signed out (**Decided** on 10 November 2026) |
 | Sent to | Every protected endpoint | `POST /api/v1/auth/refresh` only |
-| The server keeps | Nothing. It checks the signature and the session record. | Only the SHA-256 hash of it, in the session record |
+| The server keeps | Nothing. It checks the signature and the session record. | Only the SHA-256 hashes of it and of the one before it, in the session record |
 
 **Sign-out rule (Rule).** Sign-out is done on the server. It ends the session,
 and from that moment:
@@ -199,11 +207,15 @@ then the expiry, then the session record. This is why an expired token gives
 **The app's rule for 401 (Rule).** On `access_token_expired`: call refresh once,
 then repeat the original request once. On any other 401 `code`: go to sign-in.
 
-**A refresh does not replace the refresh token (Built, Decided).** The response
-carries a new access token only. The same refresh token stays valid until day
-30 or until sign-out. The reason: the users include older patients on weak
-connections. If the answer of a refresh is lost on the way, a replaced token
-would leave them signed out with no way back.
+**A refresh replaces the refresh token (Built, Decided on 27 December 2026).**
+The response carries a new access token and a new refresh token, and the app
+saves both. The token just used still works until the new one is used once, and
+using it again gives the same new token. The reason: the users include older
+patients on weak connections, and their reminders must not stop. If the answer
+of a refresh is lost on the way, the app asks again with the token it has and
+nobody is signed out. An older token is refused (`invalid_refresh_token`): a
+copy of a token stops working once the phone has refreshed twice. The refusal
+does not end the session, because that would sign the phone out too.
 
 Tests: `tests/test_sessions.py`.
 
@@ -239,7 +251,8 @@ No access token. Body:
 ```json
 {
   "access_token": "<new access token>",
-  "access_token_expires_at": "2026-10-17T17:51:25.157463+00:00"
+  "access_token_expires_at": "2026-10-17T17:51:25.157463+00:00",
+  "refresh_token": "<the refresh token to use from now on>"
 }
 ```
 
@@ -262,11 +275,15 @@ Needs a valid access token. Tells the app who the token belongs to.
   "account_id": "efa008d6ed3341b093acb4c552eee7a5",
   "account": {
     "id": "efa008d6ed3341b093acb4c552eee7a5",
-    "phone_number": "+966504444441",
+    "email": "leen@example.com",
+    "username": null,
+    "phone_number": null,
     "first_name": null,
     "last_name": null,
     "display_name": null,
     "profile_complete": false,
+    "policy_version": "2026-12-28",
+    "policy_accepted": false,
     "app_mode": null,
     "birth_date": null,
     "city": null
@@ -275,25 +292,26 @@ Needs a valid access token. Tells the app who the token belongs to.
 ```
 
 The app calls this when it starts, to learn whether the stored token is still
-valid and whether the profile page is needed.
+valid and whether the profile page is needed. `email` is `null` only for an account
+from before emails: the app asks for one (`POST /auth/confirm-email`).
+`policy_version` is the current terms and privacy policy, and `policy_accepted` says
+whether this person agreed to that version.
 
 ### POST /api/v1/auth/request-code
 
-Feature F01 (TFQD-13, TFQD-35). No access token. Sends a sign-in code by SMS and
-answers with a `verification_id`. The Flutter app calls these endpoints. The
-team has not reviewed their names yet (**To confirm**, section 10, point A).
-
-Body:
+Feature F01. No access token. Emails a sign-in code and answers with a
+`verification_id`. `login` is an email, or the username of an account: its code
+goes to the email of that account.
 
 ```json
-{ "phone_number": "+966501234567" }
+{ "login": "leen@example.com" }
 ```
 
 To send the code again inside the same request (a resend), add the id from the
 first answer:
 
 ```json
-{ "phone_number": "+966501234567", "verification_id": "10648d8694f64637be154c66408900ba" }
+{ "login": "leen@example.com", "verification_id": "10648d8694f64637be154c66408900ba" }
 ```
 
 200:
@@ -302,43 +320,33 @@ first answer:
 { "verification_id": "10648d8694f64637be154c66408900ba", "resend_after_seconds": 30 }
 ```
 
-`resend_after_seconds` is the wait before this number may get one more code; the
+`resend_after_seconds` is the wait before this email may get one more code; the
 app shows it as the countdown of «إعادة إرسال الرمز». The app also sends the header
 `X-Device-Id`: a random id of the install (8 to 64 letters, digits or `-`;
 anything else is ignored).
 
 | Rule | Contract | Label |
 |---|---|---|
-| Phone number | `+966`, then 9 digits that start with 5 (`+9665XXXXXXXX`), English digits only. The app builds it from what the user types. Anything else is 422 `validation_error` with the detail code `invalid_phone`, and no SMS is sent. | Built |
+| `login` | An email, or 3 to 20 of `a-z`, `0-9`, `_` and `.` that start with a letter. Capitals become small, and the spaces around it and an `@` before a username are dropped. Anything else is 422 `validation_error` with the detail code `invalid_login`, and nothing is sent. | Built |
 | New request | Without `verification_id` a new request starts, with its own 3 tries. | Built |
-| Resend | With `verification_id` another SMS is sent for the same request. The wrong tries already used stay used. | Built |
-| Wait between codes | After each SMS to a number the next one waits 30 s, then 1, 2, 5, and 10 minutes for every one after (`OTP_RESEND_WAITS`). Too soon is 429 `resend_wait` and nothing is sent. | Built |
-| The owner's known phone | A device (`X-Device-Id`) that already signed in with this number (it asked for a code that was accepted) counts only its own codes for the wait and the codes of the day, and the cap of its network does not apply to it. So someone who types another person's number cannot lock its owner out on the owner's phone. Every other device, a new phone of the owner too, counts all the number's codes. Since 6 November 2026. | Built |
-| Codes per phone number | At most 20 SMS per number in 24 hours (`OTP_MAX_SENDS_PER_DAY`), counted only since its last successful sign-in. A resend is an SMS. The next one is 429 `too_many_codes`; `retry_after_seconds` (and `Retry-After`) says when the oldest one leaves the 24 hours. | Built |
-| Codes per device and network | At most 10 codes per hour from one device (`X-Device-Id`, `OTP_MAX_SENDS_PER_DEVICE_HOUR`) and 30 from one IP (`OTP_MAX_SENDS_PER_IP_HOUR`), for any numbers. Behind Render the IP is read from `CLIENT_IP_HEADER` (`CF-Connecting-IP`). The next one is 429 `too_many_codes`. | Built |
+| Resend | With `verification_id` a new code goes out for the same request, and only the last code works. The wrong tries already used stay used. | Built |
+| Wait between codes | After each code to an email the next one waits 30 s, then 1, 2, 5, and 10 minutes for every one after (`OTP_RESEND_WAITS`). Too soon is 429 `resend_wait` and nothing is sent. | Built |
+| The owner's known phone | A device (`X-Device-Id`) that already signed in with this email counts only its own codes for the wait and the codes of the day, and the cap of its network does not apply to it. So someone who types another person's email cannot lock its owner out on the owner's phone. | Built |
+| Codes per email | At most 20 in 24 hours (`OTP_MAX_SENDS_PER_DAY`), counted only since its last successful sign-in. The next one is 429 `too_many_codes`; `retry_after_seconds` (and `Retry-After`) says when the oldest one leaves the 24 hours. | Built |
+| Codes per device and network | At most 10 codes per hour from one device (`X-Device-Id`, `OTP_MAX_SENDS_PER_DEVICE_HOUR`) and 30 from one IP (`OTP_MAX_SENDS_PER_IP_HOUR`), for any emails. Behind Render the IP is read from `CLIENT_IP_HEADER` (`CF-Connecting-IP`). The next one is 429 `too_many_codes`. | Built |
 | Request without tries | A resend into a request that already used its 3 wrong tries is refused with 429 `too_many_attempts`. Nothing is sent. The app starts a new request. | Built |
-| Same answer for every number | A phone number with an account and one without get the same answer, so the answer does not tell whether an account exists. | Built |
-| The provider fails | 503 `sms_unavailable`. A send that failed is not counted in any limit, and a request that only had that send is removed. | Built |
+| Who has an account | An email with an account and one without get the same answer. A username is public in the app, so an unknown one is 404 `username_not_found`. | Built |
+| The provider fails | 503 `email_unavailable`. An email the provider refused is not counted; one that may still have left is. | Built |
 
-Errors: 400 `invalid_json`, 404 `verification_not_found`, 422 `validation_error`,
-429 `too_many_codes`, 429 `resend_wait`, 429 `too_many_attempts`, 503 `sms_unavailable`.
-
-Real answers:
-
-```
-POST /api/v1/auth/request-code   {"phone_number": "0501234567"}
--> 422  validation_error, details: [{"field": "phone_number", "code": "invalid_phone", ...}]
-
-A second code 10 seconds after the first
--> 429  resend_wait, "retry_after_seconds": 20, header Retry-After: 20
-```
+Errors: 400 `invalid_json`, 404 `verification_not_found`, 404 `username_not_found`,
+422 `validation_error`, 429 `too_many_codes`, 429 `resend_wait`, 429
+`too_many_attempts`, 503 `email_unavailable`.
 
 ### POST /api/v1/auth/verify-code
 
 Feature F01. No access token. Checks the code of a request. If it is right, the
-server finds the account of the phone number (and creates it the first time) and
-starts a session. The phone number is not sent again: the server takes it from the
-request, so a code cannot be checked against another number.
+server finds the account of the email (and creates it the first time) and starts a
+session. The email is not sent again: the server takes it from the request.
 
 Body:
 
@@ -346,51 +354,66 @@ Body:
 { "verification_id": "10648d8694f64637be154c66408900ba", "code": "123456" }
 ```
 
-200:
+200 (`account` is the object of `GET /auth/session`):
 
 ```json
 {
   "access_token": "<access token>",
-  "access_token_expires_at": "2026-10-15T12:15:00+00:00",
+  "access_token_expires_at": "2026-12-28T12:15:00+00:00",
   "refresh_token": "<refresh token>",
-  "account": {
-    "id": "1840809a6c1b4814b9d1ecc779b8241b",
-    "phone_number": "+966501234567",
-    "first_name": null,
-    "last_name": null,
-    "display_name": null,
-    "profile_complete": false,
-    "app_mode": null,
-    "birth_date": null,
-    "city": null
-  }
+  "account": { }
 }
 ```
 
 | Rule | Contract | Label |
 |---|---|---|
 | Format of the code | 6 digits. Arabic-Indic and Persian digits are turned into 0 to 9, and the spaces at both ends are removed. Anything else is 422 `validation_error` with the detail code `invalid_code_format`. Nothing is checked and no try is used. | Built |
+| How a code is kept | The server makes the code and keeps only its HMAC-SHA256 with `SECRET_KEY`, never the code. | Built |
 | Wrong code | 422 `invalid_code`. One of the 3 tries is used. | Built |
-| After 3 wrong tries | The request accepts nothing, not even the right code: 429 `too_many_attempts`. Authentica is not called. The app starts a new request. | Built |
-| Expired | If the code is refused and the last SMS of the request was sent more than 300 seconds ago: 422 `code_expired`. No try is used, because a user cannot type a right code that has expired. The app offers a resend. | Built |
-| Used once | After a right code the request is finished. Checking it again is 422 `code_already_used`. Authentica is not called. | Built |
-| The provider fails | 503 `sms_unavailable`. No try is used. | Built |
-| The session | `access_token`, `refresh_token` and their times are those of section 4. | Built |
-| Who is new | `account.profile_complete` is `false` until the profile is saved. The app shows the profile page when it is `false`. This also covers a user who left before saving it. | To confirm |
+| After 3 wrong tries | The request accepts nothing, not even the right code: 429 `too_many_attempts`. The app starts a new request. | Built |
+| Expired | More than 300 seconds after the last code of the request (`OTP_VALID_SECONDS`): 422 `code_expired`. No try is used. The app offers a resend. | Built |
+| Used once | After a right code the request is finished. Checking it again is 422 `code_already_used`. | Built |
+| Who is new | `account.profile_complete` is `false` until the profile is saved. The app shows the profile page when it is `false`. | Built |
 
 Errors: 400 `invalid_json`, 404 `verification_not_found`, 422 `validation_error`,
 422 `invalid_code`, 422 `code_expired`, 422 `code_already_used`, 429
-`too_many_attempts`, 503 `sms_unavailable`.
+`too_many_attempts`.
 
-Real answers:
+### POST /api/v1/auth/identity
 
+Signs in with Google or Apple. No access token. The app sends the ID token the
+provider gave the phone, and the server checks its signature, issuer, audience and
+time against the provider's public keys. Apple's one-time `authorization_code` is
+optional: with it the server can end the Apple sign-in when the account is deleted.
+
+```json
+{ "provider": "apple", "id_token": "<ID token>", "authorization_code": "<code>" }
 ```
-wrong code                 -> 422  invalid_code
-code "12ab"                -> 422  validation_error, details: [{"field": "code", "code": "invalid_code_format", ...}]
-same request after success -> 422  code_already_used
-after 3 wrong tries        -> 429  too_many_attempts
-301 seconds after the SMS  -> 422  code_expired
-```
+
+200: the same as `verify-code`.
+
+| Rule | Contract | Label |
+|---|---|---|
+| Known person | The provider's id of the person (`sub`) finds the account, whatever their email is now. | Built |
+| First time | The email finds the account or makes one, and the sign-in is linked to it. So the code, Google and Apple all open the same account. | Built |
+| Which email counts | Only one the provider vouches for: `email_verified`, and for Google a `@gmail.com` address or one of a Google Workspace (`hd`). Any other is 422 `email_code_needed`: the person signs in with a code to it. | Built |
+
+Errors: 400 `invalid_json`, 404 `identity_unavailable`, 422 `validation_error`, 422
+`identity_rejected`, 422 `email_code_needed`, 503 `identity_unavailable`.
+
+### POST /api/v1/auth/confirm-email
+
+Gives an account from before emails its email. Needs a valid access token. The app
+asks `request-code` for a code to the new email, then sends the body of
+`verify-code` here. 200 `account`. Errors: those of `verify-code`, and 409
+`email_taken`.
+
+### POST /api/v1/accounts/me/policy
+
+Records that the person agreed to the terms and the privacy policy, with the time.
+Needs a valid access token. Body `{ "version": "2026-12-28" }`: the
+`policy_version` of the account the app showed. 200 `account`. An older version is
+409 `policy_changed`.
 
 ### PUT /api/v1/accounts/me/profile
 
@@ -412,6 +435,8 @@ Body:
   "first_name": "Leen",
   "last_name": "Algraawi",
   "display_name": "Leen",
+  "username": "leen.a",
+  "phone_number": "+966501234567",
   "birth_date": "1990-03-04",
   "city": "Riyadh"
 }
@@ -423,11 +448,15 @@ Body:
 {
   "account": {
     "id": "e50f735fdbb54d0bafb5e2a0e54570d8",
+    "email": "leen@example.com",
+    "username": "leen.a",
     "phone_number": "+966501234567",
     "first_name": "Leen",
     "last_name": "Algraawi",
     "display_name": "Leen",
     "profile_complete": true,
+    "policy_version": "2026-12-28",
+    "policy_accepted": true,
     "app_mode": null,
     "birth_date": "1990-03-04",
     "city": "Riyadh"
@@ -441,13 +470,15 @@ Body:
 | `first_name`, `last_name` | 1 to 50 characters after the spaces at both ends are removed. | To confirm |
 | `display_name` | 1 to 30 characters, the same way. | To confirm |
 | One line | A name cannot contain a line break or another control character (detail code `invalid_name`). | To confirm |
+| `username` | Optional; left out stays. The rule of `login` above (`invalid_username`). One account has it: 409 `username_taken`. | Built |
+| `phone_number` | Optional, for calls from the circle; nobody verifies it. `+9665XXXXXXXX` (`invalid_phone`). `null` forgets it; left out stays. | Built |
 | `birth_date` | Optional. `YYYY-MM-DD`, not before 1900 and not in the future (`invalid_birth_date`). | Built |
 | `city` | Optional. 1 to 60 characters, one line. | Built |
-| `time_zone` | Optional, and only with `city` (422 `validation_error` without it). The city's IANA zone: `Asia/Riyadh` for a city of the Saudi list, the phone's zone for a city typed by hand. Not an IANA zone: 422 `invalid_time_zone`. | Built |
+| `time_zone` | Optional, and only with `city` (422 `validation_error` without it). The city's own IANA zone for a city of the list, the phone's zone for a city typed by hand. Not an IANA zone: 422 `invalid_time_zone`. | Built |
 
 Errors: 400 `invalid_json`, 401 (`missing_token`, `invalid_token`,
-`access_token_expired`, `session_revoked`), 404 `user_not_found`, 422
-`validation_error`.
+`access_token_expired`, `session_revoked`), 404 `user_not_found`, 409
+`username_taken`, 422 `validation_error`.
 
 ### GET /api/v1/accounts/me and DELETE /api/v1/accounts/me
 
@@ -613,7 +644,7 @@ the team has not approved them yet.
 |---|---|
 | Ids | Text with hyphens, like the circle ids of `GET /api/v1/home`. The sign-in endpoints still return the account id without hyphens (section 10, point 9). |
 | Dates | `birth_date` is written `YYYY-MM-DD` and cannot be in the future or before 1900. |
-| Time zone | `time_zone` is the IANA zone where the patient lives (`Asia/Riyadh`, `Europe/London`). Every time of a circle (doses, readings, visits, "today", the birth-date check, prayer times) is wall clock in it, whoever records and wherever their phone is. The app sends it with the city: `Asia/Riyadh` for a city of its Saudi list, the phone's zone for a city typed by hand. Left out, an edit keeps the saved zone and a creation gets `Asia/Riyadh` (an app older than zones offers only Saudi cities). A name that is not an IANA zone gives 422 `invalid_time_zone`. Built 10 November 2026, migration 0030. |
+| Time zone | `time_zone` is the IANA zone where the patient lives (`Asia/Riyadh`, `Europe/London`). Every time of a circle (doses, readings, visits, "today", the birth-date check, prayer times) is wall clock in it, whoever records and wherever their phone is. The app sends it with the city: the city's own zone for a city of its list (402 cities of the 22 Arab countries), the phone's zone for a city typed by hand. Left out, an edit keeps the saved zone and a creation gets `Asia/Riyadh` (an app older than zones offers only Saudi cities). A name that is not an IANA zone gives 422 `invalid_time_zone`. Built 10 November 2026, migration 0030. |
 | One transaction | A request is saved completely or not at all. A circle is never half created: if the medical part of a creation request is wrong, no circle, no patient and no mode change is saved. |
 | Answers | Circle data carries `Cache-Control: no-store`. |
 | Hidden ids | A circle that you are not in and a circle that does not exist both give 403 `forbidden`. A request, an invitation or an emergency contact that is not yours and one that does not exist both give 404 `not_found`. |
@@ -672,9 +703,11 @@ last 30 days: invitations to and from the caller (`kind`
 and circle requests about and from the caller (`request_received`,
 `request_sent`; `completed` or `declined`). Each item has `id`, `answered_at`,
 `circle_name` as the caller reads it (null before a circle exists),
-`other_name` and, for someone with no name here, `other_phone_number`.
+`other_name` and, for someone with no name here, `addressee`: what the sender
+wrote.
 | `DELETE /api/v1/circle-requests/{request_id}` | the sender or the patient | 204 |
 | `GET /api/v1/circles/{circle_id}/medical-profile` | manager, simplified patient | 200 |
+| `GET /api/v1/circles/{circle_id}/prayer-times` | every member | 200 `date`, `city`, `timezone` and `timings`: today's five prayers of the patient's city by its own country's method. A city typed by hand gives 404 `prayer_city_unknown`; 503 `prayer_times_unavailable` when Aladhan does not answer. |
 | `GET /api/v1/circles/{circle_id}/emergency-card` | manager, simplified patient | 200 `emergency_card` |
 | `PATCH /api/v1/circles/{circle_id}/medical-profile` | manager, simplified patient | 200 `medical_profile` |
 | `POST /api/v1/circles/{circle_id}/emergency-contacts` | manager, simplified patient | 201 `emergency_contact` |
@@ -717,7 +750,7 @@ is 1 to 60 characters: the patient's own name for the circle, for example
 #### Circle names
 
 Since 6 November 2026 a circle has a name that depends on who reads it
-(`app/circles/naming.py`). Every answer that carries a circle name follows it:
+(`app/care/naming.py`). Every answer that carries a circle name follows it:
 the circle page, `GET /api/v1/home`, `GET /api/v1/invitations` and the push
 texts.
 
@@ -772,7 +805,7 @@ Errors: 400, 401, 422 (`validation_error`, `profile_incomplete`, `already_has_ci
 `GET /api/v1/circles/{circle_id}` returns the same `circle` object. The members are
 listed with you first, then by name. `is_patient` is true for the manager who is
 also the patient (a self-care circle, or a patient who manages their own circle).
-A phone number of a member is never returned.
+`phone_number` of a member is the one they wrote in their account, for a call, or `null`.
 `pending_invitations` is present for a manager only; a simplified patient does not
 get the key.
 
@@ -780,7 +813,7 @@ get the key.
 "pending_invitations": [
   {
     "id": "b761c8b6-eacb-4b9d-a873-7c30a28edbe0",
-    "invitee_phone_number": "+966505555552",
+    "addressee": "khaled@example.com",
     "status": "pending",
     "created_at": "2026-10-26T08:03:19.751982+00:00",
     "last_sent_at": "2026-10-26T08:03:19.751216+00:00"
@@ -809,10 +842,11 @@ A simplified patient cannot leave, because they are not a manager (section 7).
 
 #### Invitations to manage a circle
 
-`POST .../invitations` takes `{ "invitee_phone_number": "+9665XXXXXXXX" }`. The number
-need not have an account. If an invitation to that number is already pending, it is
+`POST .../invitations` takes `{ "addressee": "khaled@example.com" }`: an email or a
+username. An email need not have an account yet; an unknown username is 404
+`username_not_found`. If an invitation to that person is already pending, it is
 marked as sent again and the same invitation is returned. The invited person sees it
-in `GET /api/v1/invitations` after signing in with that number:
+in `GET /api/v1/invitations` after signing in:
 
 ```json
 { "invitations": [ { "id": "...", "circle_name": "دائرة نورة",
@@ -822,7 +856,7 @@ in `GET /api/v1/invitations` after signing in with that number:
 
 The circle id is not shown before the invitation is accepted. `respond` takes
 `{ "accept": true }` or `false`. Accepting makes the account a manager and returns
-the circle id in `care_circle_id`; declining returns `null`. No SMS is sent for an
+the circle id in `care_circle_id`; declining returns `null`. No email is sent for an
 invitation: the invited person finds it in the app.
 
 Errors: 422 `self_invitation`, `already_manager`, `invitation_not_pending`,
@@ -836,9 +870,9 @@ The patient's answer is the story US-03 (section 7).
 The flow has three steps. The circle exists only after step 3.
 
 1. The sender calls `POST /api/v1/circle-requests` with
-   `{ "patient_phone_number": "+9665XXXXXXXX", "proposed_app_mode": "simplified" }`.
-   The request has no circle name (the circle is named from its patient). The number
-   need not have an account yet; the request waits for it. If the sender already has an open request to that number,
+   `{ "addressee": "noura_1", "proposed_app_mode": "simplified" }`.
+   The request has no circle name (the circle is named from its patient). An email
+   need not have an account yet; the request waits for it. If the sender already has an open request to that person,
    it is returned instead of a second one.
 2. The patient sees it in `GET /api/v1/circle-requests` under `received`, and calls
    `POST .../{request_id}/respond` with `{ "accept": true }` or `false`. Accepting
@@ -862,7 +896,7 @@ Accepting sets the mode of the patient's account, once.
   "sent": [
     {
       "id": "7c054a73-e522-4d1d-ae65-8fac8cf01e85",
-      "patient_phone_number": "+966506666663",
+      "addressee": "noura_1",
       "proposed_app_mode": "simplified",
       "status": "pending",
       "created_at": "2026-10-26T08:03:19.816997+00:00",
@@ -885,7 +919,7 @@ Accepting sets the mode of the patient's account, once.
 
 `sent` holds the requests that are `pending` or `accepted`, and the ones `declined`
 in the last 7 days, so the sender learns of a refusal. `received` holds `pending` and
-`accepted` requests that name the signed-in account's number. A completed request
+`accepted` requests that name the signed-in account. A completed request
 leaves both lists; the circle appears in `GET /api/v1/home`. `DELETE` cancels a
 request that is pending or accepted (sender or patient); canceling twice is
 harmless.
@@ -918,9 +952,9 @@ Errors: 422 `self_request`, `already_has_circle`, `accepted_request_exists`,
 }
 ```
 
-A contact is `verified` («متحقق») when its number is a TFAQUD account's. `account`
-(its name and avatar) is given only when that account is a member of the circle,
-whose members see each other already; for anyone else it is `null`.
+A contact is `verified` («متحقق») when its number is the one a person of this circle
+wrote in their account; `account` is then their name and avatar. Nobody checks a phone
+number, so another account with the same number does not count.
 
 `PATCH` changes only the parts that are in the body, and answers with
 `{ "medical_profile": ... }`. A part that is left out stays as it is. A part sent as
@@ -1029,10 +1063,10 @@ time for `last_sent_at`, `responded_at` and `completed_at`.
 **Two requests at the same time (Built).** Every write that changes a circle locks
 the account and then the circle, always in this order, so two requests wait for each
 other and cannot deadlock. The sign-in operations use the same ideas: `INSERT ...
-ON CONFLICT DO NOTHING` for a new account, and a lock per phone number for the limits
+ON CONFLICT DO NOTHING` for a new account, and a lock per email for the limits
 on its codes.
 
-The phone number is personal data. The scheduled scan deletes sign-in code
+The email and the phone number are personal data. The scheduled scan deletes sign-in code
 requests after 30 days, with their sends, and the other rows that nothing
 reads any more (`docs/database.md`).
 
@@ -1072,7 +1106,7 @@ which circles exist. The server also fails closed: a server started with no
 database has no membership lookup, so nobody is a member of anything and every
 circle endpoint refuses every request.
 
-**The roles with PostgreSQL (Built).** The lookup (`app/authz.py`) answers
+**The roles with PostgreSQL (Built).** The lookup (`app/care/authz.py`) answers
 `manager` for a row in `care_circle_manager`, and `simplified_patient` for the linked
 patient of the circle when the account uses Simplified Mode. It never answers
 `patient`: a patient in Detailed Mode is also a manager of their own circle. The
@@ -1175,17 +1209,20 @@ signed-in user can do it, in any mode.
 | TFQD-33 (US-19) | View the emergency card | **Yes**, read-only. Allowed roles: `patient`, `simplified_patient`. The story says Simplified Mode opens the card. |
 | TFQD-34 (US-24) | Edit the account, sign out, request account deletion | No role check. These are account actions. |
 | TFQD-34 (US-24) | Leave a circle | **No.** Only a manager can leave, with the rules of F03. The story describes only the Manager leaving. |
-| TFQD-35 (US-29) | Sign in with the phone number and the code | No role check. It happens before any circle. |
+| TFQD-35 (US-29) | Sign in with a username or an email and a code | No role check. It happens before any circle. |
 | TFQD-95 (US-28) | Record an unscheduled reading | **Yes.** Allowed roles: `manager`, `patient`, `simplified_patient`. The story says Simplified Mode has the same capability. |
 | TFQD-96 (US-13) | Receive care reminders | **Yes**, as the recipient. A reminder is addressed to the user, in either mode. |
 
-## 8. Answers from TFQD-12 (Authentica)
+## 8. Answers from TFQD-12 (Authentica), a record
+
+Authentica sent the codes by SMS until 28 December 2026. The server now makes the
+codes itself and emails them (section 5), and nothing of this section is in the code
+any more.
 
 Tested on 17 October 2026, between 23:25 and 23:38 (Riyadh), with
 `scripts/authentica_probe.py` and one Authentica account. Each result below was
 a real call; the SMS went to one Saudi mobile number. The sender-name call was
-made on 18 October 2026, and the template 5 test on 19 October 2026. The test
-steps are in `docs/authentica-test-guide.md`.
+made on 18 October 2026, and the template 5 test on 19 October 2026.
 
 ### The four questions
 
@@ -1237,7 +1274,7 @@ steps are in `docs/authentica-test-guide.md`.
 ### Tests not run yet
 
 Authentica checks the code, so these cases depend on Authentica. Each one needs
-one real SMS. The steps are tests 8, 9 and 6 in `docs/authentica-test-guide.md`.
+one real SMS.
 
 | Case | What to find out |
 |---|---|
@@ -1369,12 +1406,12 @@ successfully.
 **Checklist for a Flask endpoint (proposal).**
 
 1. The path is under `/api/v1`, and a circle endpoint has `{circle_id}` in it.
-2. The request body is a DTO (`app/validation.py`).
+2. The request body is a DTO (`app/core/validation.py`).
 3. Errors use the format of section 2, with a stable `code`.
 4. A circle endpoint uses `require_circle_role(...)` with the roles it allows.
 5. Tests cover: success, an invalid body (422), no token (401), a role that is
    not allowed (403), and a user who is not a member (403).
-6. No test sends a real SMS or opens a network connection.
+6. No test sends a real email or opens a network connection.
 7. A change in the contract is changed in this document in the same pull request.
 
 ## 10. Decisions and open points
@@ -1385,60 +1422,46 @@ change in the pull request review.
 | # | Point | Decision |
 |---|---|---|
 | 1 | Token lifetimes | 15 minutes (access). The refresh token has no end date: only a sign-out ends it (changed on 10 November 2026; it was 30 days). |
-| 2 | Refresh token replacement | Not replaced. The same token works until sign-out (section 4). |
+| 2 | Refresh token replacement | Replaced at each refresh; the one before works until the new one is used (section 4, changed on 27 December 2026). |
 | 3 | Patients and Simplified Mode | Decided per story in section 7. |
 | 4 | The bell endpoint | `GET /api/v1/notifications` and `POST /api/v1/notifications/{notification_id}/read` (section 6). |
-| 5 | Who makes and checks the OTP code | Authentica, with template 5: a 6-digit code, Arabic text, valid 300 seconds (dashboard setting). Our server counts the 3 wrong tries (section 8). Decided on 19 October 2026. |
-| 6 | Codes per phone number | Growing waits and at most 20 a day; the owner's known phone counts only its own (section 3). |
+| 5 | Who makes and checks the sign-in code | Our server: 6 digits by email, valid 300 seconds, 3 wrong tries (section 5). Changed on 28 December 2026; Authentica did it by SMS before (section 8). |
+| 6 | Codes per email | Growing waits and at most 20 a day; the owner's known phone counts only its own (section 5). |
 | 7 | Sign-out of all sessions (F05) | Not in V1.0, because no story asks for it. Sign-out ends one session. Deleting an account ends every session of the user (section 4). |
 
 **Still open**
 
-1. The answers of Authentica to record: the exact answer for a code used a second
-   time (it failed in the template 5 test), and for a code after 300 seconds
-   (not tested).
-2. The answers of Authentica that the F01 tests record: a number it cannot deliver
-   to, and sending twice quickly (whether the second code cancels the first).
-3. The sender name: a custom name such as `TFAQUD` is refused until it is
-   registered with Authentica (section 8). Until then the SMS comes from
-   `authentica`.
-4. The name of the application in the SMS: template 5 has a place for it
-   (`{{app_name}}`). It must read TFAQUD. Check it in the real SMS.
-5. TFQD-13 and TFQD-35 say a code of four digits. They must say six.
-6. `scripts/try_authentica_sender.py`, the first real call of the sender of the app, is
-   not run yet (section 8).
-7. Circle actions before the profile page is saved. A user exists after the first sign-in
+1. Circle actions before the profile page is saved. A user exists after the first sign-in
    with no names, and the server does not force the profile page. If such a user accepts
    a circle request, the patient has a user without names. Either the server refuses
    circle actions until `profile_complete` is `true`, or every screen that shows a name
    handles a missing one. To decide with TFQD-7 and the circle features. The code
    now does the first: every circle action of an account without names is refused
    with 422 `profile_incomplete`. The team confirms it.
-8. The medical tables (`care_circle.blood_type`, `patient_condition`, `patient_allergy`,
+2. The medical tables (`care_circle.blood_type`, `patient_condition`, `patient_allergy`,
    `emergency_contact`, section 5) are a design made on 26 October 2026 from the
    Figma screens. The team approves or changes them. Nothing else depends on
    them, and the migration (`0005`) can be reverted.
-9. Two spellings of an id. The sign-in endpoints return the account id as 32
+3. Two spellings of an id. The sign-in endpoints return the account id as 32
    characters without hyphens; `GET /api/v1/home` and the circle endpoints return
    ids with hyphens. The app must not compare them as text. One format should be
    chosen for all.
-10. The Figma account page has one field "full name", but the API stores
+4. The Figma account page has one field "full name", but the API stores
     `first_name` and `last_name`. Either the page shows two fields, or the app joins
     them to show and splits them to save (a rule for names with several parts is
     needed), or the API changes.
-11. A circle request to a number that already has a circle is refused with 422
-    `already_has_circle`. That tells the sender that the number has an account. The
+5. A circle request to a person who already has a circle is refused with 422
+    `already_has_circle`. That tells the sender that the email has an account. The
     sign-in endpoints avoid this on purpose. The choice: keep the clear message, or
     accept the request and let the patient find out.
-12. No limit yet on open requests per sender or pending invitations per circle. A
+6. No limit yet on open requests per sender or pending invitations per circle. A
     limit such as 10 each would stop spam. The team decides the numbers.
-13. Not built: `GET /api/v1/notifications` (section 6) needs its own table, which
+7. Not built: `GET /api/v1/notifications` (section 6) needs its own table, which
     the team has not approved. The app uses the two lists of section 5 for the "needs
     your answer" part until then. The emergency card is built; its current medicines
     are added when the medication feature (F06) exists.
-14. An invitation to manage a circle sends no SMS. The invited person finds it in
-    the app after signing in with that number. If an SMS is wanted, it needs its own
-    Authentica template.
+8. An invitation to manage a circle sends no email. The invited person finds it
+    in the app after signing in.
 
 **Proposals written with the sign-in endpoints (To confirm).** Built and tested, but
 the team has not reviewed them yet.
@@ -1447,9 +1470,9 @@ the team has not reviewed them yet.
 |---|---|---|
 | A | Endpoint names | `POST /api/v1/auth/request-code`, `POST /api/v1/auth/verify-code`, `PUT /api/v1/accounts/me/profile` (section 5). |
 | B | How long a verification request lives | Until its code is accepted. It has no time limit of its own: its counters never start again, and the code inside it lives 300 seconds. A new request (no `verification_id`) is always possible. This answers the old open point on when the counters start again. Rows older than 24 hours can be deleted (section 5). |
-| C | A new request has new tries | A new request has its own 3 tries, but the 3 codes per hour are shared, so the most a phone number gets is 9 tries per hour. TFQD-13 says the limits do not reset "simply because a new OTP is issued"; here a resend does not reset them, only a request started from the beginning does. |
-| D | An expired code is not a try | A refused code that arrives more than 300 seconds after the last SMS is `code_expired` and costs no try. |
-| E | Phone number | Saudi mobile numbers only, `+9665XXXXXXXX`. |
+| C | A new request has new tries | A new request has its own 3 tries, but the 3 codes per hour are shared, so the most an email gets is 9 tries per hour. TFQD-13 says the limits do not reset "simply because a new OTP is issued"; here a resend does not reset them, only a request started from the beginning does. |
+| D | An expired code is not a try | A refused code that arrives more than 300 seconds after the last code is `code_expired` and costs no try. |
+| E | Phone number | Optional, Saudi mobile numbers only, `+9665XXXXXXXX`. |
 | F | Names | 1 to 50 characters (first and last name), 1 to 30 (display name), one line. |
 | G | Who sees the profile page | The app shows it when `account.profile_complete` is `false`. |
 | H | Shape of the medical data | Blood type, conditions and allergies each have a status: `unknown` (not asked or skipped), `none` (the chip "no conditions" or "no allergies") or `listed`. `PATCH` changes only the parts that are sent (section 5). |

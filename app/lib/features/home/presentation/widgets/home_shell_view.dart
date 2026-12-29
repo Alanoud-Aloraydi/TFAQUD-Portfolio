@@ -1,17 +1,22 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/widgets/feedback/app_toast.dart';
+import 'package:app/features/circles/domain/entities/circle_limit.dart';
+
+import 'dart:async';
+
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/layout/content_switcher.dart';
 import 'package:app/core/widgets/navigation/glass_capsule_button.dart';
-import 'package:app/core/widgets/navigation/glass_segmented_control.dart';
 import 'package:app/features/circles/presentation/cubit/inbox_cubit.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:app/features/home/presentation/cubit/home_cubit.dart';
-import 'package:app/features/home/presentation/cubit/home_shell_actions.dart';
-import 'package:app/features/home/presentation/cubit/home_state_reactor.dart';
+import 'package:app/features/home/presentation/cubit/home_state.dart';
 import 'package:app/features/home/presentation/widgets/circle_switcher_capsule.dart';
 import 'package:app/features/home/presentation/widgets/home_add_sheet.dart';
 import 'package:app/features/medications/presentation/widgets/today_medication_attention_section.dart';
+import 'package:app/features/prayer_times/presentation/cubit/prayer_times_cubit.dart';
 import 'package:app/features/shell/presentation/widgets/app_shell.dart';
 import 'package:app/features/shell/presentation/widgets/app_top_bar.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -19,95 +24,72 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The shell with its top bar, the add button and the body of the tabs.
-Widget homeShellView(
-  BuildContext context,
-  HomeState state,
-  HomeCubit cubit,
-  StatefulNavigationShell navigationShell,
-) {
-  return AppShell(
-    navigationShell: navigationShell,
-    topBar: AppTopBar(
-      displayName: state.data?.displayName,
-      avatarCode: state.data?.avatarCode,
-      onPhotoSaved: cubit.refresh,
-      circles: HomeWidget(
-        state: state,
-        onSelected: cubit.selectCircle,
-        onAddCircle: state.status == HomeStatus.ready
-            ? () => openAddCircle(context, state.data?.circles.length ?? 0)
-            : null,
+class HomeShellView extends StatelessWidget {
+  const HomeShellView({
+    super.key,
+    required this.state,
+    required this.navigationShell,
+  });
+
+  final HomeState state;
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    final HomeCubit cubit = context.read<HomeCubit>();
+    final bool ready = state.status == HomeStatus.ready;
+    final CareCircleSummary? circle = state.selectedCircle;
+    return AppShell(
+      navigationShell: navigationShell,
+      topBar: AppTopBar(
+        displayName: state.data?.displayName,
+        avatarCode: state.data?.avatarCode,
+        onAccountClosed: () => _accountClosed(context),
+        circles: HomeWidget(
+          state: state,
+          onSelected: cubit.selectCircle,
+          onAddCircle: ready ? () => _addCircle(context) : null,
+        ),
+        needsReply: context.select<InboxCubit, int>(
+          (InboxCubit inbox) => inbox.state.inbox.needsReply,
+        ),
+        onNotifications: ready ? () => _openNotifications(context) : null,
       ),
-      // A person with no circle yet can still have a request to answer.
-      needsReply: context.select<InboxCubit, int>(
-        (InboxCubit inbox) => inbox.state.inbox.needsReply,
-      ),
-      onNotifications: state.status == HomeStatus.ready
-          ? () => openNotifications(context)
+      onAdd: circle != null && circle.canRecord
+          ? () => showHomeAddSheet(context, circle: circle)
           : null,
-    ),
-    onAdd: state.selectedCircle?.canRecord ?? false
-        ? () => showHomeAddSheet(context, circle: state.selectedCircle!)
-        : null,
-    body: HomeBody(
-      state: state,
-      tabs: navigationShell,
-      onRetry: cubit.load,
-      onCreateCircle: () => context.push(Routes.addCircle),
-    ),
-  );
-}
+      body: HomeBody(
+        state: state,
+        tabs: navigationShell,
+        onRetry: cubit.load,
+        onCreateCircle: () => context.push(Routes.addCircle),
+      ),
+    );
+  }
 
-/// The three kinds of care that «الخطة» and «السجل» split their pages by.
-/// The order is the order of the segments and of the pages.
-enum HomeCategory { medications, measurements, appointments }
+  // The photo the names and the city can change there
+  void _accountClosed(BuildContext context) {
+    unawaited(context.read<HomeCubit>().refresh());
+    unawaited(context.read<PrayerTimesCubit>().reload());
+  }
 
-/// Remembers which [HomeCategory] a tab page shows, for the page's
-/// [HomeCategoryControl] and its pages (`category.index` is the page).
-mixin HomeCategorySelection<T extends StatefulWidget> on State<T> {
-  HomeCategory category = HomeCategory.medications;
+  void _addCircle(BuildContext context) {
+    final int circles = state.data?.circles.length ?? 0;
+    final int waiting = context.read<InboxCubit>().state.inbox.sent.length;
+    if (CircleLimit.reached(circles, waiting)) {
+      AppToast.show(context, 'circles.too_many_circles', kind: ToastKind.error);
+      return;
+    }
+    unawaited(context.push(Routes.addCircle));
+  }
 
-  /// Shows [value]; the same one again does nothing.
-  void selectCategory(HomeCategory value) {
-    if (value != category) setState(() => category = value);
+  Future<void> _openNotifications(BuildContext context) async {
+    final InboxCubit inbox = context.read<InboxCubit>();
+    await context.push<void>(Routes.notifications);
+    if (!inbox.isClosed) unawaited(inbox.load());
   }
 }
 
-/// Shared category selector for home composition tabs. The counts are shown
-/// beside the labels unless [showCounts] is false.
-class HomeCategoryControl extends StatelessWidget {
-  const HomeCategoryControl({
-    super.key,
-    required this.selected,
-    required this.onChanged,
-    required this.counts,
-    this.showCounts = true,
-  });
-
-  final HomeCategory selected;
-  final ValueChanged<HomeCategory> onChanged;
-
-  /// How many of each kind there are.
-  final Map<HomeCategory, int> counts;
-  final bool showCounts;
-
-  @override
-  Widget build(BuildContext context) => GlassSegmentedControl<HomeCategory>(
-    segments: <HomeCategory, String>{
-      for (final HomeCategory value in HomeCategory.values)
-        value: context.tr('home_category.${value.name}'),
-    },
-    selected: selected,
-    onChanged: onChanged,
-    counts: showCounts ? counts : null,
-  );
-}
-
-/// What the home shell shows under its bars for the home [state]: the
-/// «اليوم» skeleton while loading, a message with a retry when the data
-/// could not be read, a way to create the first circle when there is none,
-/// and otherwise the tab pages ([tabs]).
 class HomeBody extends StatelessWidget {
   const HomeBody({
     super.key,
@@ -129,7 +111,6 @@ class HomeBody extends StatelessWidget {
   Widget _content(BuildContext context) {
     switch (state.status) {
       case HomeStatus.loading:
-        // The app opens on «اليوم», so the first load looks like it.
         return const TodaySkeleton();
       case HomeStatus.failure:
         return HomeNotice(
@@ -148,13 +129,11 @@ class HomeBody extends StatelessWidget {
         return tabs;
       case HomeStatus.signIn:
       case HomeStatus.onboarding:
-        // The router is already leaving this page.
         return const SizedBox.shrink();
     }
   }
 }
 
-/// A centered message with one button under it.
 class HomeNotice extends StatelessWidget {
   const HomeNotice({
     super.key,
@@ -183,11 +162,6 @@ class HomeNotice extends StatelessWidget {
   );
 }
 
-/// The circle switcher in the middle of the top bar (design system TopBar):
-/// a glass capsule with the selected circle's name and a down chevron. A tap
-/// grows it into a glass menu, in place, with every circle (a check mark on
-/// the current one) and «إضافة دائرة». The choice is shared by all the home tabs. With no circle
-/// yet, the capsule is «إضافة دائرة» itself.
 class HomeWidget extends StatefulWidget {
   const HomeWidget({
     super.key,
@@ -199,7 +173,6 @@ class HomeWidget extends StatefulWidget {
   final HomeState state;
   final ValueChanged<String> onSelected;
 
-  /// Null hides «إضافة دائرة» (for example while the home data loads).
   final VoidCallback? onAddCircle;
 
   @override
@@ -207,8 +180,7 @@ class HomeWidget extends StatefulWidget {
 }
 
 class _HomeWidgetState extends State<HomeWidget> {
-  /// While the menu is open the capsule is hidden: the menu's glass grew
-  /// out of it, so there is one piece of glass, as in iOS.
+  // While the menu is open the capsule is hidden: the menu's glass grew out of it
   bool _menuOpen = false;
 
   HomeState get state => widget.state;
@@ -242,7 +214,6 @@ class _HomeWidgetState extends State<HomeWidget> {
   }
 }
 
-/// The circle with [selectedId], or the first one when none matches.
 CareCircleSummary selectedCircleOf(
   List<CareCircleSummary> circles,
   String? selectedId,
@@ -254,8 +225,6 @@ CareCircleSummary selectedCircleOf(
   return selected;
 }
 
-/// «إضافة دائرة» as the capsule itself, for an account with no circle yet.
-/// Nothing is drawn while [onPressed] is null (the home data is loading).
 class AddCircleCapsule extends StatelessWidget {
   const AddCircleCapsule({super.key, required this.onPressed});
 

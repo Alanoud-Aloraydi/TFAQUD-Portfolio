@@ -1,19 +1,16 @@
-import 'package:app/app/router/routers.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/loading/launch_curtain.dart';
 import 'package:app/core/widgets/loading/pulsing_logo.dart';
+import 'package:app/features/auth/domain/entities/sign_in_result.dart';
 import 'package:app/features/auth/presentation/cubit/splash_cubit.dart';
+import 'package:app/features/auth/presentation/start_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The first page. It shows the breathing logo while the app finds out
-/// whether this phone is signed in, then moves on, under the
-/// [LaunchCurtain], which it tells when it knows. It needs a [SplashCubit]
-/// above it in the widget tree.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
@@ -24,22 +21,10 @@ class SplashScreen extends StatelessWidget {
         if (destination != StartDestination.checking) {
           LaunchCurtain.ready.value = true;
         }
-        switch (destination) {
-          case StartDestination.home:
-            context.go(Routes.today);
-          case StartDestination.simplifiedHome:
-            context.go(Routes.simplifiedMode);
-          case StartDestination.signIn:
-            context.go(Routes.auth);
-          case StartDestination.onboarding:
-            context.go(Routes.onboarding);
-          case StartDestination.checking:
-          case StartDestination.unavailable:
-            break;
-        }
+        final String? route = startRoute(destination);
+        if (route != null) context.go(route);
       },
       builder: (context, destination) => Scaffold(
-        // White, as the launch screen before it and the design's page.
         backgroundColor: AppSemanticColors.surfaceContent,
         body: destination == StartDestination.unavailable
             ? Center(

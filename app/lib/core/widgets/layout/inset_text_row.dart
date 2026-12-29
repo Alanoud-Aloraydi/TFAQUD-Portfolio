@@ -7,10 +7,6 @@ import 'package:app/core/widgets/layout/inset_text_line.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// A row with the small label in its column and a borderless text field
-/// after it, the card its boundary as in iOS forms; a tap anywhere on the
-/// row starts typing. A short [hint] inside says what to type; an error
-/// shows under the row, with an icon, so it is not color alone.
 class InsetTextRow extends StatelessWidget {
   const InsetTextRow({
     super.key,
@@ -28,6 +24,8 @@ class InsetTextRow extends StatelessWidget {
     this.trailing,
     this.autofocus = false,
     this.ltr = false,
+    this.autofillHints,
+    this.labelAbove = false,
   });
 
   final String label;
@@ -35,24 +33,23 @@ class InsetTextRow extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final FocusNode? focusNode;
 
-  /// What to type, such as «مثال: 500» or «اختياري».
   final String? hint;
   final String? errorText;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
 
-  /// The most characters the user can type. No counter is shown.
   final int? maxLength;
   final int maxLines;
   final TextInputAction textInputAction;
 
-  /// A small control after the field, such as a unit button.
   final Widget? trailing;
   final bool autofocus;
 
-  /// Written left to right, from the left end, as a phone number beside its
-  /// country code ([trailing]); Arabic would put its digit groups backwards.
+  /// For digits and English text
   final bool ltr;
+
+  final Iterable<String>? autofillHints;
+  final bool labelAbove;
 
   @override
   Widget build(BuildContext context) => TapToFocus(
@@ -63,6 +60,7 @@ class InsetTextRow extends StatelessWidget {
         InsetTextLine(
           label: label,
           multiline: maxLines > 1,
+          labelAbove: labelAbove,
           trailing: trailing,
           field: InsetTextField(
             controller: controller,
@@ -76,6 +74,7 @@ class InsetTextRow extends StatelessWidget {
             maxLength: maxLength,
             hint: hint,
             ltr: ltr,
+            autofillHints: autofillHints,
           ),
         ),
         if (errorText != null) InsetRowError(errorText!),
@@ -84,9 +83,6 @@ class InsetTextRow extends StatelessWidget {
   );
 }
 
-/// The borderless text field of an [InsetTextRow]: the card is its
-/// boundary. Arabic digits become English ones as they are typed, and the
-/// length is counted in code points.
 class InsetTextField extends StatelessWidget {
   const InsetTextField({
     super.key,
@@ -101,6 +97,7 @@ class InsetTextField extends StatelessWidget {
     this.inputFormatters,
     this.maxLength,
     this.ltr = false,
+    this.autofillHints,
   });
 
   final TextEditingController controller;
@@ -108,7 +105,6 @@ class InsetTextField extends StatelessWidget {
   final bool autofocus;
   final int maxLines;
 
-  /// The keyboard's action on a one-line field; a longer one gets a new line.
   final TextInputAction textInputAction;
   final FocusNode? focusNode;
   final String? hint;
@@ -116,8 +112,10 @@ class InsetTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final int? maxLength;
 
-  /// Written left to right, from the left end, as a phone number.
+  /// For digits and English text
   final bool ltr;
+
+  final Iterable<String>? autofillHints;
 
   @override
   Widget build(BuildContext context) {
@@ -131,16 +129,18 @@ class InsetTextField extends StatelessWidget {
       textInputAction: maxLines > 1 ? TextInputAction.newline : textInputAction,
       maxLines: maxLines,
       minLines: 1,
-      // Arabic is read from the right: the text starts after the label.
       textAlign: ltr ? TextAlign.left : TextAlign.start,
       textDirection: ltr ? TextDirection.ltr : null,
+      // The keyboard would correct an email or a username
+      autocorrect: !ltr,
+      enableSuggestions: !ltr,
+      autofillHints: autofillHints,
       style: text.bodyLarge,
       inputFormatters: <TextInputFormatter>[
-        // First: an Arabic keyboard types ٠-٩; they become 0-9 before any
-        // formatter that keeps only English digits.
+        // Convert Arabic digits before the formatter that keeps English digits
         WesternDigitsFormatter(decimal: keyboardType?.decimal ?? false),
         ...?inputFormatters,
-        // Counted in code points, as the server counts.
+        // Counted in code points as the server counts
         if (maxLength != null) CodePointLengthFormatter(maxLength!),
       ],
       decoration: insetFieldDecoration(text, hint),

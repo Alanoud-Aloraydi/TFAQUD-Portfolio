@@ -1,8 +1,9 @@
-import 'package:app/app/services/reminder_circle.dart';
-import 'package:app/app/services/reminders/arabic_reminder_texts.dart';
-import 'package:app/app/services/reminders/reminder_plan.dart';
+import 'package:app/features/reminders/domain/entities/appointment_lead.dart';
 import 'package:app/core/localization/duration_text.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
+import 'package:app/features/reminders/data/localized_reminder_texts.dart';
+import 'package:app/features/reminders/domain/entities/reminder_circle.dart';
+import 'package:app/features/reminders/domain/usecases/reminder_plan.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +18,6 @@ const ReminderCircle _circle = ReminderCircle(
   timeZone: 'Asia/Riyadh',
 );
 
-/// A visit reminded [lead] minutes before it.
 CareAppointment _visit(int lead) => CareAppointment(
   id: 'v-1',
   kind: AppointmentKind.followUp,
@@ -37,10 +37,9 @@ void main() {
 
   testWidgets('the near reminder of a visit says the lead chosen for it, '
       'not a fixed two hours', (tester) async {
-    // The words are read once the translations are loaded.
     await pumpArabic(tester, home: const SizedBox());
 
-    String soon(int lead) => doseReminderTexts.appointmentTitle(
+    String soon(int lead) => const LocalizedReminderTexts().appointmentTitle(
       _circle,
       AppointmentLead.soon,
       _visit(lead),

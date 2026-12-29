@@ -21,7 +21,6 @@ class MedicationDateRow extends StatelessWidget {
   final DateTime? firstDate;
   final FocusNode? focusNode;
 
-  /// Why the date was refused, under the row.
   final String? errorText;
 
   @override

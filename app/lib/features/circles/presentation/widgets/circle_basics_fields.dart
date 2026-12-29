@@ -6,8 +6,6 @@ import 'package:app/features/circles/presentation/cubit/create_circle_state.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The patient's birth date and city, asked only of an account that has not
-/// saved them yet: onboarding asks for both now.
 class CircleBasicsFields extends StatelessWidget {
   const CircleBasicsFields({
     super.key,
@@ -20,7 +18,6 @@ class CircleBasicsFields extends StatelessWidget {
   final CreateCircleState state;
   final double topGap;
 
-  /// Whether the page shows the fields for [state].
   static bool shown(CreateCircleState state) =>
       state.asksBasics && !state.waitingForAccount;
 
@@ -43,9 +40,6 @@ class CircleBasicsFields extends StatelessWidget {
   }
 }
 
-/// Why the last try to create the circle was refused, as a toast. A refusal
-/// of the birth date is shown under its field while the page asks for it
-/// ([CircleBasicsFields]).
 class CircleBasicsError extends StatelessWidget {
   const CircleBasicsError({super.key, required this.state});
 

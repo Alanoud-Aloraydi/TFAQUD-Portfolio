@@ -1,6 +1,3 @@
-"""The care circle, which is one patient (`care_circle`), with its rules
-and codes, and the accounts that manage it (`care_circle_manager`)."""
-
 from datetime import date, datetime
 from uuid import UUID
 
@@ -16,7 +13,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import db
+from app.core.database import db
 
 
 AVATAR_CODES = (
@@ -32,7 +29,6 @@ AVATARS_SQL = ", ".join(f"'{code}'" for code in AVATAR_CODES)
 BLOOD_SQL = ", ".join(f"'{code}'" for code in BLOOD_TYPES)
 
 CIRCLE_TABLE_ARGS = (
-    # Without an account the name is the managers' choice, or none.
     CheckConstraint(
         "(account_id IS NOT NULL AND name IS NOT NULL "
         "AND first_name IS NULL AND last_name IS NULL "
@@ -84,16 +80,7 @@ CIRCLE_TABLE_ARGS = (
 
 
 class CareCircle(db.Model):
-    """The ``care_circle`` table: one row per circle, which is one patient.
-
-    While the patient has an account (`account_id`), the names, the
-    birth date, the city and the avatar are the account's and are not
-    copied here; `name` is then the patient's own name for the circle.
-    A patient without an account keeps them here; the circle's name is
-    then the one its managers chose, or none (everyone reads «دائرة» and
-    the first name, `app.circles.naming`).
-    At least one manager is checked when the transaction commits.
-    """
+    """The ``care_circle`` table: one row per circle which is one patient"""
 
     __tablename__ = "care_circle"
     __table_args__ = CIRCLE_TABLE_ARGS
@@ -102,8 +89,6 @@ class CareCircle(db.Model):
         primary_key=True,
         server_default=text("gen_random_uuid()"),
     )
-    # The patient's own name for the circle; for a patient without an
-    # account, the managers' name, or null.
     name: Mapped[str | None] = mapped_column(
         Text,
         comment=(
@@ -116,14 +101,9 @@ class CareCircle(db.Model):
         unique=True,
         comment="The patient's account; null for a patient without one.",
     )
-    # Who leads the circle while its patient does not (a patient in the
-    # detailed mode always does): whoever made it, or whoever the leader
-    # handed it to (`app.circles.leader`).
     leader_account_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("account.id", ondelete="SET NULL")
+        ForeignKey("account.id", ondelete="SET NULL"), index=True
     )
-    # Only for a patient without an account (the account holds them
-    # otherwise).
     first_name: Mapped[str | None] = mapped_column(
         Text,
         comment=(
@@ -138,11 +118,8 @@ class CareCircle(db.Model):
         comment="Only for a patient without an account.",
     )
     city: Mapped[str | None] = mapped_column(Text)
-    # The IANA zone where the patient lives (e.g. "Asia/Riyadh"): every
-    # schedule and "today" of the circle follows it (`app.clock`).
     time_zone: Mapped[str] = mapped_column(Text)
     blood_type: Mapped[str | None] = mapped_column(Text)
-    # Null until the medical file answers the question; none or listed.
     conditions_status: Mapped[str | None] = mapped_column(
         Text,
         comment="Null until the question is answered; none or listed.",
@@ -154,7 +131,7 @@ class CareCircle(db.Model):
 
 
 class CareCircleManager(db.Model):
-    """An account can manage many circles, once in each circle."""
+    """An account can manage many circles once in each circle"""
 
     __tablename__ = "care_circle_manager"
     __table_args__ = (
@@ -171,16 +148,10 @@ class CareCircleManager(db.Model):
     care_circle_id: Mapped[UUID] = mapped_column(
         ForeignKey("care_circle.id", ondelete="CASCADE"),
     )
-    # The server removes a membership before the account goes, so the
-    # database refuses a deletion that skipped that step.
     account_id: Mapped[UUID] = mapped_column(
         ForeignKey("account.id", ondelete="RESTRICT"),
         index=True,
     )
-    # The circle's leader lets each member edit the medicines, the
-    # measurements and the appointments, or not (`app.circles.leader`). A
-    # membership with all three off stays in the circle, readable, without
-    # any write route.
     can_edit_medications: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )
@@ -190,20 +161,16 @@ class CareCircleManager(db.Model):
     can_edit_appointments: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )
-    # When the account joined: the leadership falls to the member who joined
-    # first when the leader leaves.
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
 
     def may_edit(self, area: str) -> bool:
-        """Whether this member may edit the `area` («medications»,
-        «measurements» or «appointments»)."""
         return bool(getattr(self, f"can_edit_{area}"))
 
     @property
     def can_edit_any(self) -> bool:
-        """Whether this member may edit at least one area."""
+        """Whether this member may edit at least one area"""
         return (
             self.can_edit_medications
             or self.can_edit_measurements

@@ -1,11 +1,17 @@
-import 'package:app/app/router/routers.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart' show TaskSnooze;
+import 'package:app/features/simplified_mode/presentation/widgets/simplified_contact_lines.dart';
+import 'package:app/features/simplified_mode/domain/usecases/simplified_settings.dart';
+import 'package:app/core/utils/shown_circle_clock.dart';
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
+import 'package:app/features/snoozes/presentation/cubit/snoozes_cubit.dart';
+import 'package:app/core/utils/watched.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/utils/patient_clock.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
 import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/features/measurements/domain/entities/measurement_occurrence.dart';
+import 'package:app/features/reminders/presentation/cubit/reminders_cubit.dart';
 import 'package:app/features/simplified_mode/data/datasources/simplified_preferences.dart';
 import 'package:app/features/simplified_mode/domain/entities/reminder_payload.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_day.dart';
@@ -16,7 +22,6 @@ import 'package:app/features/simplified_mode/presentation/cubit/simplified_setti
 import 'package:app/features/simplified_mode/presentation/pages/simplified_reminder_screen.dart';
 import 'package:app/features/simplified_mode/presentation/widgets/simplified_texts.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,8 +29,8 @@ import 'package:go_router/go_router.dart';
 import 'package:multiple_result/multiple_result.dart';
 
 import '../support/widget_harness.dart';
+import '../support/phone_fakes.dart';
 
-/// 11:30 blood pressure, due before the patient's noon.
 final MeasurementOccurrence _pressure = MeasurementOccurrence(
   planId: 'm-1',
   versionId: 'v-1',
@@ -36,10 +41,9 @@ final MeasurementOccurrence _pressure = MeasurementOccurrence(
   status: MeasurementStatus.due,
 );
 
-/// A day with that one measurement.
 class _UseCase implements SimplifiedModeUseCase {
-  final ValueNotifier<Map<String, TaskSnooze>> _snoozes =
-      ValueNotifier<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
+  final WatchedValue<Map<String, TaskSnooze>> _snoozes =
+      WatchedValue<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
 
   @override
   Future<Result<SimplifiedDay, Failure>> loadDay(DateTime now) async => Success(
@@ -59,10 +63,7 @@ class _UseCase implements SimplifiedModeUseCase {
   );
 
   @override
-  Future<void> keepReminding(SimplifiedDay day) async {}
-
-  @override
-  ValueListenable<Map<String, TaskSnooze>> get snoozes => _snoozes;
+  Watched<Map<String, TaskSnooze>> get snoozes => _snoozes;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -72,16 +73,17 @@ void main() {
   group('SimplifiedReminderRoutes', () {
     setUpAll(initTestLocalization);
 
-    // The cubit ticks every minute. A test closes it in its own fake time,
-    // before the binding checks for pending timers; a tear-down runs only
-    // after that check, and outside that fake time.
     late SimplifiedModeCubit cubit;
 
-    /// The reminder for the pressure reading, with the two pages it leads to
-    /// writing the `extra` they were given.
     Future<ValueNotifier<Object?>> open(WidgetTester tester) async {
       final ValueNotifier<Object?> arrived = ValueNotifier<Object?>(null);
-      cubit = SimplifiedModeCubit(_UseCase(), clock: () => noonInRiyadh);
+      cubit = SimplifiedModeCubit(
+        _UseCase(),
+        phone: FakeSignedInPhone(),
+        photos: FakePhotoCache(),
+        shownClock: ShownCircleClock(),
+        clock: () => noonInRiyadh,
+      );
       await cubit.load();
       final GoRouter router = GoRouter(
         initialLocation: Routes.simplifiedReminder,
@@ -91,9 +93,16 @@ void main() {
             builder: (context, state) => MultiBlocProvider(
               providers: <BlocProvider<dynamic>>[
                 BlocProvider<SimplifiedModeCubit>.value(value: cubit),
+                BlocProvider<RemindersCubit>(
+                  create: (_) => RemindersCubit(FakeDoseReminders()),
+                ),
+                BlocProvider<SnoozesCubit>(
+                  create: (_) => SnoozesCubit(FakeDoseReminders()),
+                ),
                 BlocProvider<SimplifiedSettingsCubit>(
-                  create: (_) =>
-                      SimplifiedSettingsCubit(SimplifiedPreferences())..load(),
+                  create: (_) => SimplifiedSettingsCubit(
+                    SimplifiedSettings(SimplifiedPreferences()),
+                  )..load(),
                 ),
               ],
               child: const SimplifiedReminderScreen(
@@ -126,8 +135,6 @@ void main() {
       return arrived;
     }
 
-    /// Taps the word [label] under its round answer, as an elderly user
-    /// often does: the word is part of the answer's tap area.
     Future<void> answer(WidgetTester tester, String label) async {
       final Finder word = find.descendant(
         of: find.byWidgetPredicate(
@@ -177,7 +184,6 @@ void main() {
         clock: PatientClock('Europe/London'),
         home: Builder(
           builder: (context) {
-            // 12:00 UTC on 1 July is 13:00 in London; 14:00 is an hour away.
             until = simplifiedUntil(
               context,
               DateTime.utc(2026, 7, 1, 14),

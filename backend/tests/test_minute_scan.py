@@ -1,16 +1,14 @@
-"""The scan the API runs every minute (app/background.py)."""
-
 import threading
 from datetime import timedelta
 
 import pytest
 from flask import Flask
 
-from app import background
+from app.core import background
 
 
 class Stop(Exception):
-    """Ends the endless loop in a test."""
+    """Ends the endless loop in a test"""
 
 
 @pytest.fixture(autouse=True)
@@ -29,13 +27,13 @@ def test_the_first_request_starts_one_loop(monkeypatch):
     loops = []
     started = threading.Event()
 
-    def loop(app, every):
+    def loop(app, every, scan):
         loops.append(every)
         started.set()
 
     monkeypatch.setattr(background, "_scan_forever", loop)
     app = flask_app(60)
-    background.install_minute_scan(app, database=True)
+    background.install_minute_scan(app, database=True, scan=None)
 
     client = app.test_client()
     client.get("/")
@@ -50,7 +48,7 @@ def test_off_without_a_database_or_an_interval(monkeypatch, every, database):
     loops = []
     monkeypatch.setattr(background, "_scan_forever", loops.append)
     app = flask_app(every)
-    background.install_minute_scan(app, database=database)
+    background.install_minute_scan(app, database=database, scan=None)
 
     app.test_client().get("/")
 
@@ -71,16 +69,14 @@ def test_a_failed_scan_does_not_stop_the_next(monkeypatch):
         if len(naps) == 3:
             raise Stop
 
-    monkeypatch.setattr("app.push.scheduled.run_tick", scan)
-    monkeypatch.setattr("app.extensions.get_clock", lambda: Clock())
+    monkeypatch.setattr(background, "get_clock", lambda: Clock())
     monkeypatch.setattr(background.time, "sleep", nap)
 
     with pytest.raises(Stop):
-        background._scan_forever(flask_app(60), 60)
+        background._scan_forever(flask_app(60), 60, scan)
 
     assert naps == [60, 60, 60]
     assert len(scans) == 2
-    # The reminders due before the next scan get their timers.
     assert scans[1] == ("now", timedelta(seconds=60))
 
 

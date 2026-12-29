@@ -4,8 +4,6 @@ import 'package:app/core/widgets/loading/skeleton.dart';
 import 'package:app/core/widgets/loading/skeleton_line.dart';
 import 'package:flutter/material.dart';
 
-/// One dose row: the time column with its line, the medicine's name,
-/// strength and dose, and (when [withButtons]) the record buttons.
 class DoseRowSkeleton extends StatelessWidget {
   const DoseRowSkeleton({super.key, this.withButtons = false});
 

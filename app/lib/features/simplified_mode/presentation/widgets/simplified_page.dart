@@ -3,12 +3,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_sty
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// A sub-screen: «رجوع» on top, a big title, the body scrolling, and an
-/// optional action pinned at the bottom.
-///
-/// The title is a heading for VoiceOver and TalkBack, so the reader can
-/// jump straight to it. A page whose fields say what it is, such as
-/// «الاسم», has none.
 class SimplifiedPage extends StatelessWidget {
   const SimplifiedPage({
     super.key,
@@ -19,10 +13,10 @@ class SimplifiedPage extends StatelessWidget {
     this.footer,
   });
 
+  /// Null when the fields say what the page is
   final String? title;
   final List<Widget> children;
 
-  /// «رجوع», or «إغلاق» for a screen that saves something.
   final String backKey;
   final Widget? titleTrailing;
   final Widget? footer;
@@ -69,7 +63,6 @@ class SimplifiedPage extends StatelessWidget {
   }
 }
 
-/// The action pinned at the bottom of a sub-screen.
 class SimplifiedPageFooter extends StatelessWidget {
   const SimplifiedPageFooter({super.key, required this.child});
 
@@ -89,11 +82,9 @@ class SimplifiedPageFooter extends StatelessWidget {
   }
 }
 
-/// The «رجوع» button on top of a sub-screen.
 class SimplifiedPageBack extends StatelessWidget {
   const SimplifiedPageBack({super.key, required this.backKey});
 
-  /// «رجوع», or «إغلاق» for a screen that saves something.
   final String backKey;
 
   @override
@@ -110,7 +101,7 @@ class SimplifiedPageBack extends StatelessWidget {
         children: <Widget>[
           TextButton.icon(
             onPressed: () => Navigator.of(context).maybePop(),
-            // In right-to-left, «back» points to the right.
+            // In right-to-left back points to the right
             icon: const Icon(ArrowIcons.back, size: 24),
             label: Text(
               context.tr(backKey),
@@ -127,8 +118,6 @@ class SimplifiedPageBack extends StatelessWidget {
   }
 }
 
-/// A sub-screen's big title, a heading for VoiceOver and TalkBack, with an
-/// optional widget beside it.
 class SimplifiedPageTitle extends StatelessWidget {
   const SimplifiedPageTitle({super.key, required this.title, this.trailing});
 

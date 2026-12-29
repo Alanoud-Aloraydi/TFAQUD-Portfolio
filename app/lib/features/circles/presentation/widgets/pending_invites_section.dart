@@ -1,4 +1,5 @@
-import 'package:app/app/router/routers.dart';
+import 'package:app/features/circles/presentation/widgets/invitation_card.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/feedback/app_toast.dart';
@@ -12,10 +13,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The invitations and requests that need a reply, on the notifications
-/// page and the start-of-onboarding page (a brand-new person may have one
-/// waiting). There an accepted invitation calls [onAccepted], which leaves
-/// for the circle. The card a tapped push is about is outlined.
 class PendingInvitesSection extends StatelessWidget {
   const PendingInvitesSection({
     super.key,
@@ -28,13 +25,8 @@ class PendingInvitesSection extends StatelessWidget {
   final InboxCubit cubit;
   final InboxState state;
 
-  /// Caps how many cards show before a "عرض الكل" link takes over, for a
-  /// page that only wants a short teaser (the start-of-onboarding page).
-  /// `null` (the notifications page) shows every one of them.
   final int? maxItems;
 
-  /// Called once an invitation is accepted. `null` (the notifications page)
-  /// stays on the page.
   final VoidCallback? onAccepted;
 
   @override
@@ -66,7 +58,6 @@ class PendingInvitesSection extends StatelessWidget {
   }
 }
 
-/// How many invitations and requests wait for a reply, over their cards.
 class NeedsReplyHeader extends StatelessWidget {
   const NeedsReplyHeader({super.key, required this.count});
 
@@ -88,8 +79,6 @@ class NeedsReplyHeader extends StatelessWidget {
   }
 }
 
-/// A card for each invitation and each received request that needs a
-/// reply, invitations first. An accepted invitation calls [onAccepted].
 List<Widget> pendingInviteCards(
   BuildContext context, {
   required InboxCubit cubit,
@@ -132,8 +121,6 @@ List<Widget> pendingInviteCards(
       ),
 ];
 
-/// Accepts the invitation and says so; then [onAccepted], if any, leaves
-/// for the circle.
 Future<void> acceptInvitation(
   BuildContext context,
   InboxCubit cubit,
@@ -149,7 +136,6 @@ Future<void> acceptInvitation(
   onAccepted?.call();
 }
 
-/// Declines the invitation and says so.
 Future<void> declineInvitation(
   BuildContext context,
   InboxCubit cubit,
@@ -164,8 +150,6 @@ Future<void> declineInvitation(
   }
 }
 
-/// Opens the page of a received request at [route], then reads the inbox
-/// again for what that page changed.
 Future<void> openReceivedRequest(
   BuildContext context,
   InboxCubit cubit,
@@ -176,7 +160,6 @@ Future<void> openReceivedRequest(
   if (!cubit.isClosed) cubit.load();
 }
 
-/// Asks the patient to confirm, then cancels the request they had accepted.
 Future<void> confirmCancelRequest(
   BuildContext context,
   InboxCubit cubit,

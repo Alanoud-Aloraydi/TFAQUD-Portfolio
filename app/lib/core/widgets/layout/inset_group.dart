@@ -4,12 +4,6 @@ import 'package:app/core/theme/materials/surface_style.dart';
 import 'package:app/core/widgets/layout/inset_text_line.dart';
 import 'package:flutter/material.dart';
 
-/// iOS inset grouped section, as in Settings and Health (design system
-/// FormGroup): a header above a white card of rows divided by inset lines,
-/// and an optional footer.
-///
-/// The card is radius-l; rows inside keep 16 side padding, so anything
-/// rounded inside a row is radius-s (28 − 16).
 class InsetGroup extends StatelessWidget {
   const InsetGroup({
     super.key,
@@ -22,7 +16,6 @@ class InsetGroup extends StatelessWidget {
   final List<Widget> children;
   final String? header;
 
-  /// A small action at the end of the header, such as a delete button.
   final Widget? headerAction;
   final String? footer;
 

@@ -1,4 +1,5 @@
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/core/constants/icons/action_icons.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/components/task_button_role.dart';
 import 'package:app/core/utils/schedule_day.dart';
@@ -12,15 +13,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 
-/// What an open visit asks, in the buttons every task shares, wherever it
-/// shows on «اليوم» (its row, the top card, «يحتاج انتباهك»): «حضرت»
-/// across the card, then «تعديل الموعد» and «إلغاء الموعد» under it.
-///
-/// On its day those who manage the appointments see «تعديل الموعد» and
-/// «إلغاء الموعد». «حضرت» joins them from an hour before its time
-/// ([attendEarly], as the server allows), asked only of those who go: the
-/// patient and this visit's companions. A manager who does not go is not
-/// asked it. Once the visit is missed (two days on) it asks nothing.
 Widget? appointmentTodayActions(
   BuildContext context, {
   required CareAppointment value,

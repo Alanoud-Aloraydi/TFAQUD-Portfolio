@@ -27,6 +27,13 @@
 #                               invited in Play Console (Users and permissions)
 #                               with "Release apps to testing tracks". Unset,
 #                               the run only builds and keeps the .aab
+# Variables it can use (the Variables tab beside Secrets). Each can be left
+# out, and the app then works without that part (see app/.env.example):
+#   SENTRY_DSN                  where crash reports go
+#   GOOGLE_CLIENT_ID            the web client of Google sign-in. The same
+#                               Google Cloud project also needs an Android
+#                               client for each SHA-1 the app is signed with:
+#                               the upload key and Play App Signing
 
 name: Android test
 
@@ -74,11 +81,12 @@ jobs:
       - name: Create .env
         env:
           INPUT_API: ${{ inputs.api_base_url }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: |
-          API_BASE_URL="${INPUT_API:-https://tfaqud-api.onrender.com}"
+          export API_BASE_URL="${INPUT_API:-https://tfaqud-api.onrender.com}"
           echo "The app will call: $API_BASE_URL"
-          cp .env.example .env
-          sed -i "s#^API_BASE_URL=.*#API_BASE_URL=${API_BASE_URL}#" .env
+          bash ../.github/scripts/write_env.sh
 
       # build.gradle.kts signs with the upload key when key.properties is
       # there. Both files are made here and never committed.
@@ -107,8 +115,20 @@ jobs:
       # Every build needs a higher version code, whether ci.yml or Run
       # workflow started it: the minutes since 1 January 2026 (1767225600)
       # always go up.
+      # Obfuscated, so the code is harder to read from the app; the symbols
+      # turn a crash's stack back into file names (flutter symbolize).
       - name: Build the app bundle
-        run: flutter build appbundle --release --build-number=$(( ($(date +%s) - 1767225600) / 60 ))
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --build-number=$(( ($(date +%s) - 1767225600) / 60 ))
+
+      - name: Check the native libraries fit 16 KB pages
+        run: bash ../.github/scripts/check_page_size.sh build/app/outputs/bundle/release/app-release.aab
+
+      - name: Keep the symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfaqud-android-symbols
+          path: app/build/symbols
+          retention-days: 90
 
       - name: Keep the app bundle on this run's page
         uses: actions/upload-artifact@v4
@@ -121,7 +141,7 @@ jobs:
       # fails the run here, before anything reaches the testers, and the
       # crash log shows in this step.
       - name: Build an APK for the emulator
-        run: flutter build apk --release
+        run: flutter build apk --release --obfuscate --split-debug-info=build/symbols-apk
 
       - name: Let the emulator use KVM
         run: |

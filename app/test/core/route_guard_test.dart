@@ -1,11 +1,10 @@
 import 'package:app/app/router/app_router.dart';
-import 'package:app/app/router/routers.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
-  // Pages that need a signed-in phone.
   final List<String> protectedPages = <String>[
     Routes.today,
     Routes.plan,
@@ -13,6 +12,9 @@ void main() {
     Routes.circle,
     Routes.account,
     Routes.notifications,
+    Routes.agreement,
+    Routes.addEmail,
+    Routes.addEmailCode,
     Routes.onboarding,
     Routes.onboardingStart,
     Routes.addCircle,
@@ -30,11 +32,10 @@ void main() {
     Routes.simplifiedEmergencyCard('c-1'),
   ];
 
-  // Pages that anyone may open.
   const List<String> openPages = <String>[
     Routes.splash,
     Routes.auth,
-    Routes.authPhone,
+    Routes.authLogin,
     Routes.authCode,
     Routes.gallery,
   ];
@@ -81,8 +82,6 @@ void main() {
   });
 
   group('requireExtra', () {
-    /// A router with one page that needs an `extra` of type [String], and
-    /// the page it falls back to.
     GoRouter routerWith() => GoRouter(
       routes: <RouteBase>[
         GoRoute(path: '/', builder: (context, state) => const Text('way in')),

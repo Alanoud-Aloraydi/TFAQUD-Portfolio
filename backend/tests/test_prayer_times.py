@@ -1,6 +1,3 @@
-"""Provider parsing, city and zone choice and daily cache for prayer
-times."""
-
 import json
 from datetime import date
 from io import BytesIO
@@ -8,15 +5,14 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from app.errors import ServiceUnavailable
-from app import prayer_times
+from app.core.errors import NotFound, ServiceUnavailable
+from app.prayer_times import service as prayer_times
 
 RIYADH = "Asia/Riyadh"
 
 
 def _payload(day: str, method: int = 4,
              timezone: str = "Asia/Riyadh") -> bytes:
-    """Build a minimal documented AlAdhan daily response."""
     return json.dumps({
         "code": 200,
         "data": {
@@ -35,7 +31,6 @@ def _payload(day: str, method: int = 4,
 
 
 def test_selected_city_and_date_are_sent_once(monkeypatch):
-    """Reuse one city-day but fetch a changed city or date separately."""
     prayer_times._fetch_day.cache_clear()
     urls = []
 
@@ -54,15 +49,14 @@ def test_selected_city_and_date_are_sent_once(monkeypatch):
     prayer_times.prayer_times_for("الرياض", RIYADH, date(2026, 11, 2))
     prayer_times.prayer_times_for("بريدة", RIYADH, date(2026, 11, 3))
     assert len(urls) == 3
-    assert "/timingsByCity/" in urls[0]
+    assert "/timings/02-11-2026?" in urls[0]
     query = parse_qs(urlparse(urls[0]).query)
-    assert query == {"city": ["Buraidah"], "country": ["SA"],
+    assert query == {"latitude": ["26.326"], "longitude": ["43.975"],
                      "method": ["4"], "timezonestring": [RIYADH]}
     prayer_times._fetch_day.cache_clear()
 
 
 def test_invalid_provider_method_is_not_cached(monkeypatch):
-    """A wrong calculation method cannot be shown as Umm al-Qura."""
     prayer_times._fetch_day.cache_clear()
     calls = []
 
@@ -79,34 +73,46 @@ def test_invalid_provider_method_is_not_cached(monkeypatch):
     prayer_times._fetch_day.cache_clear()
 
 
-def test_a_city_outside_saudi_arabia_is_asked_for_in_its_zone(
-    monkeypatch,
+@pytest.mark.parametrize("city,zone,method", [
+    ("مسقط", "Asia/Muscat", 16),
+    ("القاهرة", "Africa/Cairo", 5),
+    ("بغداد", "Asia/Baghdad", 5),
+    ("عمّان", "Asia/Amman", 23),
+    ("الدار البيضاء", "Africa/Casablanca", 21),
+])
+def test_a_city_is_read_in_its_zone_by_its_country_method(
+    monkeypatch, city, zone, method
 ):
-    """A typed city is found by its name, never labelled Saudi, and its
-    times come in the patient's zone with the provider's method."""
     prayer_times._fetch_day.cache_clear()
-    urls = []
+    queries = []
 
     def fake_open(url, timeout):
-        urls.append(url)
-        return BytesIO(
-            _payload("02-11-2026", method=3, timezone="Europe/London")
-        )
+        queries.append(parse_qs(urlparse(url).query))
+        return BytesIO(_payload("02-11-2026", method=method, timezone=zone))
 
     monkeypatch.setattr(prayer_times, "urlopen", fake_open)
-    times = prayer_times.prayer_times_for(
-        "لندن", "Europe/London", date(2026, 11, 2)
-    )
+    times = prayer_times.prayer_times_for(city, zone, date(2026, 11, 2))
+
     assert times["Isha"] == "18:43"
-    assert "/timingsByAddress/02-11-2026?" in urls[0]
-    assert parse_qs(urlparse(urls[0]).query) == {
-        "address": ["لندن"], "timezonestring": ["Europe/London"],
-    }
+    assert queries[0]["method"] == [str(method)]
+    assert queries[0]["timezonestring"] == [zone]
     prayer_times._fetch_day.cache_clear()
+
+
+@pytest.mark.parametrize("city", ["لندن", None])
+def test_a_city_not_listed_has_no_times_and_asks_no_one(monkeypatch, city):
+    def never(url, timeout):
+        raise AssertionError("the provider was asked")
+
+    monkeypatch.setattr(prayer_times, "urlopen", never)
+    with pytest.raises(NotFound) as error:
+        prayer_times.prayer_times_for(
+            city, "Europe/London", date(2026, 11, 2)
+        )
+    assert error.value.code == "prayer_city_unknown"
 
 
 def test_wrong_timezone_is_not_cached(monkeypatch):
-    """Reject a timetable that was calculated for another timezone."""
     prayer_times._fetch_day.cache_clear()
 
     def fake_open(url, timeout):
@@ -119,7 +125,6 @@ def test_wrong_timezone_is_not_cached(monkeypatch):
 
 
 def test_a_sick_provider_is_not_called_for_a_while(monkeypatch):
-    """After 3 failures in a row the home page gets its answer at once."""
     prayer_times._fetch_day.cache_clear()
     calls = []
 

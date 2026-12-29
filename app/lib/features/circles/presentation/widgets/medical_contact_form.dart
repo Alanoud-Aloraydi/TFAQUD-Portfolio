@@ -1,3 +1,4 @@
+import 'package:app/features/circles/presentation/cubit/contact_choice.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/app_tokens.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
@@ -10,18 +11,13 @@ import 'package:app/core/widgets/forms/phone_field.dart';
 import 'package:app/core/widgets/overlays/app_alert.dart';
 import 'package:app/features/circles/domain/entities/emergency_contact.dart';
 import 'package:app/features/circles/domain/entities/medical_options.dart';
-import 'package:app/features/circles/presentation/cubit/contact_deleting.dart';
 import 'package:app/features/circles/presentation/cubit/contact_form.dart';
-import 'package:app/features/circles/presentation/cubit/contact_form_opening.dart';
 import 'package:app/features/circles/presentation/cubit/medical_file_cubit.dart';
 import 'package:app/features/circles/presentation/widgets/contact_form_buttons.dart';
 import 'package:app/features/circles/presentation/widgets/contact_form_props.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The card that adds a contact or changes one, wired to the page's cubit.
-/// [savedName] is the name the contact has now, for the question asked
-/// before it is deleted; it is null for a new contact.
 Widget medicalContactForm(
   BuildContext context,
   MedicalFileCubit cubit,
@@ -30,7 +26,7 @@ Widget medicalContactForm(
 ) {
   final String? contactId = form.contactId;
   return ContactFormCard(
-    // A new key for each contact, so the text fields start from its values.
+    // A new key per contact resets the text fields to its values
     key: ValueKey<String>(contactId ?? 'new-contact'),
     props: ContactFormProps(
       form: form,
@@ -50,7 +46,6 @@ Widget medicalContactForm(
   );
 }
 
-/// The circle's members who are not a contact yet.
 List<ContactChoice> _members(MedicalFileCubit cubit) => <ContactChoice>[
   for (final ContactChoice choice
       in cubit.state.choices ?? const <ContactChoice>[])
@@ -69,8 +64,6 @@ Future<void> _delete(
   if (agreed == true) await cubit.deleteContact();
 }
 
-/// "Delete this contact?" asked before a contact leaves the medical file and
-/// the emergency card. True when the person agreed.
 Future<bool?> showDeleteContactDialog(BuildContext context, String name) {
   return showAppAlert<bool>(
     context,
@@ -90,13 +83,6 @@ Future<bool?> showDeleteContactDialog(BuildContext context, String name) {
   );
 }
 
-/// The card that adds an emergency contact or changes one (CIRCLE-05): the
-/// relation chips, a new contact's circle members to pick from, the name,
-/// the number, and the save and cancel buttons. A contact that already
-/// exists also has a delete button.
-///
-/// The page keeps the answers in the [ContactFormProps.form]; this widget
-/// only shows them, and holds the typed text while the card is open.
 class ContactFormCard extends StatefulWidget {
   const ContactFormCard({super.key, required this.props});
 
@@ -141,8 +127,6 @@ class _ContactFormCardState extends State<ContactFormCard> {
   }
 }
 
-/// The heading of the contact card: whether it is adding a contact or
-/// changing one, and the gap under it.
 class ContactFormTitle extends StatelessWidget {
   const ContactFormTitle({super.key, required this.isNew});
 
@@ -166,9 +150,6 @@ class ContactFormTitle extends StatelessWidget {
   );
 }
 
-/// «صلة القرابة»: one chip per relation, the red line under them once the
-/// person tried to save without choosing one, and with «أخرى» a field for
-/// the relation in their own words.
 List<Widget> contactRelationChips(
   BuildContext context,
   ContactFormProps props,
@@ -212,8 +193,6 @@ List<Widget> contactRelationChips(
   ];
 }
 
-/// The contact's name and number. A number already among the contacts is
-/// said under it; any other refusal of the last save is a toast.
 List<Widget> contactNamePhoneFields(
   BuildContext context,
   ContactFormProps props,

@@ -4,9 +4,6 @@ import 'package:app/core/theme/materials/surface_style.dart';
 import 'package:app/core/widgets/layout/section_title.dart';
 import 'package:flutter/material.dart';
 
-/// The small rounded square with an icon at the start of a settings row,
-/// as in iOS Settings: it tells the rows apart at a glance. Decorative: the
-/// row's label says what it is.
 class SettingsIconTile extends StatelessWidget {
   const SettingsIconTile({
     super.key,
@@ -14,7 +11,6 @@ class SettingsIconTile extends StatelessWidget {
     required this.background,
   });
 
-  /// iOS Settings' icon square: 29 points, its corners about a quarter.
   static const double size = 30;
   static const double radius = 8;
 
@@ -41,7 +37,6 @@ class SettingsIconTile extends StatelessWidget {
   }
 }
 
-/// A white card whose rows are separated by thin lines.
 class SettingsCard extends StatelessWidget {
   const SettingsCard({super.key, required this.children});
 
@@ -69,7 +64,6 @@ class SettingsCard extends StatelessWidget {
   }
 }
 
-/// A small grey title above a white card, as the account page groups its rows.
 class SettingsSection extends StatelessWidget {
   const SettingsSection({
     super.key,

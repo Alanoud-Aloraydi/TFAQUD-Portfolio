@@ -7,7 +7,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The Keychain as an earlier install left it.
 class _Keychain implements TokenStorage {
   _Keychain({this.access, this.refresh});
 
@@ -27,11 +26,13 @@ class _Keychain implements TokenStorage {
   }
 
   @override
-  Future<void> saveAccessToken(
+  Future<void> renewTokens(
     String accessToken, {
+    String? refreshToken,
     int? expectedRevision,
   }) async {
     access = accessToken;
+    refresh = refreshToken ?? refresh;
   }
 
   @override
@@ -48,7 +49,6 @@ class _Keychain implements TokenStorage {
   }
 }
 
-/// The server: records each request and answers from [respond].
 class _Server implements HttpClientAdapter {
   _Server(this.respond);
 
@@ -195,7 +195,6 @@ void main() {
   });
 }
 
-/// The app's files cannot be read.
 class _NoFiles implements Exception {
   const _NoFiles();
 }

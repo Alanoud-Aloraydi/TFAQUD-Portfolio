@@ -4,7 +4,6 @@ import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/domain/entities/appointment_outcome.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A visit at 10:00 on [day] November 2026.
 CareAppointment _visit(
   int day, {
   AppointmentStatus status = AppointmentStatus.scheduled,
@@ -26,7 +25,6 @@ CareAppointment _visit(
 );
 
 void main() {
-  // Noon on 9 November, on the patient's clock.
   final DateTime now = wallClockAt(DateTime(2026, 11, 9), '12:00');
   final DateTime today = DateTime(2026, 11, 9);
 
@@ -59,7 +57,6 @@ void main() {
         AppointmentOutcome.completed,
       );
       expect(_visit(12).outcomeOn(now, today), AppointmentOutcome.scheduled);
-      // «لم يُؤكَّد الحضور»: nothing ticked yet.
       expect(_visit(9).outcomeOn(now, today), isNull);
       expect(
         _visit(9, markedMissed: true).outcomeOn(now, today),

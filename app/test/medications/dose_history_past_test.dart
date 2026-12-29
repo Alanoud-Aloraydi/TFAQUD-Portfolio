@@ -1,7 +1,6 @@
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Aspirin at 8:00 on 17 November 2026, answered with [record].
 DoseOccurrence _dose({DoseRecord? record}) => DoseOccurrence(
   planId: 'p-1',
   scheduleId: 's-1',
@@ -20,7 +19,6 @@ DoseOccurrence _dose({DoseRecord? record}) => DoseOccurrence(
 void main() {
   group('«سجل الجرعات» keeps only the past', () {
     test('a dose still ahead is not history yet', () {
-      // 5:09 in the morning: «موعدها لاحقًا».
       expect(_dose().isHistoryAt(DateTime.utc(2026, 11, 17, 5, 9)), isFalse);
       expect(_dose().isHistoryAt(DateTime.utc(2026, 11, 16, 23)), isFalse);
     });

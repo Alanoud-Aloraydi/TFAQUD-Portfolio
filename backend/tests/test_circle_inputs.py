@@ -1,18 +1,10 @@
-"""The circle endpoints without a database.
-
-These tests check what happens before any database work: who may call, and
-whether the body is accepted. The work itself is tested against PostgreSQL in
-integration_tests/.
-"""
-
 import pytest
 
-from app.authz import CircleRole
+from app.care.authz import CircleRole
 from tests.conftest import bearer
 
 CIRCLE = "11111111-1111-4111-8111-111111111111"
 OTHER = "22222222-2222-4222-8222-222222222222"
-PHONE = "+966512345678"
 
 SELF_BODY = {
     "name": "My care",
@@ -82,14 +74,12 @@ def test_a_simplified_patient_cannot_manage_the_circle(
     )
     headers = bearer(signed_in.access_token)
 
-    # Renaming is not here: the patient names their own circle, so a
-    # simplified patient may (integration_tests/test_circle_naming.py).
     for method, url, body in [
         ("post", f"/api/v1/circles/{CIRCLE}/leave", {}),
         (
             "post",
             f"/api/v1/circles/{CIRCLE}/invitations",
-            {"invitee_phone_number": PHONE},
+            {"addressee": "sara"},
         ),
     ]:
         response = getattr(client, method)(url, json=body, headers=headers)
@@ -104,7 +94,7 @@ def test_the_account_page_reads_the_signed_in_account(
     )
 
     assert response.status_code == 200
-    assert response.get_json()["account"]["phone_number"] == "+966501234567"
+    assert response.get_json()["account"]["email"] == "noura@example.com"
     assert response.get_json()["account"]["patient_circle_id"] is None
     assert response.headers["Cache-Control"] == "no-store"
 
@@ -121,7 +111,6 @@ def test_the_account_page_reads_the_signed_in_account(
         ({"birth_date": "2026-13-40"}, "birth_date"),
         ({"city": ""}, "city"),
         ({"city": "Ri\nyadh"}, "city"),
-        # The circle has no point any more (0072).
         ({"latitude": 24.7, "longitude": 46.7}, "latitude"),
         ({"admin": True}, "admin"),
         (
@@ -178,7 +167,6 @@ def test_leaving_needs_no_body(
         headers=bearer(signed_in.access_token),
     )
 
-    # It reached the database step; a body was not required.
     error_of(response, 503, "service_unavailable")
 
 
@@ -200,11 +188,11 @@ def test_leaving_checks_a_body_when_one_is_sent(
     "body",
     [
         {
-            "patient_phone_number": "0512345678",
+            "addressee": "+966512345678",
             "proposed_app_mode": "simplified",
         },
         {
-            "patient_phone_number": PHONE,
+            "addressee": "sara",
             "proposed_app_mode": "full",
         },
     ],

@@ -1,35 +1,48 @@
+import 'package:app/features/prayer_times/data/models/prayer_day_model.dart';
+import 'package:app/features/prayer_times/data/datasources/prayer_times_remote_data_source.dart';
+import 'package:app/features/account/domain/usecases/delete_account.dart';
+import 'package:app/features/account/domain/usecases/save_account_profile.dart';
+import 'package:app/features/account/domain/usecases/load_account.dart';
+import 'package:app/features/circles/data/repositories/emergency_card_pdf_exporter.dart';
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/features/circles/domain/usecases/share_emergency_card.dart';
+import 'package:app/features/circles/domain/usecases/circle_requests_use_case.dart';
+import 'package:app/features/calendar_sync/domain/usecases/calendar_choices.dart';
+import 'package:app/features/weather/domain/repositories/weather_source.dart';
+import 'package:app/features/onboarding/di/onboarding_dependencies.dart';
+import 'package:app/features/weather/domain/usecases/read_weather.dart';
+import 'package:app/features/account/domain/usecases/signed_in_phone.dart';
+import 'package:app/features/snoozes/domain/usecases/task_snoozer.dart';
+import 'package:app/app/widgets/app_dependencies.dart';
+import 'package:app/features/weather/domain/entities/patient_weather.dart';
+import 'package:app/features/reminders/data/repositories/snooze_store_impl.dart';
+import 'package:app/core/network/repository_guard.dart';
+
+import 'auth_fakes.dart';
+
 import 'dart:async';
 
 import 'package:app/app/router/app_router.dart';
-import 'package:app/app/router/routers.dart';
-import 'package:app/app/services/calendar_sync.dart';
-import 'package:app/app/services/phone_notifications.dart';
-import 'package:app/app/services/push_registration.dart';
-import 'package:app/app/services/reminders/arabic_reminder_texts.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart';
-import 'package:app/app/services/remote_push.dart';
+import 'package:app/core/navigation/routes.dart';
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/localization/app_calendar.dart';
-import 'package:app/core/media/private_photo_repository.dart';
+import 'package:app/core/media/photo_repository.dart';
+import 'package:app/core/storage/shared_preferences_store.dart';
 import 'package:app/core/storage/token_storage.dart';
 import 'package:app/core/theme/app_theme.dart';
 import 'package:app/core/utils/shown_circle_clock.dart';
 import 'package:app/core/widgets/overlays/app_alert.dart';
 import 'package:app/core/widgets/overlays/glass_menu.dart';
 import 'package:app/core/widgets/patient_clock_scope.dart';
-import 'package:app/features/account/domain/repositories/profile_repository.dart';
 import 'package:app/features/account/domain/usecases/profile_use_case.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/appointments/domain/repositories/appointments_repository.dart';
 import 'package:app/features/appointments/domain/usecases/appointments_use_case.dart';
-import 'package:app/features/auth/data/datasources/intro_memory.dart';
-import 'package:app/features/auth/domain/entities/code_request.dart';
-import 'package:app/features/auth/domain/entities/sign_in_failures.dart';
-import 'package:app/features/auth/domain/repositories/auth_repository.dart';
-import 'package:app/features/auth/domain/repositories/welcome_memory.dart';
 import 'package:app/features/auth/domain/usecases/auth_use_case.dart';
+import 'package:app/features/calendar_sync/domain/repositories/calendar_sync.dart';
 import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
+import 'package:app/features/home/di/home_dependencies.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:app/features/home/presentation/widgets/home_shell_view.dart';
 import 'package:app/features/measurements/domain/entities/measurement_occurrence.dart';
 import 'package:app/features/measurements/domain/entities/measurement_plan.dart';
@@ -43,10 +56,15 @@ import 'package:app/features/medications/domain/usecases/medications_use_case.da
 import 'package:app/features/prayer_times/data/repositories/prayer_times_repository_impl.dart';
 import 'package:app/features/prayer_times/domain/entities/prayer_day.dart';
 import 'package:app/features/prayer_times/domain/usecases/prayer_times_use_case.dart';
+import 'package:app/features/push/domain/repositories/remote_push.dart';
+import 'package:app/features/push/domain/usecases/push_registration.dart';
+import 'package:app/features/reminders/data/localized_reminder_texts.dart';
+import 'package:app/features/reminders/domain/repositories/phone_notifications.dart';
+import 'package:app/features/reminders/domain/usecases/dose_reminders.dart';
 import 'package:app/features/shell/presentation/widgets/app_shell.dart';
+import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:multiple_result/multiple_result.dart';
@@ -57,9 +75,6 @@ import 'home_fakes.dart';
 import 'phone_fakes.dart';
 import 'widget_harness.dart';
 
-/// A phone that is signed in. The router reads the tokens before it opens any
-/// page that needs a sign-in.
-/// Token storage that always holds a signed-in session.
 class SignedInTokens implements TokenStorage {
   @override
   int get revision => 0;
@@ -70,8 +85,9 @@ class SignedInTokens implements TokenStorage {
   }) async {}
 
   @override
-  Future<void> saveAccessToken(
+  Future<void> renewTokens(
     String accessToken, {
+    String? refreshToken,
     int? expectedRevision,
   }) async {}
 
@@ -85,39 +101,6 @@ class SignedInTokens implements TokenStorage {
   Future<void> clear({int? expectedRevision}) async {}
 }
 
-/// The account page builds an AuthCubit from the AuthUseCase. This repository
-/// answers without a server; the tests here never press its buttons.
-/// The sign-in service answering without a server; counts sign-outs.
-class OfflineAuthRepository implements AuthRepository {
-  /// How many times the phone was signed out.
-  int signOuts = 0;
-
-  @override
-  Future<Result<CodeRequest, Failure>> requestCode(
-    String phone, {
-    String? verificationId,
-  }) async => const Success(
-    CodeRequest(verificationId: 'verification-id', resendAfterSeconds: 30),
-  );
-
-  @override
-  Future<Result<SignInResult, Failure>> verifyCode({
-    required String verificationId,
-    required String code,
-  }) async => Success(const SignInResult(needsProfile: false));
-
-  @override
-  Future<Result<bool, Failure>> signOut() async {
-    signOuts++;
-    return Success(true);
-  }
-
-  @override
-  Future<Result<SignInResult?, Failure>> restoreSession() async =>
-      const Success(SignInResult(needsProfile: false));
-}
-
-/// A medications service with no plans and no doses.
 class EmptyMedicationsRepository extends Fake implements MedicationsRepository {
   @override
   Future<Result<List<MedicationPlan>, Failure>> getPlans(
@@ -133,8 +116,8 @@ class EmptyMedicationsRepository extends Fake implements MedicationsRepository {
   }) async => const Success([]);
 }
 
-/// A measurements service with no plans, readings or tasks.
 class EmptyMeasurementsRepository extends Fake
+    with RepositoryGuard
     implements MeasurementsRepository {
   @override
   Stream<String> get changes => const Stream.empty();
@@ -143,44 +126,53 @@ class EmptyMeasurementsRepository extends Fake
   Stream<String> get recorded => const Stream.empty();
 
   @override
-  Future<List<MeasurementReading>> allReadings(String circleId) async =>
-      const [];
+  Future<Result<List<MeasurementReading>, Failure>> allReadings(
+    String circleId,
+  ) => guard(() async => const []);
 
   @override
-  Future<DateTime?> firstReadingOn(String circleId) async => null;
+  Future<Result<DateTime?, Failure>> firstReadingOn(String circleId) =>
+      guard(() async => null);
 
   @override
-  Future<List<MeasurementPlan>> plans(String circleId) async => const [];
+  Future<Result<List<MeasurementPlan>, Failure>> plans(String circleId) =>
+      guard(() async => const []);
 
   @override
-  Future<List<MeasurementOccurrence>> occurrences(
+  Future<Result<List<MeasurementOccurrence>, Failure>> occurrences(
     String circleId,
     DateTime from,
     DateTime to,
-  ) async => const [];
+  ) => guard(() async => const []);
 
   @override
-  Future<List<MeasurementReading>> readings(
+  Future<Result<List<MeasurementReading>, Failure>> readings(
     String circleId,
     DateTime from,
     DateTime to,
-  ) async => const [];
+  ) => guard(() async => const []);
 }
 
-/// An appointments service with no appointments.
 class EmptyAppointmentsRepository extends Fake
+    with RepositoryGuard
     implements AppointmentsRepository {
   @override
   Stream<String> get changes => const Stream.empty();
 
   @override
-  Future<List<CareAppointment>> appointments(String circleId) async => const [];
+  Future<Result<List<CareAppointment>, Failure>> appointments(
+    String circleId,
+  ) => guard(() async => const []);
 }
 
-/// The prayer times source answering a fixed day.
 class OfflinePrayerTimes extends Fake implements PrayerTimesRemoteDataSource {
+  int reads = 0;
+  bool cityListed = true;
+
   @override
   Future<PrayerDayModel> getToday(String circleId) async {
+    reads++;
+    if (!cityListed) throw _cityUnknown();
     final today = DateUtils.dateOnly(
       DateTime.now().toUtc().add(const Duration(hours: 3)),
     );
@@ -200,30 +192,26 @@ class OfflinePrayerTimes extends Fake implements PrayerTimesRemoteDataSource {
   }
 }
 
-/// The start page builds an OnboardingCubit from the ProfileUseCase, and the
-/// account page saves the names through it. It keeps what it was asked to save.
-/// The profile service answering without a server; remembers what was saved.
-class OfflineProfileRepository implements ProfileRepository {
-  /// The names that were saved, in order: first name, last name, display name.
-  final List<List<String>> saved = <List<String>>[];
+DioException _cityUnknown() {
+  final RequestOptions request = RequestOptions(path: '/');
+  return DioException.badResponse(
+    statusCode: 404,
+    requestOptions: request,
+    response: Response<Object?>(
+      requestOptions: request,
+      statusCode: 404,
+      data: const <String, Object?>{
+        'error': <String, Object?>{'code': 'prayer_city_unknown'},
+      },
+    ),
+  );
+}
 
-  /// The birth date and city sent with each save (null from the account page).
-  final List<({DateTime? birthDate, String? city})> savedBasics =
-      <({DateTime? birthDate, String? city})>[];
-  Result<void, Failure> result = const Success(null);
+class _NoWeather implements WeatherSource {
+  const _NoWeather();
 
   @override
-  Future<Result<void, Failure>> saveProfile({
-    required String firstName,
-    required String lastName,
-    required String displayName,
-    DateTime? birthDate,
-    String? city,
-  }) async {
-    saved.add(<String>[firstName, lastName, displayName]);
-    savedBasics.add((birthDate: birthDate, city: city));
-    return result;
-  }
+  Future<PatientWeather?> now(double latitude, double longitude) async => null;
 }
 
 Future<void> pumpApp(WidgetTester tester) async {
@@ -239,17 +227,13 @@ Future<void> pumpApp(WidgetTester tester) async {
       child: Builder(
         builder: (BuildContext context) => MaterialApp.router(
           routerConfig: AppRouter.router,
-          // As in `main.dart`: the photos, and the shown patient's clock
-          // above the router so every page reads the same «now».
-          builder: (context, child) =>
-              RepositoryProvider<PrivatePhotoRepository>.value(
-                value: GetIt.I<PrivatePhotoRepository>(),
-                child: ValueListenableBuilder(
-                  valueListenable: GetIt.I<ShownCircleClock>(),
-                  builder: (context, clock, _) =>
-                      PatientClockScope(clock: clock, child: child!),
-                ),
-              ),
+          builder: (context, child) => AppDependencies(
+            child: ValueListenableBuilder(
+              valueListenable: GetIt.I<ShownCircleClock>(),
+              builder: (context, clock, _) =>
+                  PatientClockScope(clock: clock, child: child!),
+            ),
+          ),
           localizationsDelegates: context.localizationDelegates,
           supportedLocales: context.supportedLocales,
           locale: context.locale,
@@ -261,13 +245,11 @@ Future<void> pumpApp(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The app's alert, whatever the type of its answer.
 Finder findAlert() => find.byWidgetPredicate((Widget w) => w is AppAlert);
 
 Finder inBar(String text) =>
     find.descendant(of: find.byType(AppBottomBar), matching: find.text(text));
 
-/// Taps [text] in the open glass menu of the circle switcher.
 Future<void> tapInSheet(WidgetTester tester, String text) async {
   await tester.tap(
     find.descendant(of: find.byType(GlassMenu), matching: find.text(text)),
@@ -275,29 +257,24 @@ Future<void> tapInSheet(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
-/// Chooses a circle with the circle switcher in the middle of the top bar.
 Future<void> chooseCircle(WidgetTester tester, String name) async {
   await tester.tap(find.byType(HomeWidget));
   await tester.pumpAndSettle();
   await tapInSheet(tester, name);
 }
 
-/// Opens «إضافة دائرة» from the circle switcher's menu.
 Future<void> openAddCircle(WidgetTester tester) async {
   await tester.tap(find.byType(HomeWidget));
   await tester.pumpAndSettle();
   await tapInSheet(tester, 'topbar.add_circle'.tr());
 }
 
-/// A tall screen, so that no step or row needs scrolling in a test.
 void tallPhone(WidgetTester tester) {
   tester.view.physicalSize = const Size(900, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
 
-/// The in-memory services behind the app, reset before every test by
-/// [setUpShellApp].
 final home = HomeFakeRepository();
 final circles = CirclesFakeRepository();
 final auth = OfflineAuthRepository();
@@ -305,26 +282,30 @@ final onboarding = OfflineProfileRepository();
 final photoRepository = OfflinePhotoRepository();
 final phone = FakePhoneNotifications();
 final remotePush = FakeRemotePush();
+late OfflinePrayerTimes prayerTimes;
 
-/// Registers the services the shell's pages read from GetIt (as
-/// `configureDependencies` does in the app) with in-memory ones before
-/// every test, and removes them after it, so no test sees
-/// another's singletons. Call it first in `main` of a shell test.
 void setUpShellApp() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    // The shell tests were written with Gregorian dates.
     AppCalendar.choice.value = DateCalendar.gregorian;
     await EasyLocalization.ensureInitialized();
   });
 
   setUp(() {
+    prayerTimes = OfflinePrayerTimes();
     GetIt.I.registerSingleton<TokenStorage>(SignedInTokens());
     GetIt.I.registerSingleton<AuthUseCase>(AuthUseCase(auth));
-    GetIt.I.registerSingleton<HomeUseCase>(HomeUseCase(home));
+    GetIt.I.registerSingleton<MyCirclesUseCase>(MyCirclesUseCase(home));
     GetIt.I.registerSingleton<ProfileUseCase>(ProfileUseCase(onboarding));
     GetIt.I.registerSingleton<CirclesUseCase>(CirclesUseCase(circles));
+    GetIt.I.registerSingleton<CircleRequestsUseCase>(
+      CircleRequestsUseCase(circles),
+    );
+    GetIt.I.registerSingleton<MedicalFileUseCase>(MedicalFileUseCase(circles));
+    GetIt.I.registerSingleton<ShareEmergencyCard>(
+      const ShareEmergencyCard(EmergencyCardPdfExporter()),
+    );
     GetIt.I.registerSingleton<MedicationsUseCase>(
       MedicationsUseCase(EmptyMedicationsRepository()),
     );
@@ -334,29 +315,60 @@ void setUpShellApp() {
     GetIt.I.registerSingleton<AppointmentsUseCase>(
       AppointmentsUseCase(EmptyAppointmentsRepository()),
     );
-    // The phone's notifications in memory, and the dose reminders on them.
     GetIt.I.registerSingleton<PhoneNotifications>(phone);
     GetIt.I.registerSingleton<DoseReminders>(
       DoseReminders(
         GetIt.I<MedicationsUseCase>(),
         phone,
-        texts: doseReminderTexts,
+        texts: const LocalizedReminderTexts(),
+        store: const SharedPreferencesStore(),
+        snoozeStore: const SnoozeStoreImpl(SharedPreferencesStore()),
         measurements: GetIt.I<MeasurementsUseCase>(),
         appointments: GetIt.I<AppointmentsUseCase>(),
       ),
     );
     GetIt.I.registerSingleton<CalendarSync>(FakeCalendarSync());
+    GetIt.I.registerSingleton<CalendarChoices>(
+      CalendarChoices(GetIt.I<CalendarSync>()),
+    );
     GetIt.I.registerSingleton<RemotePush>(remotePush);
     GetIt.I.registerSingleton<PushRegistration>(
       PushRegistration(phone, remote: remotePush),
     );
     GetIt.I.registerSingleton<PrayerTimesUseCase>(
-      PrayerTimesUseCase(PrayerTimesRepositoryImpl(OfflinePrayerTimes())),
+      PrayerTimesUseCase(PrayerTimesRepositoryImpl(prayerTimes)),
     );
-    GetIt.I.registerSingleton<PrivatePhotoRepository>(photoRepository);
-    // The clock of the circle on screen; the home cubit sets it.
-    GetIt.I.registerSingleton<WelcomeMemory>(IntroMemory());
+    GetIt.I.registerSingleton<PhotoRepository>(photoRepository);
     GetIt.I.registerSingleton<ShownCircleClock>(ShownCircleClock());
+    GetIt.I.registerSingleton<TaskSnoozer>(GetIt.I<DoseReminders>());
+    GetIt.I.registerSingleton<LoadAccount>(
+      LoadAccount(
+        GetIt.I<CirclesUseCase>(),
+        GetIt.I<CircleRequestsUseCase>(),
+        GetIt.I<MyCirclesUseCase>(),
+      ),
+    );
+    GetIt.I.registerSingleton<SaveAccountProfile>(
+      SaveAccountProfile(
+        GetIt.I<ProfileUseCase>(),
+        GetIt.I<MyCirclesUseCase>(),
+      ),
+    );
+    GetIt.I.registerSingleton<DeleteAccount>(
+      DeleteAccount(GetIt.I<CirclesUseCase>(), GetIt.I<AuthUseCase>()),
+    );
+    GetIt.I.registerFactory<SignedInPhone>(
+      () => SignedInPhone(
+        GetIt.I<MyCirclesUseCase>(),
+        GetIt.I<DoseReminders>(),
+        GetIt.I<CalendarSync>(),
+        GetIt.I<PushRegistration>(),
+        GetIt.I<PhotoRepository>(),
+      ),
+    );
+    GetIt.I.registerSingleton<ReadWeather>(const ReadWeather(_NoWeather()));
+    registerHomeDependencies(GetIt.I);
+    registerOnboardingDependencies(GetIt.I);
 
     home.response = Success(homeData());
     home.selections.clear();

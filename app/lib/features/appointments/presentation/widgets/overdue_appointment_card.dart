@@ -13,9 +13,6 @@ import 'package:app/features/appointments/presentation/widgets/appointment_today
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// A visit nobody closed yet that waits in «يحتاج انتباهك»: one of an
-/// earlier day, or today's once another task came after it. It asks what
-/// it asks on its row ([appointmentTodayActions]), until it is missed.
 class OverdueAppointmentCard extends StatelessWidget {
   const OverdueAppointmentCard({
     super.key,

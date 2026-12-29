@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:app/app/router/care_item_routes.dart';
+import 'package:app/core/navigation/care_item_routes.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/localization/spoken_arabic.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:app/core/theme/foundations/app_spacing.dart';
 import 'package:app/core/widgets/overlays/glass_menu_route.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
 import 'package:app/features/home/presentation/widgets/home_add_plans.dart';
 import 'package:app/features/measurements/presentation/widgets/measurement_reading_sheet.dart';
 import 'package:app/features/medications/presentation/widgets/extra_dose_sheet.dart';
@@ -15,10 +15,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The shared add sheet: a quick reading or dose, and a creation flow for
-/// each area the account may edit in [circle] (the leader decides which).
-/// What they save reaches the lists by itself, because the cubits follow
-/// their repositories' change streams; nothing is reloaded here.
 Future<void> showHomeAddSheet(
   BuildContext context, {
   required CareCircleSummary circle,
@@ -62,7 +58,6 @@ Future<void> showHomeAddSheet(
   );
 }
 
-/// Closes the sheet and opens the form at [location].
 void _openFrom(
   BuildContext sheetContext,
   BuildContext context,
@@ -72,8 +67,6 @@ void _openFrom(
   unawaited(context.push<bool>(location));
 }
 
-/// The content of the add sheet: the quick reading and dose, then the
-/// plans. A plan whose callback is null is left out.
 class HomeAddSheetContent extends StatelessWidget {
   const HomeAddSheetContent({
     required this.circleId,
@@ -122,7 +115,6 @@ class HomeAddSheetContent extends StatelessWidget {
         HomeAddLabelledLine(label: context.tr('add.plans')),
         const SizedBox(height: AppSpacing.sm),
         Material(
-          // Solid, so nothing under the sheet shades the last row.
           color: AppSemanticColors.surfaceContent,
           shape: AppRadius.shape(AppRadius.m),
           clipBehavior: Clip.antiAlias,
@@ -133,7 +125,6 @@ class HomeAddSheetContent extends StatelessWidget {
   }
 }
 
-/// A short line with a word in the middle, such as «إنشاء خطة».
 class HomeAddLabelledLine extends StatelessWidget {
   const HomeAddLabelledLine({required this.label, super.key});
 
@@ -163,7 +154,6 @@ class HomeAddLabelledLine extends StatelessWidget {
   }
 }
 
-/// «سجّل قراءة الآن»: the quick action, on ink with a leaf icon tile.
 class HomeAddQuickAction extends StatelessWidget {
   const HomeAddQuickAction({
     required this.icon,
@@ -208,11 +198,8 @@ class HomeAddQuickAction extends StatelessWidget {
   );
 }
 
-/// The icon tile of the quick action.
 const double _tile = 48;
 
-/// The row of the quick action: the leaf tile, the two lines of text, and
-/// a chevron at the end.
 List<Widget> homeAddQuickActionRow(
   BuildContext context, {
   required IconData icon,

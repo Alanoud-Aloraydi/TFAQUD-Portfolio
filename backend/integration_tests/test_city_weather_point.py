@@ -7,7 +7,7 @@ from uuid import UUID
 import pytest
 from sqlalchemy.orm import Session
 
-from app.database import db
+from app.core.database import db
 from app.models import CareCircle
 from integration_tests.helpers import Api
 
@@ -27,15 +27,19 @@ def account_point(api):
     return home["latitude"], home["longitude"]
 
 
+@pytest.mark.parametrize("city,point", [
+    ("بريدة", (26.3260, 43.9750)),
+    ("القاهرة", (30.0626, 31.2497)),
+])
 def test_a_listed_city_gives_the_account_its_point(
-    database_app, database, account
+    database_app, database, account, city, point
 ):
     api = Api(database_app, account())
 
-    saved = api.put(PROFILE, {**NAMES, "city": "بريدة"})
+    saved = api.put(PROFILE, {**NAMES, "city": city})
 
     assert saved.status_code == 200, saved.get_json()
-    assert account_point(api) == (26.3260, 43.9750)
+    assert account_point(api) == point
 
 
 def test_a_typed_city_leaves_it_without_one(database_app, database, account):

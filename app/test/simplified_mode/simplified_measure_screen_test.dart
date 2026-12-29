@@ -1,5 +1,7 @@
 import 'dart:ui' show Size;
 
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
 import 'package:app/features/measurements/domain/entities/measurement_reading.dart';
 import 'package:app/features/simplified_mode/domain/usecases/simplified_mode_use_case.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_measurement_cubit.dart';
@@ -12,14 +14,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/widget_harness.dart';
 
-/// No readings yet; nothing else is asked of it before a save.
 class _UseCase implements SimplifiedModeUseCase {
   @override
-  Future<List<MeasurementReading>> recentReadings(
+  Future<Result<List<MeasurementReading>, Failure>> recentReadings(
     String circleId,
     DateTime now, {
     int days = 7,
-  }) async => const <MeasurementReading>[];
+  }) async => const Success(<MeasurementReading>[]);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -29,8 +30,6 @@ void main() {
   group('«تسجيل قياس»', () {
     setUpAll(initTestLocalization);
 
-    /// The screen as its route builds it: the cubit is made, and loaded,
-    /// by the screen's first read of it.
     Future<void> open(WidgetTester tester) => pumpArabic(
       tester,
       home: BlocProvider<SimplifiedMeasurementCubit>(
@@ -63,8 +62,7 @@ void main() {
     testWidgets('a blood pressure out of range says the blood pressure '
         'ranges only, not the sugar', (tester) async {
       await open(tester);
-      // A screen tall enough for the whole form: a finder does not see a
-      // card the list has scrolled away from.
+      // A finder does not see a card scrolled out of the list
       tester.view.physicalSize = const Size(400, 2400);
       await tester.pump();
       Future<void> tap(Finder finder) async {

@@ -5,8 +5,6 @@ import 'package:app/core/widgets/loading/skeleton.dart';
 import 'package:app/core/widgets/loading/skeleton_page.dart';
 import 'package:flutter/material.dart';
 
-/// A placeholder of a content card: a tile, two lines and a detail line, on
-/// the same white card as the real one.
 class SkeletonCard extends StatelessWidget {
   const SkeletonCard({super.key});
 
@@ -53,8 +51,6 @@ class SkeletonCard extends StatelessWidget {
   }
 }
 
-/// A card of rows, each a short label at the start and a value at the end,
-/// as the medical file and the account show their details.
 class SkeletonDetailsCard extends StatelessWidget {
   const SkeletonDetailsCard({super.key, required this.rows});
 

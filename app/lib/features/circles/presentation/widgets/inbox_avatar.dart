@@ -2,8 +2,6 @@ import 'package:app/core/media/person_photo.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:flutter/material.dart';
 
-/// The round avatar of the person an inbox card is about: their picture when
-/// they picked one, else the first letter of their name.
 class InboxAvatar extends StatelessWidget {
   const InboxAvatar({
     super.key,
@@ -18,7 +16,6 @@ class InboxAvatar extends StatelessWidget {
   final Color foreground;
   final String? avatarCode;
 
-  /// The first letter of a name, «؟» when there is no name.
   static String initial(String name) {
     final String trimmed = name.trim();
     return trimmed.isEmpty ? '؟' : trimmed.characters.first;
@@ -29,7 +26,7 @@ class InboxAvatar extends StatelessWidget {
     if (avatarCodes.contains(avatarCode)) {
       return PersonPhoto(
         name: name,
-        photoPath: '',
+        photo: null,
         avatarCode: avatarCode,
         size: AppSizes.avatar,
       );

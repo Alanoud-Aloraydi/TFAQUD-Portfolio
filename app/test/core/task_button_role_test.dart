@@ -30,7 +30,6 @@ void main() {
       }
 
       final TaskButtonRole later = TaskButtonRole.later;
-      // Its fill stands apart from the cream card it sits on.
       const Color card = AppSemanticColors.surfaceAttentionGroup;
       expect(contrast(later.fill, card), greaterThan(1.3));
       expect(contrast(later.ink, later.fill), greaterThanOrEqualTo(7));

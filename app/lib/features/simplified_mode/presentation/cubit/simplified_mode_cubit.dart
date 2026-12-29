@@ -1,88 +1,81 @@
+import 'package:app/core/media/photo_repository.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
+import 'package:app/features/account/domain/usecases/signed_in_phone.dart';
+
 import 'dart:async';
 
 import 'package:app/core/errors/failure.dart';
 import 'package:app/core/utils/shown_circle_clock.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
 import 'package:app/features/simplified_mode/domain/entities/simplified_day.dart';
 import 'package:app/features/simplified_mode/domain/entities/today_task.dart';
 import 'package:app/features/simplified_mode/domain/usecases/simplified_mode_use_case.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_state.dart';
-import 'package:flutter/foundation.dart' show Listenable;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-/// Holds the patient's day for every simplified screen: the home card, the
-/// day's list, and the full-screen reminders read the same state.
-/// [shownClock], when given, follows the day's patient, so every page reads
-/// that patient's clock (see [ShownCircleClock]).
 class SimplifiedModeCubit extends Cubit<SimplifiedModeState> {
   SimplifiedModeCubit(
-    this.useCase, {
+    this._useCase, {
+    required this._phone,
+    required this._photos,
+    required this._shownClock,
     DateTime Function()? clock,
-    this._photoChanges,
-    this.shownClock,
     Duration tick = const Duration(minutes: 1),
   }) : clock = clock ?? DateTime.now,
        super(SimplifiedModeState(now: (clock ?? DateTime.now)())) {
-    // Statuses follow the clock («التالي» becomes «فات موعده»), so the
-    // state moves with it between reads of the server.
-    _ticker = Timer.periodic(tick, (_) => followClock());
-    // A member's new photo shows on the family row without a restart.
-    _photoChanges?.addListener(_onPhotoChanged);
-    // A task put off here, in the detailed mode or from its notification,
-    // says when it comes again; it stops saying so once it came.
-    useCase.snoozes.addListener(followSnoozes);
-    followSnoozes();
+    _ticker = Timer.periodic(tick, (_) => _followClock());
+    _photos.changes.addListener(_onPhotoChanged);
+    _snoozes = _useCase.snoozes.changes.listen((_) => _followSnoozes());
+    _followSnoozes();
   }
 
-  final SimplifiedModeUseCase useCase;
+  final SimplifiedModeUseCase _useCase;
   final DateTime Function() clock;
-  final ShownCircleClock? shownClock;
-  final Listenable? _photoChanges;
+  final SignedInPhone _phone;
+  final PhotoCache _photos;
+  final ShownCircleClock _shownClock;
   late final Timer _ticker;
+  late final StreamSubscription<Map<String, TaskSnooze>> _snoozes;
 
   void _onPhotoChanged() => unawaited(load());
 
-  /// The message was shown; it is not shown again.
   void messageShown() => emit(state.copyWith(clearMessage: true));
 
   @override
   Future<void> close() {
     _ticker.cancel();
-    _photoChanges?.removeListener(_onPhotoChanged);
-    useCase.snoozes.removeListener(followSnoozes);
+    _photos.changes.removeListener(_onPhotoChanged);
+    unawaited(_snoozes.cancel());
     return super.close();
   }
 
-  /// Moves the state's instant to now.
-  void followClock() {
+  void _followClock() {
     if (isClosed) return;
     emit(state.copyWith(now: clock()));
   }
 
-  /// Takes the tasks put off, as the use case holds them now.
-  void followSnoozes() {
+  void _followSnoozes() {
     if (isClosed) return;
-    emit(state.copyWith(snoozes: useCase.snoozes.value));
+    emit(state.copyWith(snoozes: _useCase.snoozes.value));
   }
 
   int _revision = 0;
-  bool _reminding = false;
 
-  /// Reads the day. A newer call wins over an older one still in flight.
   Future<void> load() async {
     final int revision = ++_revision;
     if (state.day == null) {
       emit(state.copyWith(status: SimplifiedModeStatus.loading));
     }
-    final Result<SimplifiedDay, Failure> result = await useCase.loadDay(
+    final Result<SimplifiedDay, Failure> result = await _useCase.loadDay(
       clock(),
     );
     if (isClosed || revision != _revision) return;
     result.when(
       (SimplifiedDay day) {
-        shownClock?.show(day.timeZone);
+        _shownClock.show(day.timeZone);
         emit(
           state.copyWith(
             status: SimplifiedModeStatus.ready,
@@ -91,10 +84,7 @@ class SimplifiedModeCubit extends Cubit<SimplifiedModeState> {
             clearMessage: true,
           ),
         );
-        if (!_reminding) {
-          _reminding = true;
-          unawaited(useCase.keepReminding(day));
-        }
+        unawaited(_phone.keep(day.accountId, <CareCircleSummary>[day.circle]));
       },
       (Failure failure) => emit(
         state.copyWith(
@@ -107,39 +97,30 @@ class SimplifiedModeCubit extends Cubit<SimplifiedModeState> {
     );
   }
 
-  /// The app came back to the front: the day and the reminders again.
   Future<void> resumed() async {
-    await (load(), useCase.refreshReminders()).wait;
+    _photos.invalidateCache();
+    await (load(), _phone.refresh()).wait;
   }
 
-  /// Records [dose] as taken now. Returns the moment it was saved for, or
-  /// null when it was not saved ([SimplifiedModeState.messageKey] says why).
   Future<DateTime?> takeDose(DoseOccurrence dose) async {
     final DateTime takenAt = clock();
     final bool saved = await _write(
-      (day) => useCase.takeDose(day.circleId, dose, takenAt),
+      (day) => _useCase.takeDose(day.circleId, dose, takenAt),
     );
     return saved ? takenAt : null;
   }
 
-  /// «لم آخذها» on [dose], with [reason] when the patient named one and
-  /// the [note] written for «سبب آخر». Returns whether it was written.
   Future<bool> skipDose(
     DoseOccurrence dose,
     DoseSkipReason? reason, {
     String? note,
-  }) =>
-      _write((day) => useCase.skipDose(day.circleId, dose, reason, note: note));
+  }) => _write(
+    (day) => _useCase.skipDose(day.circleId, dose, reason, note: note),
+  );
 
-  /// «حضرت» on [visit], the patient's own appointment, from an hour
-  /// before its time. Returns whether it was written.
   Future<bool> attendAppointment(CareAppointment visit) =>
-      _write((day) => useCase.attendAppointment(day.circleId, visit));
+      _write((day) => _useCase.attendAppointment(day.circleId, visit));
 
-  /// Runs [write] on the day while the answers wait, and says whether it
-  /// was written ([SimplifiedModeState.messageKey] says why not). Saved or
-  /// refused (someone else recorded it first), the day is read again so
-  /// the screen shows what the server holds.
   Future<bool> _write<T extends Object>(
     Future<Result<T, Failure>> Function(SimplifiedDay day) write,
   ) async {
@@ -154,9 +135,6 @@ class SimplifiedModeCubit extends Cubit<SimplifiedModeState> {
     return failure == null;
   }
 
-  /// «ذكّرني لاحقًا» on [task], the dose or measurement the patient chose:
-  /// it is reminded of again [after] from now, the same as in the detailed
-  /// mode. A second press while one is being saved does nothing.
   Future<void> snooze({
     required TodayTask task,
     required Duration after,
@@ -165,14 +143,9 @@ class SimplifiedModeCubit extends Cubit<SimplifiedModeState> {
     if (day == null || state.saving) return;
     emit(state.copyWith(saving: true));
     try {
-      await useCase.snooze(day.circleId, task, after);
+      await _useCase.snooze(day.circleId, task, after);
     } finally {
       if (!isClosed) emit(state.copyWith(saving: false));
     }
   }
-
-  /// «ذكّرني لاحقًا» pressed in a notification; false when [tap] is not
-  /// that button.
-  Future<bool> snoozeFromNotification(String tap) =>
-      useCase.snoozeFromNotification(tap);
 }

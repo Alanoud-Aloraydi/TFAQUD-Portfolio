@@ -11,8 +11,6 @@ import 'package:app/features/prayer_times/domain/entities/prayer_day.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The day's rows under each prayer period, or in time order while the
-/// prayer times are not available ([day] null).
 class TodaySchedule extends StatelessWidget {
   const TodaySchedule({
     super.key,
@@ -49,8 +47,6 @@ class TodaySchedule extends StatelessWidget {
   }
 }
 
-/// Today's schedule when the prayer times are not available: the same rows
-/// as under a prayer period, in time order, with the same gap between them.
 class TodayFallbackRows extends StatelessWidget {
   const TodayFallbackRows({
     super.key,
@@ -93,7 +89,6 @@ class TodayFallbackRows extends StatelessWidget {
   }
 }
 
-/// The patient's city and the day's rows under each prayer period.
 class TodayPrayerPeriods extends StatelessWidget {
   const TodayPrayerPeriods({
     super.key,
@@ -108,7 +103,6 @@ class TodayPrayerPeriods extends StatelessWidget {
   final String circleId;
   final bool canManage;
 
-  // A tapped notification opens the period its item is in.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: TapFocus.instance,
@@ -144,8 +138,6 @@ class TodayPrayerPeriods extends StatelessWidget {
   );
 }
 
-/// One prayer period of «اليوم»: its name and time, and the doses, readings
-/// and visits nearest to it. When it opens by itself: period_open_rule.dart.
 class TodayPrayerPeriod extends StatelessWidget {
   const TodayPrayerPeriod({
     super.key,
@@ -194,12 +186,6 @@ class TodayPrayerPeriod extends StatelessWidget {
   }
 }
 
-/// Whether a prayer period opens by itself: the patient is in it, or the
-/// notification just tapped is about one of its rows ([TapFocus]).
-///
-/// Attention, a missed reading and a visit opened their periods too, so
-/// most of the day stood open and «اليوم» read as one long list. They
-/// are still counted on the closed period's own line.
 bool periodStartsOpen(
   PeriodEntries entries, {
   required bool current,
@@ -211,7 +197,6 @@ bool periodStartsOpen(
           periodEntryKey(row, circleId) == TapFocus.instance.key,
     );
 
-/// The doses, readings and visits whose nearest prayer is [prayer].
 class PeriodEntries {
   PeriodEntries(
     Prayer prayer,
@@ -232,7 +217,6 @@ class PeriodEntries {
   late final List<MeasurementOccurrence> measurements;
   late final List<CareAppointment> visits;
 
-  /// All tasks of the period, earliest first.
   List<PeriodEntry> get sorted => <PeriodEntry>[
     for (final item in doses) PeriodEntry.dose(item),
     for (final item in measurements) PeriodEntry.measurement(item),

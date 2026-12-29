@@ -1,4 +1,4 @@
-import 'package:app/core/media/person_photo_editor.dart';
+import 'package:app/core/media/photo_ref.dart';
 import 'package:app/core/widgets/layout/record_item_card.dart';
 import 'package:app/core/widgets/layout/recorder_line.dart';
 import 'package:app/core/widgets/status/status_badge.dart';
@@ -10,12 +10,6 @@ import 'package:app/features/measurements/presentation/widgets/reading_value.dar
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 
-/// One reading in the card of «السجل» ([RecordItemCard]): the kind and
-/// when, the value at the end with who recorded it centred under it (as
-/// «جدول اليوم» puts the person under its pill), its level in the range,
-/// then the details.
-/// At large text sizes the value drops under the title instead of
-/// squeezing it.
 class MeasurementReadingTile extends StatelessWidget {
   const MeasurementReadingTile({
     super.key,
@@ -26,7 +20,7 @@ class MeasurementReadingTile extends StatelessWidget {
   final MeasurementReading reading;
   final String circleId;
 
-  bool get _skipped => reading.outcome == 'skipped';
+  bool get _skipped => reading.outcome == MeasurementOutcome.skipped;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +44,7 @@ class MeasurementReadingTile extends StatelessWidget {
           if (reading.recordedByName case final String name)
             RecorderLine(
               name: name,
-              photoPath: personPhotoPath(circleId, reading.recordedByAccountId),
+              photo: PhotoRef.person(circleId, reading.recordedByAccountId),
               avatarCode: reading.recordedByAvatarCode,
               large: true,
             ),

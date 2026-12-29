@@ -1,3 +1,6 @@
+import 'package:app/core/errors/failure.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/core/network/repository_guard.dart';
 import 'package:app/core/theme/app_theme.dart';
 import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/features/measurements/domain/entities/measurement_reading.dart';
@@ -16,19 +19,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/normal_ranges.dart';
 import '../support/widget_harness.dart';
 
-class _Measurements extends Fake implements MeasurementsRepository {
+class _Measurements extends Fake
+    with RepositoryGuard
+    implements MeasurementsRepository {
   @override
   Stream<String> get recorded => const Stream<String>.empty();
 
   @override
-  Future<NormalRanges> ranges(String circleId) async => generalRanges();
+  Future<Result<NormalRanges, Failure>> ranges(String circleId) =>
+      guard(() async => generalRanges());
 
   @override
-  Future<List<MeasurementReading>> readings(
+  Future<Result<List<MeasurementReading>, Failure>> readings(
     String circleId,
     DateTime from,
     DateTime to,
-  ) async => const <MeasurementReading>[];
+  ) => guard(() async => const <MeasurementReading>[]);
 }
 
 void main() {
@@ -84,7 +90,9 @@ void main() {
       final MeasurementReadingsCubit readings = MeasurementReadingsCubit(
         MeasurementsUseCase(repository),
       );
-      final MeasurementRangesCubit ranges = MeasurementRangesCubit(repository);
+      final MeasurementRangesCubit ranges = MeasurementRangesCubit(
+        MeasurementsUseCase(repository),
+      );
       addTearDown(readings.close);
       addTearDown(ranges.close);
       await readings.load(
@@ -111,7 +119,6 @@ void main() {
                   BlocProvider.value(value: ranges),
                 ],
                 child: const Scaffold(
-                  // As in its glass sheet, which scrolls it.
                   body: SingleChildScrollView(child: MeasurementReadingSheet()),
                 ),
               ),
@@ -152,7 +159,6 @@ void main() {
         findsWidgets,
       );
       expect(find.text('measurements.range_from_file'.tr()), findsOneWidget);
-      // As on the plan's form: no picker here, a row to the medical file.
       expect(find.text('measurements.change_condition'.tr()), findsOneWidget);
     });
 

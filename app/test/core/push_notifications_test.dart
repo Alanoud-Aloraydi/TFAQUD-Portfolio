@@ -1,8 +1,12 @@
 import 'dart:async';
 
-import 'package:app/app/services/phone_notifications.dart';
-import 'package:app/app/services/push_registration.dart';
-import 'package:app/app/services/remote_push.dart';
+import 'package:app/core/errors/failure.dart';
+import 'package:app/core/errors/network_failures.dart';
+import 'package:multiple_result/multiple_result.dart';
+import 'package:app/features/push/domain/repositories/remote_push.dart';
+import 'package:app/features/push/domain/usecases/push_registration.dart';
+import 'package:app/features/reminders/data/datasources/plugin_phone_notifications.dart';
+import 'package:app/features/reminders/domain/entities/notification_taps.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/phone_fakes.dart';
@@ -48,12 +52,9 @@ void main() {
     setUp(() {
       phone = FakePhoneNotifications();
       remote = FakeRemotePush();
-      sent = <String>[];
-      push = PushRegistration(
-        phone,
-        remote: remote,
-        send: (String id) async => sent.add(id),
-      );
+      final FakePushSubscriptions server = FakePushSubscriptions();
+      sent = server.sent;
+      push = PushRegistration(phone, remote: remote, subscriptions: server);
     });
 
     test('the subscription OneSignal already gave is sent at once', () async {
@@ -74,7 +75,6 @@ void main() {
         ..register('sub-2');
       await Future<void>.delayed(Duration.zero);
 
-      // OneSignal's own `local-` id is not one its servers know.
       expect(sent, <String>['sub-2']);
     });
 
@@ -101,15 +101,12 @@ void main() {
     });
 
     test('a failed send is tried again at the next change', () async {
-      int tries = 0;
+      final FakePushSubscriptions server = FakePushSubscriptions()
+        ..failures = 1;
       final PushRegistration offline = PushRegistration(
         phone,
         remote: remote,
-        send: (String id) async {
-          tries++;
-          if (tries == 1) throw Exception('offline');
-          sent.add(id);
-        },
+        subscriptions: server,
       );
       remote.id = 'sub-1';
 
@@ -117,8 +114,8 @@ void main() {
       remote.register('sub-1');
       await Future<void>.delayed(Duration.zero);
 
-      expect(tries, 2);
-      expect(sent, <String>['sub-1']);
+      expect(server.tries, 2);
+      expect(server.sent, <String>['sub-1']);
     });
   });
 
@@ -177,8 +174,6 @@ void main() {
 
     test('a reminder tapped while no page listens waits as the launch tap; '
         'the latest tap wins', () {
-      // The phone's own reminder that opened the app arrives once its
-      // plugin is ready, before «اليوم» or the simplified page listens.
       phone
         ..deliverTap('dose:c-1')
         ..deliverTap('measurement:c-1');
@@ -210,9 +205,8 @@ void main() {
   });
 }
 
-/// OneSignal that cannot be reached.
 class _FailingRemotePush extends NoRemotePush {
   @override
-  Future<void> signIn(String accountId) async =>
-      throw Exception('OneSignal unreachable');
+  Future<Result<void, Failure>> signIn(String accountId) async =>
+      const Error(UnknownFailure());
 }

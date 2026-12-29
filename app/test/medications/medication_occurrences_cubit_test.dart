@@ -1,13 +1,14 @@
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 
 import 'package:app/core/errors/data_failures.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/features/medications/domain/entities/medication_schedule.dart';
 import 'package:app/features/medications/domain/repositories/medications_repository.dart';
 import 'package:app/features/medications/domain/usecases/medications_use_case.dart';
 import 'package:app/features/medications/presentation/cubit/medication_occurrences_cubit.dart';
-import 'package:app/features/medications/presentation/cubit/medication_occurrences_earlier.dart';
+import 'package:app/features/medications/presentation/cubit/medication_occurrences_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
@@ -46,8 +47,6 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        // From its first day (30 November) to today (31 October): the range
-        // ends before it starts, which the server refuses as invalid data.
         await cubit.load(
           'circle-1',
           DateTime(2026, 11, 30),
@@ -283,7 +282,6 @@ void main() {
         final listening = cubit.stream.listen((s) => states.add(s.status));
         addTearDown(listening.cancel);
 
-        // Another circle's change reads nothing.
         await useCase.recordDose(
           'circle-2',
           occurrence,
@@ -292,8 +290,6 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         expect(repository.ranges, hasLength(1));
 
-        // This circle's change, saved by another cubit: the list is read again
-        // and never shows the loading state in between.
         await useCase.recordDose(
           'circle-1',
           occurrence,

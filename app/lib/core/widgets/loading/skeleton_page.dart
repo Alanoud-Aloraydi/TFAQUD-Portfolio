@@ -6,10 +6,6 @@ import 'package:app/core/widgets/loading/skeleton.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-/// A page's skeleton: its own placeholders ([children], in the page's
-/// layout) with the shimmer over them. VoiceOver reads «جارٍ التحميل» once.
-/// [padding] is the page's own padding; with [scrollInsets] the bars' heights
-/// are added, as the page's list does.
 class SkeletonPage extends StatelessWidget {
   const SkeletonPage({
     super.key,
@@ -40,9 +36,6 @@ class SkeletonPage extends StatelessWidget {
   }
 }
 
-/// Placeholders for one part of a page that sits inside a scrolling page,
-/// such as a medicine's dose history: the shimmer over a plain column, with
-/// no scrolling of its own.
 class SkeletonBlock extends StatelessWidget {
   const SkeletonBlock({super.key, required this.children});
 
@@ -65,7 +58,6 @@ class SkeletonBlock extends StatelessWidget {
   }
 }
 
-/// The white card the real content sits on, holding placeholders.
 class SkeletonSurface extends StatelessWidget {
   const SkeletonSurface({
     super.key,
@@ -85,7 +77,6 @@ class SkeletonSurface extends StatelessWidget {
   }
 }
 
-/// A round placeholder, such as an avatar.
 class SkeletonCircle extends StatelessWidget {
   const SkeletonCircle({super.key, required this.size});
 

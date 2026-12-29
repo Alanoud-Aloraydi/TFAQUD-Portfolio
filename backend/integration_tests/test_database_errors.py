@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 import pytest
 
 from app import create_app
-from app.database import db
+from app.core.database import db
 from app.models import Account
 from app.models import CareCircle, CareCircleManager
 

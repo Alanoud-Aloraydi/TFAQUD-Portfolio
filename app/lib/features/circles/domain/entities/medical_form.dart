@@ -2,14 +2,6 @@ import 'package:app/features/circles/domain/entities/medical_options.dart';
 import 'package:app/features/circles/domain/entities/medical_profile_draft.dart';
 import 'package:equatable/equatable.dart';
 
-/// What the edit page of the medical file keeps while the user chooses: the
-/// blood type, the chronic conditions and the allergies, in the form the chips
-/// show them. [toProfile] turns it into the answers the API takes, and
-/// [MedicalForm.fromProfile] does the opposite for the saved answers.
-///
-/// The rules: "none" stands alone, a second tap on a choice clears it, and
-/// the typed text of "other" is kept only while "other" is chosen. A circle
-/// is created without these answers; they are filled here afterwards.
 class MedicalForm extends Equatable {
   const MedicalForm({
     this.bloodType,
@@ -22,14 +14,11 @@ class MedicalForm extends Equatable {
     this.foodOther = '',
   });
 
-  /// Reads saved answers. A part that was never answered gives no chosen
-  /// chip.
   factory MedicalForm.fromProfile(MedicalProfileDraft profile) =>
       medicalFormOf(profile);
 
   final String? bloodType;
 
-  /// Codes of the chosen conditions, including "none" and "other".
   final Set<String> conditions;
   final String conditionOther;
 
@@ -39,7 +28,6 @@ class MedicalForm extends Equatable {
   final Set<String> food;
   final String foodOther;
 
-  /// "Other" needs its text, here and in the two lists of allergies.
   bool get conditionsValid =>
       !conditions.contains(MedicalOptions.other) ||
       conditionOther.trim().isNotEmpty;
@@ -62,8 +50,6 @@ class MedicalForm extends Equatable {
   ];
 }
 
-/// Reads saved answers. A part that was never answered gives no chosen
-/// chip.
 MedicalForm medicalFormOf(MedicalProfileDraft profile) {
   final ConditionsDraft? conditions = profile.conditions;
   final AllergiesDraft? allergies = profile.allergies;
@@ -84,9 +70,7 @@ MedicalForm medicalFormOf(MedicalProfileDraft profile) {
   );
 }
 
-/// Taps on the allergies: none at all, the medicines, the foods.
 extension MedicalFormAllergies on MedicalForm {
-  /// "No allergies" stands alone: it clears the lists, and any item clears it.
   MedicalForm toggleNoAllergies() {
     if (noAllergies) return copy(noAllergies: false);
     return copy(
@@ -125,9 +109,7 @@ extension MedicalFormAllergies on MedicalForm {
   MedicalForm withFoodOther(String text) => copy(foodOther: text);
 }
 
-/// Taps on the blood type and the chronic conditions.
 extension MedicalFormConditions on MedicalForm {
-  /// Picks a blood type; a second tap on the same one clears it.
   MedicalForm chooseBloodType(String code) {
     return MedicalForm(
       bloodType: bloodType == code ? null : code,
@@ -141,8 +123,6 @@ extension MedicalFormConditions on MedicalForm {
     );
   }
 
-  /// "None" stands alone: it clears the other choices, and any other choice
-  /// clears it.
   MedicalForm toggleCondition(String code) {
     final Set<String> next = <String>{...conditions};
     if (code == MedicalOptions.none) {
@@ -164,10 +144,7 @@ extension MedicalFormConditions on MedicalForm {
   MedicalForm withConditionOther(String text) => copy(conditionOther: text);
 }
 
-/// Turning what the chips show into what the API takes.
 extension MedicalFormAnswers on MedicalForm {
-  /// The answers to save. A part with nothing chosen is null, which clears it
-  /// back to "unknown" on the server.
   MedicalProfileDraft toProfile() {
     return MedicalProfileDraft(
       bloodType: bloodType,
@@ -214,7 +191,6 @@ extension MedicalFormAnswers on MedicalForm {
     );
   }
 
-  /// The chosen codes in the order of the design.
   List<String> _inOrder(Set<String> chosen, List<String> order) {
     return <String>[
       for (final String code in order)
@@ -223,8 +199,6 @@ extension MedicalFormAnswers on MedicalForm {
   }
 }
 
-/// The same answers with some of them replaced. The blood type is
-/// changed by its own tap only, so it is always carried over here.
 extension MedicalFormCopy on MedicalForm {
   MedicalForm copy({
     Set<String>? conditions,

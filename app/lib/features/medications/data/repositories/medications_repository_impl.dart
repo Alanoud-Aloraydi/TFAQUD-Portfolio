@@ -1,24 +1,23 @@
+import 'package:app/features/medications/domain/entities/dose_occurrence.dart';
+import 'package:app/features/medications/domain/entities/extra_dose.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/features/medications/data/datasources/medication_dose_requests.dart';
 import 'package:app/features/medications/data/datasources/medications_remote_data_source.dart';
-import 'package:app/features/medications/data/datasources/repository_guard.dart';
+import 'package:app/core/network/repository_guard.dart';
 import 'package:app/features/medications/domain/entities/medication_plan.dart';
 import 'package:app/features/medications/domain/repositories/medications_repository.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-/// The server owns the medicines and the dose records.
 class MedicationsRepositoryImpl
-    with RepositoryGuard, MedicationDoseRepository
+    with RepositoryGuard
     implements MedicationsRepository {
-  MedicationsRepositoryImpl(this.remote);
+  const MedicationsRepositoryImpl(this._remote);
 
-  @override
-  final BaseMedicationsRemoteDataSource remote;
+  final BaseMedicationsRemoteDataSource _remote;
 
   @override
   Future<Result<List<MedicationPlan>, Failure>> getPlans(String circleId) =>
       guard(() async {
-        final models = await remote.getPlans(circleId);
+        final models = await _remote.getPlans(circleId);
         return models.map((model) => model.toEntity()).toList();
       });
 
@@ -27,7 +26,7 @@ class MedicationsRepositoryImpl
     String circleId,
     String planId,
   ) => guard(() async {
-    final model = await remote.getPlan(circleId, planId);
+    final model = await _remote.getPlan(circleId, planId);
     return model.toEntity();
   });
 
@@ -36,7 +35,7 @@ class MedicationsRepositoryImpl
     String circleId,
     MedicationPlanDraft draft,
   ) => guard(() async {
-    final model = await remote.createPlan(circleId, draft);
+    final model = await _remote.createPlan(circleId, draft);
     return model.toEntity();
   });
 
@@ -47,7 +46,7 @@ class MedicationsRepositoryImpl
     int expectedVersion,
     MedicationPlanDraft draft,
   ) => guard(() async {
-    final model = await remote.revisePlan(
+    final model = await _remote.revisePlan(
       circleId,
       planId,
       expectedVersion,
@@ -61,7 +60,7 @@ class MedicationsRepositoryImpl
     String circleId,
     String planId,
   ) => guard(() async {
-    final model = await remote.discontinuePlan(circleId, planId);
+    final model = await _remote.discontinuePlan(circleId, planId);
     return model.toEntity();
   });
 
@@ -71,11 +70,48 @@ class MedicationsRepositoryImpl
     String planId,
     int expectedVersion,
   ) => guard(() async {
-    final model = await remote.cancelPendingPlan(
+    final model = await _remote.cancelPendingPlan(
       circleId,
       planId,
       expectedVersion,
     );
     return model.toEntity();
   });
+
+  @override
+  Future<Result<List<DoseOccurrence>, Failure>> getOccurrences(
+    String circleId,
+    DateTime from,
+    DateTime to, {
+    String? planId,
+  }) => guard(() async {
+    final models = await _remote.getOccurrences(
+      circleId,
+      from,
+      to,
+      planId: planId,
+    );
+    return models.map((model) => model.toEntity()).toList();
+  });
+
+  @override
+  Future<Result<DoseRecord, Failure>> recordDose(
+    String circleId,
+    DoseOccurrence occurrence,
+    DoseRecordDraft record,
+  ) => guard(() => _remote.recordDose(circleId, occurrence, record));
+
+  @override
+  Future<Result<ExtraDose, Failure>> recordExtraDose(
+    String circleId,
+    ExtraDoseDraft draft,
+  ) => guard(() => _remote.recordExtraDose(circleId, draft));
+
+  @override
+  Future<Result<List<ExtraDose>, Failure>> getExtraDoses(
+    String circleId,
+    DateTime from,
+    DateTime to, {
+    String? planId,
+  }) => guard(() => _remote.getExtraDoses(circleId, from, to, planId: planId));
 }

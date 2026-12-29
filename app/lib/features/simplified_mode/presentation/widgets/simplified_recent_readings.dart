@@ -6,9 +6,6 @@ import 'package:app/features/simplified_mode/presentation/widgets/simplified_wea
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «آخر القياسات»: the last few readings of this kind, newest first, each
-/// with how it was judged. A patient who measures every day has nowhere
-/// else in this mode to see what the last one was.
 class SimplifiedRecentReadings extends StatelessWidget {
   const SimplifiedRecentReadings({
     super.key,
@@ -22,7 +19,6 @@ class SimplifiedRecentReadings extends StatelessWidget {
   final MeasurementKind kind;
   final DateTime now;
 
-  /// How many are shown: a short list to glance at, not a record.
   final int most;
 
   @override
@@ -63,8 +59,6 @@ class SimplifiedRecentReadings extends StatelessWidget {
   }
 }
 
-/// The quiet button of a dark screen («رجوع»): only its edge and its
-/// words, since the app's outlined buttons are white.
 class SimplifiedDarkOutlineButton extends StatelessWidget {
   const SimplifiedDarkOutlineButton({
     super.key,

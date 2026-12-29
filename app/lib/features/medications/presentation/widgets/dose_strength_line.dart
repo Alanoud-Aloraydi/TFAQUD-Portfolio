@@ -4,8 +4,6 @@ import 'package:app/features/medications/domain/entities/medication_schedule.dar
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «ميتفورمين 500 ملغ»: a medicine's name with its strength beside it, the
-/// same in a plan card and a record card.
 class DoseStrengthLine extends StatelessWidget {
   const DoseStrengthLine({
     super.key,
@@ -36,11 +34,9 @@ class DoseStrengthLine extends StatelessWidget {
   }
 }
 
-/// «500 ملغ» for the medicine of [occurrence].
 String doseStrengthText(BuildContext context, DoseOccurrence occurrence) =>
     strengthText(context, occurrence.strengthValue, occurrence.strengthUnit);
 
-/// «500 ملغ»: a medicine's [value] in its [unit].
 String strengthText(BuildContext context, double value, StrengthUnit unit) =>
     '${formatMedicationNumber(value)} '
     '${context.tr('medications.strength_display.${unit.name}')}';

@@ -1,12 +1,9 @@
-"""The scan's request that keeps the free API awake."""
-
 import httpx
 
-from app.background import keep_awake
+from app.core.background import keep_awake
 
 
 class Client:
-    """Keeps each address asked; raises `error` when given one."""
 
     def __init__(self, error=None):
         self.asked = []

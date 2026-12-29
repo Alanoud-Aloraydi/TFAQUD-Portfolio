@@ -1,11 +1,15 @@
+import 'package:app/features/circles/domain/entities/edit_access.dart';
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/data_failures.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
 import 'package:app/features/circles/presentation/cubit/circle_overview_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
+import '../support/home_fakes.dart';
 import '../support/circles_fakes.dart';
 
 void main() {
@@ -15,7 +19,12 @@ void main() {
 
     setUp(() async {
       circles = CirclesFakeRepository();
-      cubit = CircleOverviewCubit(CirclesUseCase(circles), 'circle-1');
+      cubit = CircleOverviewCubit(
+        CirclesUseCase(circles),
+        'circle-1',
+        medicalFiles: MedicalFileUseCase(circles),
+        myCircles: MyCirclesUseCase(HomeFakeRepository()),
+      );
       await cubit.load();
     });
 
@@ -27,7 +36,7 @@ void main() {
       expect(
         await cubit.setMemberEditAccess(
           'a-2',
-          area: 'medications',
+          area: CareArea.medications,
           allowed: false,
         ),
         isNull,
@@ -54,7 +63,7 @@ void main() {
       expect(
         await cubit.setMemberEditAccess(
           'a-2',
-          area: 'appointments',
+          area: CareArea.appointments,
           allowed: true,
         ),
         'error.invalid_data',
@@ -78,7 +87,7 @@ void main() {
 
       await cubit.setMemberEditAccess(
         'a-2',
-        area: 'measurements',
+        area: CareArea.measurements,
         allowed: false,
       );
 

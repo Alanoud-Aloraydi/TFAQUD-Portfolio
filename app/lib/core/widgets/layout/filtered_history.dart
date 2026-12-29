@@ -14,10 +14,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 
-/// A history in a [CollapsibleGroup] titled [title], with [HistoryFilters]
-/// at its top: [items] narrowed to a month ([dayOf]) and to who recorded
-/// ([byOf]), drawn by [builder]. [empty] stands for no items at all;
-/// [footer] stays last («أقدم»).
 class FilteredHistory<T> extends StatefulWidget {
   const FilteredHistory({
     super.key,
@@ -85,8 +81,6 @@ class _FilteredHistoryState<T> extends State<FilteredHistory<T>> {
   }
 }
 
-/// Records gathered under a heading that folds away, as «يحتاج انتباهك»
-/// does: [title], [count], «إخفاء» or «عرض», all one button; then [child].
 class CollapsibleGroup extends StatelessWidget {
   const CollapsibleGroup({
     super.key,
@@ -107,8 +101,6 @@ class CollapsibleGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      // The same surface as «يحتاج انتباهك»: both gather cards under a
-      // heading that folds, so they are one thing to the eye.
       decoration: BoxDecoration(
         color: AppSemanticColors.surfaceFold,
         border: Border.all(color: AppSemanticColors.accentLeaf),
@@ -136,10 +128,6 @@ class CollapsibleGroup extends StatelessWidget {
   }
 }
 
-/// The one filter of a history: a round button, without words, that opens
-/// a menu of the months that have records and who recorded. Filled once
-/// something is chosen; what is chosen is read out whole — «الكل»,
-/// «أكتوبر 2026، لينا».
 class HistoryFilters extends StatefulWidget {
   const HistoryFilters({
     super.key,
@@ -170,7 +158,6 @@ class _HistoryFiltersState extends State<HistoryFilters> {
     );
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      // Hidden while its menu is open: one piece of glass.
       child: Builder(
         builder: (BuildContext anchor) => Opacity(
           opacity: _menuOpen ? 0 : 1,
@@ -204,13 +191,9 @@ class _HistoryFiltersState extends State<HistoryFilters> {
   }
 }
 
-/// The key a month is chosen by; empty means «كل الشهور».
 String historyMonthKey(DateTime? month) =>
     month == null ? '' : month.toIso8601String();
 
-/// The groups of the history menu: the months that have records, then who
-/// recorded. A value is its group's letter and its key, so one menu can
-/// answer both questions («m:2026-10-01…», «p:lina»).
 List<List<GlassMenuItem<String>>> historyFilterSections(
   BuildContext context, {
   required List<DateTime> months,
@@ -249,7 +232,6 @@ List<List<GlassMenuItem<String>>> historyFilterSections(
   ];
 }
 
-/// [filter] with the menu's [chosen] line: a month or a person.
 HistoryFilter chooseInHistory(HistoryFilter filter, String chosen) {
   final String value = chosen.substring(2);
   final String? key = value.isEmpty ? null : value;
@@ -259,9 +241,6 @@ HistoryFilter chooseInHistory(HistoryFilter filter, String chosen) {
   };
 }
 
-/// What the filter says when read out: «الكل», or all that is chosen,
-/// «أكتوبر 2026، لينا». A person no longer among [people] (a month read
-/// away, a member gone) is left out.
 String historyFilterLabel(
   BuildContext context,
   HistoryFilter filter, {

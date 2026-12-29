@@ -22,7 +22,6 @@ void main() {
       gates.first.complete();
       await first;
       await Future<void>.delayed(Duration.zero);
-      // One more run, not two.
       expect(gates, hasLength(2));
 
       gates.last.complete();

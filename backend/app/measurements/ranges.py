@@ -1,10 +1,3 @@
-"""The fixed normal ranges a reading is judged by, and
-which one judges a reading, with its level in it.
-
-A glucose reading's range depends on when it was taken (fasting or before
-a meal; otherwise after one) and on the patient's conditions; a blood
-pressure reading's on the patient's conditions."""
-
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -16,14 +9,14 @@ from app.models import PatientCondition
 
 @dataclass(frozen=True)
 class GlucoseRange:
-    """mg/dL: the normal band and the top of «elevated»."""
+    """mg/dL: the normal band and the top of «elevated»"""
 
     normal_low: int
     normal_high: int
     elevated_high: int
 
     def level(self, value: int) -> str:
-        """Which of the four levels `value` is in."""
+        """Which of the four levels `value` is in"""
         if value < self.normal_low:
             return "low"
         if value <= self.normal_high:
@@ -33,8 +26,6 @@ class GlucoseRange:
         return "high"
 
     def bands(self) -> list[dict]:
-        """The four levels in order, each with its first and last value
-        (None where it has no end)."""
         return [
             _glucose_band("low", None, self.normal_low - 1),
             _glucose_band("normal", self.normal_low, self.normal_high),
@@ -51,7 +42,7 @@ def _glucose_band(level: str, low: int | None, high: int | None) -> dict:
 
 @dataclass(frozen=True)
 class PressureRange:
-    """mmHg: the bottom and top of normal, and the top of «elevated»."""
+    """mmHg: the bottom and top of normal and the top of «elevated»"""
 
     systolic_low: int
     diastolic_low: int
@@ -61,8 +52,6 @@ class PressureRange:
     diastolic_elevated: int
 
     def level(self, systolic: int, diastolic: int) -> str:
-        """Which of the four levels a reading is in; the worse number
-        decides, and high wins over low."""
         if (
             systolic > self.systolic_elevated
             or diastolic > self.diastolic_elevated
@@ -75,7 +64,7 @@ class PressureRange:
         return "normal"
 
     def bands(self) -> list[dict]:
-        """The four levels in order, as in `GlucoseRange.bands`."""
+        """The four levels in order as in `GlucoseRangebands`"""
         return [
             _pressure_band(
                 "low", (None, self.systolic_low - 1),
@@ -109,11 +98,8 @@ def _pressure_band(level: str, systolic: tuple, diastolic: tuple) -> dict:
 
 LEVELS = ("low", "normal", "elevated", "high")
 
-# Where the stomach is; a reading has one of these at most.
 MEAL_STATES = ("fasting", "before_meal", "after_meal", "bedtime")
 
-# Judged as fasting; any other reading (after a meal, at bedtime, or with
-# no state) is judged as after a meal.
 FASTING_STATES = ("fasting", "before_meal")
 
 GLUCOSE = {
@@ -130,7 +116,7 @@ PRESSURE = {
 
 
 def patient_codes(session: Session, care_circle_id: UUID) -> frozenset[str]:
-    """The condition codes in the patient's medical file."""
+    """The condition codes in the patient's medical file"""
     return frozenset(session.scalars(
         select(PatientCondition.code).where(
             PatientCondition.care_circle_id == care_circle_id
@@ -139,25 +125,23 @@ def patient_codes(session: Session, care_circle_id: UUID) -> frozenset[str]:
 
 
 def profile_for(kind: str, codes: frozenset[str]) -> str:
-    """Which table a kind is read from for this patient."""
+    """Which table a kind is read from for this patient"""
     if kind == "glucose":
         return "diabetes" if "diabetes" in codes else "general"
     return "hypertension" if "hypertension" in codes else "general"
 
 
 def state_group(state: str | None) -> str:
-    """The glucose table a meal state is read from."""
+    """The glucose table a meal state is read from"""
     return "fasting" if state in FASTING_STATES else "after_meal"
 
 
 def meal_state(conditions, planned: str | None = None) -> str | None:
-    """The reading's meal state: the one recorded with it, else the one its
-    plan time planned."""
     return next((code for code in conditions if code in MEAL_STATES), planned)
 
 
 def range_for(kind: str, codes: frozenset[str], state: str | None = None):
-    """The range a reading of `kind` in `state` is judged by."""
+    """The range a reading of `kind` in `state` is judged by"""
     profile = profile_for(kind, codes)
     if kind == "glucose":
         return GLUCOSE[(profile, state_group(state))]
@@ -167,7 +151,7 @@ def range_for(kind: str, codes: frozenset[str], state: str | None = None):
 def range_response(
     kind: str, codes: frozenset[str], state: str | None = None
 ) -> dict:
-    """One range with its four bands, as the app draws it."""
+    """One range with its four bands as the app draws it"""
     return {
         "kind": kind,
         "profile": profile_for(kind, codes),
@@ -177,7 +161,7 @@ def range_response(
 
 
 def all_ranges(codes: frozenset[str]) -> list[dict]:
-    """Every range this patient's readings are judged by."""
+    """Every range this patient's readings are judged by"""
     return [
         range_response("glucose", codes, "fasting"),
         range_response("glucose", codes, "after_meal"),
@@ -186,8 +170,6 @@ def all_ranges(codes: frozenset[str]) -> list[dict]:
 
 
 def judge(reading, codes: frozenset[str], planned: str | None = None):
-    """A recorded reading's level and its normal band, or (None, None) for
-    a skip."""
     if reading.outcome != "read":
         return None, None
     state = meal_state(reading.conditions, planned)

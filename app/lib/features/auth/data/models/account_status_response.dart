@@ -1,20 +1,26 @@
-import 'package:app/features/circles/domain/entities/circle_app_mode.dart';
+import 'package:app/core/constants/circle_app_mode.dart';
+import 'package:app/features/auth/domain/entities/sign_in_result.dart';
 
-/// Account state shared by verification and session restoration responses.
 class AccountStatusResponse {
   const AccountStatusResponse({
     required this.profileComplete,
     this.appMode = CircleAppMode.detailed,
+    this.policyVersion = '',
+    this.policyAccepted = true,
+    this.hasEmail = true,
   });
 
   final bool profileComplete;
 
-  /// The mode the account opens in; [CircleAppMode.detailed] when the server
-  /// sends none (an account that never had a circle with a mode).
+  /// The version of the policy the server asks for today
+  final String policyVersion;
+
+  final bool policyAccepted;
+
+  final bool hasEmail;
+
   final CircleAppMode appMode;
 
-  /// Parses the `account` object, or throws [FormatException] when the
-  /// profile flag or the mode is not what the API documents.
   factory AccountStatusResponse.fromJson(Object? json) {
     if (json is! Map || json['profile_complete'] is! bool) {
       throw const FormatException('Missing account profile state.');
@@ -26,6 +32,17 @@ class AccountStatusResponse {
     return AccountStatusResponse(
       profileComplete: json['profile_complete'] as bool,
       appMode: CircleAppMode.parse(mode as String?),
+      policyVersion: json['policy_version'] as String? ?? '',
+      policyAccepted: json['policy_accepted'] as bool? ?? true,
+      hasEmail: !json.containsKey('email') || json['email'] != null,
     );
   }
+
+  SignInResult toEntity({PersonName? name}) => SignInResult(
+    needsProfile: !profileComplete,
+    needsAgreement: !policyAccepted,
+    needsEmail: !hasEmail,
+    appMode: appMode,
+    name: name,
+  );
 }

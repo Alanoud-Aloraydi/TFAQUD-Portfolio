@@ -76,7 +76,7 @@ def test_invitations_that_led_nowhere_go_after_30_days(
         for number, (status, when) in enumerate(rows):
             session.add(CareCircleInvitation(
                 care_circle_id=circle.id, invited_by_account_id=owner.id,
-                invitee_phone_number=f"+96655000000{number}", status=status,
+                addressee=f"person{number}@example.org", status=status,
                 created_at=when, last_sent_at=when,
                 responded_at=None if status in ("pending", "cancelled")
                 else when,
@@ -104,7 +104,7 @@ def test_requests_that_led_nowhere_go_after_30_days(
         for number, (status, when) in enumerate(rows):
             session.add(CareCircleRequest(
                 requested_by_account_id=owner.id,
-                patient_phone_number=f"+96655100000{number}",
+                addressee=f"person{number}@example.org",
                 proposed_app_mode="simplified", status=status,
                 created_at=when,
                 responded_at=None if status in ("pending", "cancelled")

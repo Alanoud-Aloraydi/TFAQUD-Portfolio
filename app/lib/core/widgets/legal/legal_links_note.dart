@@ -1,11 +1,9 @@
-import 'package:app/core/network/legal_page.dart';
+import 'package:app/core/utils/legal_page.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// «بالمتابعة توافق على الشروط وسياسة الخصوصية», where the two names open
-/// their pages.
 class LegalLinksNote extends StatelessWidget {
   const LegalLinksNote({super.key});
 
@@ -25,7 +23,6 @@ class LegalLinksNote extends StatelessWidget {
   }
 }
 
-/// One of the two names: underlined, and as tall as a tap target.
 Widget _link(
   BuildContext context,
   TextStyle? style,

@@ -1,12 +1,10 @@
-"""Medication validation that does not require a database."""
-
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError
 
-from app.measurements.inputs import ReadingQuery
+from app.core.validation import DateRange
 from app.medications.dose_inputs import DoseRecordRequest, OccurrenceQuery
 from app.medications.inputs import PlanRequest
 from app.medications.plan_versions import normalize_medication_name
@@ -83,9 +81,8 @@ def test_injection_accepts_volume_or_units():
     )
 
 
-@pytest.mark.parametrize("query_type", [OccurrenceQuery, ReadingQuery])
+@pytest.mark.parametrize("query_type", [OccurrenceQuery, DateRange])
 def test_a_list_covers_at_most_thirty_five_days(query_type):
-    # 1 October to 4 November: 35 days, both ends counted.
     query = query_type.model_validate(
         {"from": "2026-10-01", "to": "2026-11-04"}
     )
@@ -94,10 +91,8 @@ def test_a_list_covers_at_most_thirty_five_days(query_type):
         query_type.model_validate({"from": "2026-10-01", "to": "2026-11-05"})
 
 
-@pytest.mark.parametrize("query_type", [OccurrenceQuery, ReadingQuery])
+@pytest.mark.parametrize("query_type", [OccurrenceQuery, DateRange])
 def test_a_list_takes_the_app_today_window(query_type):
-    """«اليوم» reads 2 overdue days, today and 30 days ahead (33 days); on
-    11 November that is 9 November to 11 December."""
     query = query_type.model_validate(
         {"from": "2026-11-09", "to": "2026-12-11"}
     )
@@ -202,7 +197,6 @@ def test_two_monthly_doses_at_one_time_never_meet():
         PlanRequest.model_validate(
             plan(schedules=[monthly(), monthly(month_days=[15, 20])])
         )
-    # Different days, and the same day at another time: fine.
     PlanRequest.model_validate(
         plan(
             schedules=[

@@ -71,7 +71,7 @@ You need Python 3.10 or newer. The tests were run on Python 3.13.
 ```
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt -c constraints.txt
 flask --app wsgi run               # the API on http://127.0.0.1:5000
 pytest                             # the tests
 python -m pycodestyle app tests integration_tests migrations
@@ -132,10 +132,10 @@ To try the app with something in it, fill the local database with demo data:
 docker compose exec api flask --app wsgi demo-data
 ```
 
-It makes three demo accounts. Sign in on the phone with **0500000001**
-(«لينا», the detailed mode) or **0500000004** («خالد», the simplified mode);
+It makes three demo accounts. Sign in with the username **demo_lina**
+(«لينا», the detailed mode) or **demo_khaled** («خالد», the simplified mode);
 the code is in the API log (`docker compose logs api`, the line
-`FAKE SMS ... Your code is ...`), or `DEMO_SIGN_IN_CODE` when it is set.
+`FAKE EMAIL`), or `DEMO_SIGN_IN_CODE` when it is set.
 Lina's account has:
 
 - «رعايتي», her own care, with two medicines;
@@ -146,10 +146,10 @@ Lina's account has:
   filled medical file and two emergency contacts;
 - a month of dose records: most taken (some late), some skipped with a
   reason, some missed, and today's doses of the last 3 hours left open;
-- an invitation she sent 2 days ago to 0559876543 (her sister) to help with
+- an invitation she sent 2 days ago to `reem@example.com` (her sister) to help with
   «دائرة نورة», still waiting;
-- an invitation from «سارة» (0500000002) to manage «دائرة عبدالله» in Jeddah;
-- a request she sent to 0500000003 (her father) that still waits;
+- an invitation from «سارة» (`demo_sara`) to manage «دائرة عبدالله» in Jeddah;
+- a request she sent to `fahad@example.com` (her father) that still waits;
 - «دائرة خالد», her uncle's care, which Sara also manages: Khaled is its
   patient and uses the simplified mode. Today he has a dose taken, one late,
   the next one and one later (weekly, monthly and every-other-day
@@ -168,28 +168,28 @@ before showing it.
 Everything is made through the app's own services and checked by the
 database rules, as if a family had used the app. It only touches the demo
 accounts; `--reset` deletes them as the app deletes an account. It refuses to
-run in production, and it refuses unless no real SMS can reach the demo
-numbers, which are made up: `SMS_BACKEND=fake`, or `DEMO_SIGN_IN_CODE` set.
+run in production, and it refuses unless no real email can go to the demo
+addresses, which are made up: `EMAIL_BACKEND=fake`, or `DEMO_SIGN_IN_CODE` set.
 
-Sign-in codes: after each code to a number the next one waits 30 s, then 1, 2,
-5 and 10 minutes (`OTP_RESEND_WAITS`); a number gets at most 20 codes a day,
+Sign-in codes: after each code to an email the next one waits 30 s, then 1, 2,
+5 and 10 minutes (`OTP_RESEND_WAITS`); an email gets at most 20 codes a day,
 counted since its last sign-in (`OTP_MAX_SENDS_PER_DAY`); one device and one
 IP get at most 10 and 30 codes an hour (`OTP_MAX_SENDS_PER_DEVICE_HOUR`,
 `OTP_MAX_SENDS_PER_IP_HOUR`). Behind a proxy, `CLIENT_IP_HEADER` names the
 header with the caller's address (Render: `CF-Connecting-IP`). A phone that
-already signed in with a number counts only its own codes, so a stranger who
-asks codes for that number cannot lock its owner out.
+already signed in with an email counts only its own codes, so a stranger who
+asks codes for that email cannot lock its owner out.
 
 ## Documents
 
 | File | What it holds |
 |---|---|
 | `docs/api-contracts.md` | The API rules: errors, validation, sign-in tokens, roles, the endpoints that exist (TFQD-11) |
-| `docs/authentica-test-guide.md` | How to test the Authentica OTP API and what to record (TFQD-12) |
 
 ## What is built, and what is not
 
-- Sign-in with the phone number and the code (F01), the account profile, and the
+- Sign-in with a username or an email and a code (F01), with Google and with
+  Apple, the account profile, and the
   home endpoint are built on PostgreSQL. The circle endpoints are built too: create
   a circle, circle requests with consent, invitations, rename, leave, delete, the
   patient's data, the medical file, emergency contacts, the emergency card, and
@@ -202,10 +202,8 @@ asks codes for that number cannot lock its owner out.
 - Not built: the notifications endpoint, the care plan and the records. The
   emergency card is built without the current medicines (they come with F06).
 - This Docker setup is for development. Staging and production are TFQD-10.
-- The sign-in endpoints use the sender that `SMS_BACKEND` selects. The Authentica
-  sender is tested without a network only (`SMS_BACKEND=authentica` with
-  `AUTHENTICA_API_KEY`). `scripts/try_authentica_sender.py` tries it once with the
-  real service.
+- The sign-in endpoints use the sender that `EMAIL_BACKEND` selects: `fake`, or
+  `brevo` with `BREVO_API_KEY` and `EMAIL_FROM`.
 
 ## Push notifications
 
@@ -292,13 +290,13 @@ Render runs the scan every 10 minutes as a **Cron Job** (`tfaqud-tick` in
 same database and OneSignal settings as the API, which sends every push of
 the scan before it ends. It needs no secret, and runs even while the free
 API sleeps. Each run first asks `KEEP_AWAKE_URL` (the API's `/api/v1/health`), so
-the free API never sleeps (`app/background.py`). A cron job costs at least $1
+the free API never sleeps (`app/core/background.py`). A cron job costs at least $1
 a month (billed by the second it runs). Locally, run `flask --app wsgi tick`
 when you want a scan.
 
 Each API process also runs the scan every `SCAN_EVERY_SECONDS` (60 on
 Render, 0 in development and tests) from its first request on
-(`app/background.py`), so a missed task is told within about a minute, and
+(`app/core/background.py`), so a missed task is told within about a minute, and
 each reminder due before the next scan gets a timer, so it comes on its
 minute; the cron job is the safety net. Claims keep every push to once.
 
@@ -310,24 +308,24 @@ route that does not exist).
 
 How the server stays up when something it depends on does not.
 
-- **Every call has a deadline.** Authentica 10 seconds, Aladhan 8, OneSignal 10,
+- **Every call has a deadline.** Brevo, Google and Apple 10 seconds, Aladhan 8, OneSignal 10,
   and the database too: 5 seconds per query, 3 seconds to wait for a lock,
   30 seconds for a transaction left idle, 5 seconds to connect and 5 to get
   a free connection (`DATABASE_*` settings in `.env.example`). A query past
   its deadline answers 503 `database_unavailable`. Migrations lift the query
   deadline for themselves only (`migrations/env.py`).
 - **A sick service is not called for a while.** After 3 failed calls in a row
-  to Authentica, Aladhan or OneSignal, that service is not called for 60 seconds
-  (`app/resilience.py`): sign-in answers `sms_unavailable` at once (and the
-  code is not counted against the number), the home page shows its greeting
+  to Brevo, Aladhan or OneSignal, that service is not called for 60 seconds
+  (`app/core/resilience.py`): sign-in answers `email_unavailable` at once (and the
+  code is not counted against the email), the home page shows its greeting
   without prayer times, and a push is not sent. There is no
   breaker around our own database.
 - **No one waits for a push.** Push notifications are sent after the answer,
-  on two background threads (`app/background.py`), so an invitation or the
+  on two background threads (`app/core/background.py`), so an invitation or the
   scheduled scan never waits for OneSignal. A push still waiting when the
   server stops is lost; the app shows the same thing when it is opened.
-- **Counters to alert on** (`app/metrics.py`), next to the log lines:
-  `sign_in.code_sent`, `sign_in.code_not_sent`, `sign_in.code_not_checked`,
+- **Counters to alert on** (`app/core/metrics.py`), next to the log lines:
+  `sign_in.code_sent`, `sign_in.code_not_sent`,
   `sign_in.invalid_code`, `sign_in.completed`, `push.sent`, `push.failed`,
   `push.no_device` (no phone of the account shows pushes),
   `session.signed_out_app_deleted` (sign-ins ended because the app was
@@ -347,8 +345,7 @@ How the server stays up when something it depends on does not.
 
 `render.yaml` (at the top of the repository) describes the team's shared test
 server on [Render](https://render.com): the API and its PostgreSQL database.
-It runs with `APP_ENV=staging`, and for now its sign-in codes are written in
-the API's **Logs** instead of sent by SMS. The
+It runs with `APP_ENV=staging`. The
 image is the same `Dockerfile`; on Render its start command runs
 `flask --app wsgi db upgrade`, then `demo-data --if-missing` (with
 `DEMO_DATA=true`), then the production server (gunicorn). Photos and voice
@@ -371,32 +368,31 @@ The first time:
 5. Build the app for it: `[testflight api=https://<address>]` in a commit
    message.
 
-Signing in: `SMS_BACKEND` is `authentica` and `FAKE_SMS_LOG_CODES` is
-`"false"` in `render.yaml`, so every tester gets a real SMS. Add
-`AUTHENTICA_API_KEY` in **Environment** before the Blueprint syncs: with
-`authentica` and no key, the server cannot start.
+Signing in: `EMAIL_BACKEND` is `brevo` in `render.yaml`, so every tester gets a
+real email. Add `BREVO_API_KEY` and `EMAIL_FROM` (an address Brevo verified) in
+**Environment** before the deploy: without them the server cannot start.
+`GOOGLE_CLIENT_ID` turns Google sign-in on; `APPLE_TEAM_ID`, `APPLE_KEY_ID` and
+`APPLE_PRIVATE_KEY` let the deletion of an account end its Apple sign-in.
 
 The demo on Render: add `DEMO_SIGN_IN_CODE` (six digits) in **Environment**.
-The demo numbers (`0500000001` detailed, `0500000004` simplified, and
-`0500000003`) then get no SMS and sign in with that code; every other number
-gets its real SMS as before. The team's own phones can take the code too:
-`DEMO_SIGN_IN_PHONES` in **Environment**, `5XXXXXXXX` separated by commas,
-never in git. Anyone who knows one of these numbers and the code can open its
-account, so the code stays inside the team. The start makes the demo when it
-is missing (`DEMO_DATA` is `"true"`); the workflow **Demo refresh** makes it
-fresh again only from **Actions**, **Run workflow** (it calls
-`POST /internal/demo-data` with `TICK_SECRET`), and that deletes what the
-demo accounts did. Never set the code in production: the server refuses to
-start with it.
+The demo accounts then get no email and sign in with that code; everyone else
+gets a real one as before. The team's own addresses can take the code too:
+`DEMO_SIGN_IN_EMAILS` in **Environment**, separated by commas, never in git.
+Anyone who knows one of these addresses and the code can open its account, so
+the code stays inside the team. The start makes the demo when it is missing
+(`DEMO_DATA` is `"true"`); the workflow **Demo refresh** makes it fresh again
+only from **Actions**, **Run workflow** (it calls `POST /internal/demo-data`
+with `TICK_SECRET`), and that deletes what the demo accounts did. Never set the
+code in production: the server refuses to start with it.
 
 ### Keep only some accounts (before testers come)
 
-`flask --app wsgi keep-only NUMBER...` keeps the accounts of these numbers
+`flask --app wsgi keep-only NAME...` keeps the accounts of these emails or usernames
 with everything of theirs, and deletes every other account, every circle that
 has one of those people in it (whole, even a circle of a kept account), the
-invitations and circle requests of the other numbers, and their sign-in
+invitations and circle requests of the other people, and their sign-in
 codes. Without `--yes` it only lists what would go; it deletes nothing when
-none of the numbers has an account, and it never runs in production. To run
+none of the names has an account, and it never runs in production. To run
 it on Render's database from your own computer, with Docker, put the
 database's **External Database URL** (Render, the database, **Connect**) in
 `$env:RENDER_DB` in PowerShell, never in a file or in git, then from the
@@ -404,7 +400,7 @@ backend folder:
 
 ```powershell
 docker compose build api
-docker compose run --rm --no-deps -e DATABASE_URL=$env:RENDER_DB api flask --app wsgi keep-only 500000001 500000002
+docker compose run --rm --no-deps -e DATABASE_URL=$env:RENDER_DB api flask --app wsgi keep-only demo_lina demo_sara
 ```
 
 Back the database up first, into a folder outside the repository:
@@ -413,13 +409,10 @@ Back the database up first, into a folder outside the repository:
 docker run --rm -v "${HOME}\Downloads:/backup" postgres:18 pg_dump $env:RENDER_DB -Fc -f /backup/tfaqud-backup.dump
 ```
 
-For a test server without SMS, set `SMS_BACKEND` to `fake`,
-`FAKE_SMS_LOG_CODES` to `"true"` and `DEMO_DATA` to `"true"` in
+For a test server without real emails, set `EMAIL_BACKEND` to `fake`,
+`FAKE_EMAIL_LOG_CODES` to `"true"` and `DEMO_DATA` to `"true"` in
 `render.yaml`: the code is then in the API's **Logs** (search for
-`FAKE SMS`), and the demo data is made at the start. The server then runs one
-process instead of two: the fake sender keeps its codes in the memory of the
-process that sent them, so with two a correct code was refused about every
-second try.
+`FAKE EMAIL`), and the demo data is made at the start.
 
 After that, every push to `main` (a merged pull request) deploys again by
 itself once the GitHub checks of `.github/workflows/ci.yml` pass on it, with

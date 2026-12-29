@@ -3,9 +3,6 @@ import 'package:app/core/theme/foundations/app_motion.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
 import 'package:flutter/material.dart';
 
-/// Shimmer (design system Skeleton): a soft light band that sweeps over
-/// the grey placeholder shapes of [child], from right to left in Arabic, every
-/// 1.4 seconds. With Reduce Motion on, the shapes stay still.
 class Shimmer extends StatefulWidget {
   const Shimmer({super.key, required this.child});
 
@@ -44,7 +41,6 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
       animation: _controller,
       child: widget.child,
       builder: (BuildContext context, Widget? child) {
-        // The band travels from one side to the other, past both edges.
         final double travel = -1.5 + 3 * _controller.value;
         final double x = rtl ? -travel : travel;
         return ShaderMask(
@@ -65,7 +61,6 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   }
 }
 
-/// A grey placeholder shape. [width] null fills the row.
 class SkeletonBox extends StatelessWidget {
   const SkeletonBox({
     super.key,

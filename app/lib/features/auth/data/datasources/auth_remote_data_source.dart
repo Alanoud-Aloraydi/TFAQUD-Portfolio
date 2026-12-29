@@ -1,14 +1,15 @@
 import 'dart:math';
 
+import 'package:app/core/network/account_endpoints.dart';
 import 'package:app/core/network/auth_interceptor.dart';
 import 'package:app/core/network/dio_client.dart';
 import 'package:app/features/auth/data/models/account_status_response.dart';
 import 'package:app/features/auth/data/models/verify_code_response.dart';
 import 'package:app/features/auth/domain/entities/code_request.dart';
+import 'package:app/features/auth/domain/entities/identity_proof.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Sends auth requests to the API.
 class AuthRemoteDataSource implements BaseAuthRemoteDataSource {
   AuthRemoteDataSource(this._client, FlutterSecureStorage storage)
     : _deviceId = DeviceId(storage);
@@ -18,16 +19,15 @@ class AuthRemoteDataSource implements BaseAuthRemoteDataSource {
 
   @override
   Future<CodeRequest> requestCode(
-    String phone, {
+    String login, {
     String? verificationId,
   }) async {
     final response = await _client.post(
       AuthEndpoints.requestCode,
       data: <String, dynamic>{
-        'phone_number': phone,
+        'login': login,
         'verification_id': ?verificationId,
       },
-      // The server counts the codes one phone asks for.
       options: Options(
         headers: <String, String>{'X-Device-Id': await _deviceId.read()},
       ),
@@ -57,6 +57,40 @@ class AuthRemoteDataSource implements BaseAuthRemoteDataSource {
   }
 
   @override
+  Future<VerifyCodeResponse> signInWith(IdentityProof proof) async {
+    final response = await _client.post(
+      AuthEndpoints.identity,
+      data: <String, String>{
+        'provider': proof.provider.name,
+        'id_token': proof.idToken,
+        'authorization_code': ?proof.authorizationCode,
+      },
+    );
+    return VerifyCodeResponse.fromJson(response.data);
+  }
+
+  @override
+  Future<AccountStatusResponse> confirmEmail({
+    required String verificationId,
+    required String code,
+  }) async {
+    final response = await _client.post(
+      AuthEndpoints.confirmEmail,
+      data: <String, String>{'verification_id': verificationId, 'code': code},
+    );
+    return _account(response.data);
+  }
+
+  @override
+  Future<AccountStatusResponse> agreeToPolicy(String version) async {
+    final response = await _client.post(
+      AccountEndpoints.policy,
+      data: <String, String>{'version': version},
+    );
+    return _account(response.data);
+  }
+
+  @override
   Future<void> signOut() async {
     await _client.post(AuthEndpoints.signOut);
   }
@@ -64,36 +98,35 @@ class AuthRemoteDataSource implements BaseAuthRemoteDataSource {
   @override
   Future<AccountStatusResponse> checkSession() async {
     final response = await _client.get(AuthEndpoints.session);
-    final Object? body = response.data;
-    return AccountStatusResponse.fromJson(body is Map ? body['account'] : null);
+    return _account(response.data);
   }
+
+  static AccountStatusResponse _account(Object? body) =>
+      AccountStatusResponse.fromJson(body is Map ? body['account'] : null);
 }
 
-/// Sends base auth requests to the API.
 abstract class BaseAuthRemoteDataSource {
-  /// Requests an OTP for [phone] and returns its verification identifier and
-  /// the wait before the next code. An existing [verificationId] resends
-  /// within the same request.
-  Future<CodeRequest> requestCode(String phone, {String? verificationId});
+  Future<CodeRequest> requestCode(String login, {String? verificationId});
 
-  /// Verifies an OTP and returns the session tokens and profile state.
   Future<VerifyCodeResponse> verifyCode({
     required String verificationId,
     required String code,
   });
 
-  /// Revokes the current session through POST /api/v1/auth/sign-out.
+  Future<VerifyCodeResponse> signInWith(IdentityProof proof);
+
+  Future<AccountStatusResponse> confirmEmail({
+    required String verificationId,
+    required String code,
+  });
+
+  Future<AccountStatusResponse> agreeToPolicy(String version);
+
   Future<void> signOut();
 
-  /// Checks the current session; token renewal is handled by the interceptor.
   Future<AccountStatusResponse> checkSession();
 }
 
-/// A random id for this install of the app, kept in the secure storage.
-///
-/// The app sends it as `X-Device-Id` when it asks for a sign-in code: the
-/// server counts the codes one phone asks for, so one phone cannot send
-/// codes to many numbers. It names nobody and changes after a reinstall.
 class DeviceId {
   DeviceId(this._storage);
 
@@ -103,8 +136,6 @@ class DeviceId {
 
   String? _id;
 
-  /// The id, made the first time. Without the storage it lives until the
-  /// app closes.
   Future<String> read() async {
     final String? known = _id;
     if (known != null) return known;
@@ -118,12 +149,11 @@ class DeviceId {
     try {
       await _storage.write(key: _key, value: made);
     } on Exception {
-      // Kept in memory only.
+      // Without the storage the id lives until the app closes
     }
     return _id = made;
   }
 
-  /// 32 random hex digits.
   static String _make() {
     final Random random = Random.secure();
     return List<String>.generate(

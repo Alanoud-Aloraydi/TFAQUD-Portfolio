@@ -1,6 +1,4 @@
-"""A plan version and a reading as the API answers them."""
-
-from app.accounts import recorder_response
+from app.users.accounts import recorder_response
 from app.measurements.ranges import judge
 from app.models import (
     MeasurementPlanTime,
@@ -14,7 +12,7 @@ def version_response(
     times: list[MeasurementPlanTime],
     weekdays: list[int],
 ) -> dict:
-    """Return editable version fields without presentation strings."""
+    """Return editable version fields without presentation strings"""
     return {
         "id": str(version.id),
         "version_number": version.version_number,
@@ -24,10 +22,8 @@ def version_response(
             if version.effective_until_on
             else None
         ),
-        # The weekdays as numbers, 1 (Monday) to 7.
         "weekdays": list(weekdays),
         "missed_after_minutes": version.missed_after_minutes,
-        # Every reading time and its planned glucose measurement state.
         "times": [
             {
                 "time_of_day": item.time_of_day.strftime("%H:%M"),
@@ -45,10 +41,6 @@ def reading_response(
     codes: frozenset[str] = frozenset(),
     planned: str | None = None,
 ) -> dict:
-    """Return a saved outcome and where it falls in its normal range: the
-    range of the patient's conditions (`codes`) and its meal state (its own,
-    else the `planned` one of its plan time)."""
-    # A skip has neither.
     level, normal = judge(reading, codes, planned)
     return {
         "id": str(reading.id),
@@ -78,7 +70,6 @@ def reading_response(
         "skip_reason_note": reading.skip_reason_note,
         "level": level,
         "normal_range": normal,
-        # For builds older than the fixed ranges: anything but normal.
         "outside_target": None if level is None else level != "normal",
         "followed_up_at": (
             reading.followed_up_at.isoformat()

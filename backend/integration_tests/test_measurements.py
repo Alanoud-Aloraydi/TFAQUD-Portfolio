@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 import pytest
 
-from app.database import db
+from app.core.database import db
 from app.models import MeasurementReading
 from integration_tests.helpers import offline_circle
 

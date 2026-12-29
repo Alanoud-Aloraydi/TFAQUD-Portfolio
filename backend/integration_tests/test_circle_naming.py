@@ -32,7 +32,7 @@ def invite_and_join(owner_api, member_api, circle_id):
     Returns the circle name the invitation showed."""
     owner_api.post(
         f"/api/v1/circles/{circle_id}/invitations",
-        {"invitee_phone_number": member_api.account.phone_number},
+        {"addressee": member_api.account.email},
     )
     [invitation] = member_api.get("/api/v1/invitations").json["invitations"]
     member_api.post(
@@ -119,7 +119,7 @@ def test_a_request_needs_no_label_and_the_patient_names_the_circle(
     sent = reem.post(
         REQUESTS,
         {
-            "patient_phone_number": noura.account.phone_number,
+            "addressee": noura.account.email,
             "proposed_app_mode": "detailed",
         },
     )
@@ -146,7 +146,7 @@ def test_an_older_app_that_sends_no_name_gets_the_default(
     request_id = reem.post(
         REQUESTS,
         {
-            "patient_phone_number": noura.account.phone_number,
+            "addressee": noura.account.email,
             "proposed_app_mode": "simplified",
         },
     ).json["request"]["id"]
@@ -181,7 +181,7 @@ def test_a_simplified_patient_renames_their_own_circle(database_app, account):
     request_id = reem.post(
         REQUESTS,
         {
-            "patient_phone_number": noura.account.phone_number,
+            "addressee": noura.account.email,
             "proposed_app_mode": "simplified",
         },
     ).json["request"]["id"]

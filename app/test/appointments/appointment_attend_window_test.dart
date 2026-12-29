@@ -19,7 +19,6 @@ CareAppointment _visit(
   updatedAt: DateTime.utc(2026, 11, 1),
 );
 
-/// [hour]:[minute] on 9 November, as the patient clock tells it.
 DateTime _wall(int hour, int minute) =>
     wallClockAt(DateTime(2026, 11, 9), '$hour:$minute');
 
@@ -30,7 +29,6 @@ void main() {
     test('opens an hour before its time, not earlier', () {
       final CareAppointment visit = _visit(9);
 
-      // Wall times, on the scale of the patient clock (UTC fields).
       expect(visit.canAttendAt(_wall(8, 59), today), isFalse);
       expect(visit.canAttendAt(_wall(9, 0), today), isTrue);
       expect(visit.canAttendAt(_wall(23, 0), today), isTrue);

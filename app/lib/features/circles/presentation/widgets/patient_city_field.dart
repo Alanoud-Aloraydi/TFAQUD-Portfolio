@@ -11,8 +11,6 @@ import 'package:app/features/circles/presentation/widgets/edit_patient_photo.dar
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The patient's city picker; required. It sets the time of the
-/// reminders and the prayer times.
 class PatientCityField extends StatelessWidget {
   const PatientCityField({required this.state, required this.cubit, super.key});
 
@@ -34,7 +32,6 @@ class PatientCityField extends StatelessWidget {
   }
 }
 
-/// Opens the birth date sheet and hands the chosen date to [cubit].
 Future<void> pickPatientBirthDate(
   BuildContext context,
   CreateCircleCubit cubit,
@@ -44,7 +41,6 @@ Future<void> pickPatientBirthDate(
   if (picked != null) cubit.birthDateChanged(picked);
 }
 
-/// Opens the city sheet and hands the chosen city to [cubit].
 Future<void> pickPatientCity(
   BuildContext context,
   CreateCircleCubit cubit,
@@ -58,8 +54,6 @@ Future<void> pickPatientCity(
   if (picked != null) cubit.cityChanged(picked);
 }
 
-/// The patient's picture on the circle card. It is changed with the name,
-/// from the pen beside the name, by whoever may.
 class PatientCardPhoto extends StatelessWidget {
   const PatientCardPhoto({
     super.key,
@@ -73,7 +67,7 @@ class PatientCardPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PersonPhoto(
     name: overview.patientName,
-    photoPath: patientPhotoPath(circleId, overview),
+    photo: patientPhoto(circleId, overview),
     avatarCode: overview.patientAvatarCode,
     size: AppSizes.avatarLarge,
   );

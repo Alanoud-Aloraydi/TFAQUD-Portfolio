@@ -1,3 +1,4 @@
+import 'package:app/core/constants/icons/action_icons.dart';
 import 'package:app/core/constants/app_icons.dart';
 import 'package:app/core/theme/app_semantic_colors.dart';
 import 'package:app/core/theme/foundations/app_sizes.dart';
@@ -9,8 +10,6 @@ import 'package:app/core/widgets/loading/skeleton_page.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// The medical file's edit page while it loads: the name fields and the
-/// pickers as form rows, then the choices as rows of chips.
 class MedicalFileEditSkeleton extends StatelessWidget {
   const MedicalFileEditSkeleton({super.key});
 
@@ -58,7 +57,6 @@ class ChipsSkeleton extends StatelessWidget {
   }
 }
 
-/// «أكمل الآن» inside the yellow box, which opens the edit page.
 class MedicalFileFillButton extends StatelessWidget {
   const MedicalFileFillButton({super.key, required this.onPressed});
 

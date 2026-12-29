@@ -1,5 +1,3 @@
-"""Doses and strengths are written as plain numbers in the API."""
-
 from decimal import Decimal
 
 import pytest

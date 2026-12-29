@@ -70,9 +70,10 @@ jobs:
           cache-dependency-path: |
             backend/requirements.txt
             backend/requirements-dev.txt
+            backend/constraints.txt
 
       - name: Install the requirements
-        run: python -m pip install -r requirements-dev.txt
+        run: python -m pip install -r requirements-dev.txt -c constraints.txt
 
       - name: Check the style
         run: python -m pycodestyle app tests integration_tests migrations
@@ -124,10 +125,8 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      # The structure rules of app/docs/code-conventions.md: file size, one
-      # widget per file, and the direction of the dependencies between the
-      # layers. The files that broke them before the check existed are listed
-      # in app/tool/structure_baseline.txt; this fails on a new violation.
+      # The rules of app/tool/structure_rules.dart: the direction between the
+      # layers and the features, a domain of pure Dart, and the file size.
       - name: Check the structure
         run: dart run tool/check_structure.dart
 

@@ -1,9 +1,9 @@
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/core/errors/network_failures.dart';
 import 'package:app/core/errors/auth_failures.dart';
 import 'package:app/core/errors/invalid_birth_date_failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/features/circles/domain/entities/medical_file.dart';
 import 'package:app/features/circles/domain/entities/medical_form.dart';
-import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
 import 'package:app/features/circles/presentation/cubit/medical_file_edit_cubit.dart';
 import 'package:app/features/circles/presentation/cubit/medical_file_edit_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +19,7 @@ void main() {
 
   setUp(() {
     circles = CirclesFakeRepository();
-    cubit = MedicalFileEditCubit(CirclesUseCase(circles), 'circle-1');
+    cubit = MedicalFileEditCubit(MedicalFileUseCase(circles), 'circle-1');
   });
 
   tearDown(() => cubit.close());
@@ -140,7 +140,7 @@ void main() {
       expect(cubit.state.file!.patient.birthDate, DateTime(1955, 1, 2));
     });
 
-    test('the zone row shows only for a city outside the Saudi list', () {
+    test('the zone row shows only for a city outside the list', () {
       expect(cubit.state.zoneEditable, isFalse);
       cubit.cityChanged('لندن');
       expect(cubit.state.zoneEditable, isTrue);
@@ -150,8 +150,6 @@ void main() {
 
     test('a city typed by hand empties the zone until one is picked', () async {
       cubit.cityChanged('لندن');
-      // Keeping Riyadh would read every plan and reminder on the wrong
-      // clock, so the zone empties and the form asks for one.
       expect(cubit.state.timeZone, isNull);
       expect(cubit.state.zoneMissing, isTrue);
       expect(await cubit.save(), isFalse);
@@ -173,11 +171,15 @@ void main() {
       expect(circles.patientUpdates.single.timeZone, 'Europe/London');
     });
 
-    test("a city of the Saudi list brings Saudi Arabia's zone", () async {
+    test('a listed city brings the zone of its country', () async {
       cubit.timeZoneChanged('Europe/London');
       cubit.cityChanged('جدة');
-
       expect(cubit.state.timeZone, 'Asia/Riyadh');
+
+      cubit.cityChanged('القاهرة');
+      expect(cubit.state.zoneEditable, isFalse);
+      expect(await cubit.save(), isTrue);
+      expect(circles.patientUpdates.single.timeZone, 'Africa/Cairo');
     });
 
     test('new names are sent trimmed', () async {
@@ -256,7 +258,6 @@ void main() {
       expect(cubit.state.saving, isFalse);
       expect(cubit.state.file!.patient.city, 'جدة');
       expect(cubit.state.file!.profile.bloodType, 'O+');
-      // What the user chose is still on the page.
       expect(cubit.state.city, 'جدة');
       expect(cubit.state.form.bloodType, 'B+');
     });

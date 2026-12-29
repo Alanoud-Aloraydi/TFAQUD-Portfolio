@@ -8,10 +8,8 @@ export 'package:app/features/medications/domain/entities/dose_occurrence.dart';
 export 'package:app/features/medications/domain/entities/medication_schedule_draft.dart';
 export 'package:app/features/medications/domain/entities/schedule_repeat.dart';
 
-/// «نذكرك كل … يوم»: from every day to every 90 days, as the server allows.
 const int maxIntervalDays = 90;
 
-/// Defines when and how much medication is due.
 class MedicationSchedule extends Equatable {
   MedicationSchedule({
     required this.id,
@@ -31,18 +29,12 @@ class MedicationSchedule extends Equatable {
   final double doseValue;
   final DoseUnit doseUnit;
 
-  /// ISO weekdays (1 Monday .. 7 Sunday) of a weekly schedule; empty for a
-  /// monthly one.
   final List<int> weekdays;
   final String? instructions;
   final ScheduleRepeat repeat;
 
-  /// Days of the month (1 .. 28, the days every month has, as the server
-  /// allows) of a monthly schedule; empty for a weekly one.
   final List<int> monthDays;
 
-  /// Every how many days an interval schedule repeats, counted from the
-  /// treatment's start; null for the others.
   final int? intervalDays;
 
   @override
@@ -68,15 +60,11 @@ enum StrengthUnit {
   unitPerMilliliter('unit/mL'),
   percent('%');
 
-  const StrengthUnit(this.apiValue);
+  const StrengthUnit(this.symbol);
 
-  final String apiValue;
-
-  static StrengthUnit fromApi(String value) =>
-      values.firstWhere((unit) => unit.apiValue == value);
+  final String symbol;
 }
 
-/// Adds dosage form unit helpers to its target type.
 extension DosageFormUnit on DosageForm {
   List<DoseUnit> get doseUnits => switch (this) {
     DosageForm.tablet => const [DoseUnit.tablet],

@@ -1,32 +1,37 @@
-// The device smoke flow, run on Android emulators and iOS simulators by
-// .github/workflows/device-matrix.yml:
-//
-//   flutter test integration_test/smoke_test.dart -d <device>
-//
-// It opens the signed-in app on offline repositories, visits each tab with
-// the bottom bar, opens the add sheet and closes it with the system back,
-// and schedules one real reminder on the phone.
+import 'package:app/features/account/domain/usecases/delete_account.dart';
+import 'package:app/features/account/domain/usecases/save_account_profile.dart';
+import 'package:app/features/account/domain/usecases/load_account.dart';
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/features/circles/domain/usecases/circle_requests_use_case.dart';
+import 'package:app/features/calendar_sync/domain/usecases/calendar_choices.dart';
+import 'package:app/features/onboarding/di/onboarding_dependencies.dart';
+import 'package:app/features/home/di/home_dependencies.dart';
+import 'package:app/features/weather/di/weather_dependencies.dart';
+import 'package:app/features/account/domain/usecases/signed_in_phone.dart';
+import 'package:app/features/snoozes/domain/usecases/task_snoozer.dart';
+import 'package:app/app/widgets/app_dependencies.dart';
+import 'package:app/features/reminders/data/repositories/snooze_store_impl.dart';
+import 'package:app/core/storage/shared_preferences_store.dart';
+import 'package:app/features/reminders/data/datasources/plugin_phone_notifications.dart';
 import 'package:app/app/router/app_router.dart';
-import 'package:app/app/router/routers.dart';
-import 'package:app/app/services/calendar_sync.dart';
-import 'package:app/app/services/phone_notifications.dart';
-import 'package:app/app/services/push_registration.dart';
-import 'package:app/app/services/reminders/arabic_reminder_texts.dart';
-import 'package:app/app/services/reminders/dose_reminders.dart';
-import 'package:app/app/services/remote_push.dart';
-import 'package:app/core/media/private_photo_repository.dart';
+import 'package:app/core/navigation/routes.dart';
+import 'package:app/features/calendar_sync/domain/repositories/calendar_sync.dart';
+import 'package:app/features/reminders/domain/repositories/phone_notifications.dart';
+import 'package:app/features/push/domain/usecases/push_registration.dart';
+import 'package:app/features/reminders/data/localized_reminder_texts.dart';
+import 'package:app/features/reminders/domain/usecases/dose_reminders.dart';
+import 'package:app/features/push/domain/repositories/remote_push.dart';
+import 'package:app/core/media/photo_repository.dart';
 import 'package:app/core/storage/token_storage.dart';
 import 'package:app/core/theme/app_theme.dart';
 import 'package:app/core/utils/shown_circle_clock.dart';
 import 'package:app/core/utils/time_zones.dart';
 import 'package:app/features/account/domain/usecases/profile_use_case.dart';
 import 'package:app/features/appointments/domain/usecases/appointments_use_case.dart';
-import 'package:app/features/auth/data/datasources/intro_memory.dart';
-import 'package:app/features/auth/domain/repositories/welcome_memory.dart';
 import 'package:app/features/auth/domain/usecases/auth_use_case.dart';
 import 'package:app/features/circles/domain/usecases/circles_use_case.dart';
-import 'package:app/features/home/domain/entities/home_entity.dart';
-import 'package:app/features/home/domain/usecases/home_use_case.dart';
+import 'package:app/features/circles/domain/entities/my_circles.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
 import 'package:app/features/measurements/domain/repositories/measurements_repository.dart';
 import 'package:app/features/measurements/domain/usecases/measurements_use_case.dart';
 import 'package:app/features/medications/domain/usecases/medications_use_case.dart';
@@ -38,7 +43,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:integration_test/integration_test.dart';
@@ -47,9 +51,9 @@ import 'package:multiple_result/multiple_result.dart';
 import '../test/support/circles_fakes.dart';
 import '../test/support/home_fakes.dart';
 import '../test/support/phone_fakes.dart';
+import '../test/support/widget_harness.dart' show OfflinePhotoRepository;
 import 'smoke_fakes.dart';
 
-/// The tabs in bar order, with the path each one opens.
 const List<(String, String)> _tabs = <(String, String)>[
   ('tab.plan', Routes.plan),
   ('tab.record', Routes.record),
@@ -69,11 +73,7 @@ Future<void> _pumpApp(WidgetTester tester) async {
       child: Builder(
         builder: (BuildContext context) => MaterialApp.router(
           routerConfig: AppRouter.router,
-          builder: (context, child) =>
-              RepositoryProvider<PrivatePhotoRepository>.value(
-                value: GetIt.I<PrivatePhotoRepository>(),
-                child: child!,
-              ),
+          builder: (context, child) => AppDependencies(child: child!),
           localizationsDelegates: context.localizationDelegates,
           supportedLocales: context.supportedLocales,
           locale: context.locale,
@@ -85,8 +85,6 @@ Future<void> _pumpApp(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The system back button (Android) or back gesture: the message the
-/// engine sends Flutter for it.
 Future<void> _systemBack(WidgetTester tester) async {
   await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
     'flutter/navigation',
@@ -118,17 +116,17 @@ void main() {
     final GetIt di = GetIt.I;
     di.registerSingleton<TokenStorage>(SmokeSignedInTokens());
     di.registerSingleton<AuthUseCase>(AuthUseCase(SmokeAuthRepository()));
-    di.registerSingleton<HomeUseCase>(HomeUseCase(home));
+    di.registerSingleton<MyCirclesUseCase>(MyCirclesUseCase(home));
     di.registerSingleton<ProfileUseCase>(
       ProfileUseCase(SmokeProfileRepository()),
     );
-    di.registerSingleton<CirclesUseCase>(
-      CirclesUseCase(CirclesFakeRepository()),
-    );
+    final CirclesFakeRepository circles = CirclesFakeRepository();
+    di.registerSingleton<CirclesUseCase>(CirclesUseCase(circles));
+    di.registerSingleton<CircleRequestsUseCase>(CircleRequestsUseCase(circles));
+    di.registerSingleton<MedicalFileUseCase>(MedicalFileUseCase(circles));
     di.registerSingleton<MedicationsUseCase>(
       MedicationsUseCase(SmokeMedicationsRepository()),
     );
-    // The Plan tab reads the repository itself, for the normal ranges.
     final SmokeMeasurementsRepository measurements =
         SmokeMeasurementsRepository();
     di.registerSingleton<MeasurementsRepository>(measurements);
@@ -138,18 +136,20 @@ void main() {
     di.registerSingleton<AppointmentsUseCase>(
       AppointmentsUseCase(SmokeAppointmentsRepository()),
     );
-    di.registerSingleton<WelcomeMemory>(IntroMemory());
     di.registerSingleton<PhoneNotifications>(phone);
     di.registerSingleton<DoseReminders>(
       DoseReminders(
         di<MedicationsUseCase>(),
         phone,
-        texts: doseReminderTexts,
+        texts: const LocalizedReminderTexts(),
         measurements: di<MeasurementsUseCase>(),
         appointments: di<AppointmentsUseCase>(),
+        store: const SharedPreferencesStore(),
+        snoozeStore: const SnoozeStoreImpl(SharedPreferencesStore()),
       ),
     );
     di.registerSingleton<CalendarSync>(SmokeCalendarSync());
+    di.registerSingleton<CalendarChoices>(CalendarChoices(di<CalendarSync>()));
     final FakeRemotePush remote = FakeRemotePush();
     di.registerSingleton<RemotePush>(remote);
     di.registerSingleton<PushRegistration>(
@@ -158,9 +158,34 @@ void main() {
     di.registerSingleton<PrayerTimesUseCase>(
       PrayerTimesUseCase(PrayerTimesRepositoryImpl(SmokePrayerTimes())),
     );
-    di.registerSingleton<PrivatePhotoRepository>(SmokePhotoRepository());
-    // The clock of the circle on screen; the home cubit sets it.
+    di.registerSingleton<PhotoRepository>(OfflinePhotoRepository());
     di.registerSingleton<ShownCircleClock>(ShownCircleClock());
+    di.registerSingleton<TaskSnoozer>(di<DoseReminders>());
+    di.registerSingleton<LoadAccount>(
+      LoadAccount(
+        di<CirclesUseCase>(),
+        di<CircleRequestsUseCase>(),
+        di<MyCirclesUseCase>(),
+      ),
+    );
+    di.registerSingleton<SaveAccountProfile>(
+      SaveAccountProfile(di<ProfileUseCase>(), di<MyCirclesUseCase>()),
+    );
+    di.registerSingleton<DeleteAccount>(
+      DeleteAccount(di<CirclesUseCase>(), di<AuthUseCase>()),
+    );
+    di.registerFactory<SignedInPhone>(
+      () => SignedInPhone(
+        di<MyCirclesUseCase>(),
+        di<DoseReminders>(),
+        di<CalendarSync>(),
+        di<PushRegistration>(),
+        di<PhotoRepository>(),
+      ),
+    );
+    registerWeatherDependencies(di);
+    registerHomeDependencies(di);
+    registerOnboardingDependencies(di);
   });
 
   tearDownAll(() => GetIt.I.reset());
@@ -170,9 +195,7 @@ void main() {
   ) async {
     await _pumpApp(tester);
     expect(find.byType(AppBottomBar), findsOneWidget);
-    // The Flutter bar on Android and on iOS before 26. iOS 26 and later
-    // draws Apple's own tab bar, which a Flutter test cannot tap, so there
-    // each tab opens through the router, as a tap on that bar does.
+    // iOS 26 draws Apple's own tab bar that a Flutter test cannot tap
     final bool flutterBar = find
         .byType(CrystalNavigationBar)
         .evaluate()
@@ -234,9 +257,7 @@ void main() {
         payload: 'smoke',
       ),
     );
-    // Android keeps it without a permission. iOS may keep a request only
-    // once notifications are allowed, and a test cannot answer that
-    // question, so there the calls themselves must succeed.
+    // iOS keeps a request only once notifications are allowed and a test cannot answer that
     if (defaultTargetPlatform == TargetPlatform.android) {
       expect((await notifications.pending())[id], 'smoke');
     }

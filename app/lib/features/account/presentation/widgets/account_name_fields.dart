@@ -4,65 +4,54 @@ import 'package:app/core/widgets/forms/labeled_text_field.dart';
 import 'package:app/core/widgets/loading/skeleton_card.dart';
 import 'package:app/core/widgets/loading/skeleton_line.dart';
 import 'package:app/core/widgets/loading/skeleton_page.dart';
+import 'package:app/features/account/presentation/widgets/account_names.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-/// The account's first, last and display names, one row each, with
-/// «هذا الحقل مطلوب» under a name left empty after a save.
 class AccountNameFields extends StatelessWidget {
   const AccountNameFields({
     super.key,
-    required this.first,
-    required this.last,
-    required this.display,
-    required this.requiredError,
+    required this.names,
     required this.onChanged,
   });
 
-  final TextEditingController first;
-  final TextEditingController last;
-  final TextEditingController display;
-  final String? Function(TextEditingController name) requiredError;
-
-  /// Called when any of the names is typed in.
+  final AccountNames names;
   final VoidCallback onChanged;
+
+  String? _error(BuildContext context, TextEditingController name) =>
+      names.isMissing(name) ? context.tr('common.field_required') : null;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      // The three names, each a row like «اسم العرض».
       LabeledTextField(
         label: context.tr('onboarding.first_name'),
-        controller: first,
+        controller: names.first,
         maxLength: NameLimits.name,
-        errorText: requiredError(first),
+        errorText: _error(context, names.first),
         onChanged: (_) => onChanged(),
       ),
       const SizedBox(height: AppSpacing.md),
       LabeledTextField(
         label: context.tr('onboarding.last_name'),
-        controller: last,
+        controller: names.last,
         maxLength: NameLimits.name,
-        errorText: requiredError(last),
+        errorText: _error(context, names.last),
         onChanged: (_) => onChanged(),
       ),
       const SizedBox(height: AppSpacing.md),
       LabeledTextField(
         label: context.tr('account.display_name'),
-        controller: display,
+        controller: names.display,
         maxLength: NameLimits.displayName,
-        errorText: requiredError(display),
+        errorText: _error(context, names.display),
         onChanged: (_) => onChanged(),
       ),
     ],
   );
 }
 
-/// The account page while it loads (design system Skeleton): the card with
-/// the round initial and the name, «بياناتي» with its three rows, the note,
-/// and the card of the two account actions. The page already has its header
-/// and side padding around the body.
 class AccountSkeleton extends StatelessWidget {
   const AccountSkeleton({super.key});
 

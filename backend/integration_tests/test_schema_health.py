@@ -6,7 +6,7 @@ import pytest
 from flask_migrate import downgrade, upgrade
 from sqlalchemy import text
 
-from app.health import expected_revision
+from app.core.health import expected_revision
 from integration_tests.helpers import error_code
 
 DIRECTORY = str(Path(__file__).resolve().parents[1] / "migrations")
@@ -18,6 +18,23 @@ def test_a_migrated_database_is_healthy(database_app, database):
 
     assert response.status_code == 200
     assert response.json == {"status": "ok"}
+
+
+def test_the_old_server_stays_healthy_while_the_next_one_is_deployed(
+    database_app, database
+):
+    def move_to(revision):
+        with database.begin() as connection:
+            connection.execute(
+                text("UPDATE alembic_version SET version_num = :revision"),
+                {"revision": revision},
+            )
+
+    move_to("9999")
+    try:
+        assert database_app.test_client().get(URL).status_code == 200
+    finally:
+        move_to(expected_revision())
 
 
 def test_the_expected_revision_is_where_a_migrated_database_is(database):

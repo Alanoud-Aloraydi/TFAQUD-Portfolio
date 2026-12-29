@@ -1,5 +1,6 @@
 import 'package:app/core/localization/arabic_names.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
+import 'package:app/features/appointments/domain/entities/appointment_names.dart';
 import 'package:app/features/appointments/domain/entities/visit_paper.dart';
 import 'package:app/features/appointments/presentation/widgets/appointment_texts.dart';
 import 'package:app/features/home/domain/entities/record_export_data.dart';
@@ -9,9 +10,6 @@ import 'package:flutter/widgets.dart';
 
 const List<int> _columnFlex = <int>[3, 2, 4, 4, 3, 3];
 
-/// The appointments of the period as one table, oldest first, and under it
-/// what the visit paper says for the ones that were attended — prose that
-/// no column could hold.
 RecordPdfSection appointmentSection(
   BuildContext context,
   RecordExportData data,
@@ -58,8 +56,6 @@ RecordPdfSection appointmentSection(
   );
 }
 
-/// What the paper of an attended visit says, one line per answer, and a
-/// note when it has a recording that is shared on its own.
 List<RecordPdfRow> visitPaperRows(BuildContext context, VisitPaper? visit) {
   if (visit == null) return const <RecordPdfRow>[];
   RecordPdfRow? line(String key, String? text) => text?.isNotEmpty == true
@@ -76,8 +72,6 @@ List<RecordPdfRow> visitPaperRows(BuildContext context, VisitPaper? visit) {
   ];
 }
 
-/// One appointment's line in the exported record: the day, the time, what
-/// it is, where, who goes with the patient, and what became of it.
 List<RecordPdfCell> appointmentRow(BuildContext context, CareAppointment item) {
   final String place = item.kind == AppointmentKind.remote
       ? context.tr('appointments.${item.remoteMethod}')
@@ -95,7 +89,6 @@ List<RecordPdfCell> appointmentRow(BuildContext context, CareAppointment item) {
     RecordPdfCell(appointmentCompanionNames(context, item)),
     RecordPdfCell(
       context.tr('appointments.status.${item.status.name}'),
-      // An appointment nobody attended is the line a reader looks for.
       warn: item.status != AppointmentStatus.completed,
     ),
   ];

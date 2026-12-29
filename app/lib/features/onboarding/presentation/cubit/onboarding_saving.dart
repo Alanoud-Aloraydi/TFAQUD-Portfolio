@@ -1,13 +1,12 @@
 import 'package:app/features/onboarding/presentation/cubit/onboarding_state.dart';
 
-/// A changed copy of an [OnboardingState].
 extension OnboardingStateCopy on OnboardingState {
-  /// A copy with the given values. [clearError] drops [errorKey];
-  /// [clearPatientUsesApp] drops [patientUsesApp].
   OnboardingState copyWith({
     String? firstName,
     String? lastName,
     String? displayName,
+    String? username,
+    String? phone,
     DateTime? birthDate,
     String? city,
     bool? showErrors,
@@ -23,6 +22,8 @@ extension OnboardingStateCopy on OnboardingState {
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       displayName: displayName ?? this.displayName,
+      username: username ?? this.username,
+      phone: phone ?? this.phone,
       birthDate: birthDate ?? this.birthDate,
       city: city ?? this.city,
       showErrors: showErrors ?? this.showErrors,

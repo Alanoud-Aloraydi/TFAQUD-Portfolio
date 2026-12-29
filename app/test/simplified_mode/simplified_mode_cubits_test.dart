@@ -1,9 +1,12 @@
+import 'package:app/core/utils/shown_circle_clock.dart';
+import 'package:app/features/snoozes/domain/entities/task_snooze.dart';
+import 'package:app/core/utils/watched.dart';
+import 'package:app/core/errors/network_failures.dart';
+
 import 'dart:async';
 
-import 'package:app/app/services/reminders/dose_reminders.dart';
 import 'package:app/core/errors/data_failures.dart';
 import 'package:app/core/errors/failure.dart';
-import 'package:app/core/errors/network_exceptions.dart';
 import 'package:app/features/appointments/domain/entities/appointment.dart';
 import 'package:app/features/measurements/domain/entities/measurement_kind.dart';
 import 'package:app/features/measurements/domain/entities/measurement_occurrence.dart';
@@ -18,11 +21,11 @@ import 'package:app/features/simplified_mode/presentation/cubit/simplified_measu
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_measurement_state.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_cubit.dart';
 import 'package:app/features/simplified_mode/presentation/cubit/simplified_mode_state.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-/// 12:00 in Riyadh on 9 November 2026.
+import '../support/phone_fakes.dart';
+
 final DateTime _noon = DateTime.utc(2026, 11, 9, 9);
 
 SimplifiedDay _day({List<DoseOccurrence> doses = const <DoseOccurrence>[]}) =>
@@ -67,7 +70,6 @@ class _UseCase implements SimplifiedModeUseCase {
   final List<Result<SimplifiedDay, Failure>> days =
       <Result<SimplifiedDay, Failure>>[];
   int loads = 0;
-  int remindings = 0;
   Result<DoseRecord, Failure> doseResult = Success(
     DoseRecord(id: 'r', outcome: DoseOutcome.taken, recordedAt: _noon),
   );
@@ -82,12 +84,6 @@ class _UseCase implements SimplifiedModeUseCase {
   }
 
   @override
-  Future<void> keepReminding(SimplifiedDay day) async => remindings++;
-
-  @override
-  Future<void> refreshReminders() async {}
-
-  @override
   Future<Result<DoseRecord, Failure>> takeDose(
     String circleId,
     DoseOccurrence dose,
@@ -97,7 +93,6 @@ class _UseCase implements SimplifiedModeUseCase {
     return doseResult;
   }
 
-  /// The doses the patient said they did not take, with the reason given.
   final List<(DoseOccurrence, DoseSkipReason?)> skipped =
       <(DoseOccurrence, DoseSkipReason?)>[];
 
@@ -112,7 +107,6 @@ class _UseCase implements SimplifiedModeUseCase {
     return doseResult;
   }
 
-  /// The visits the patient said «حضرت» for.
   final List<CareAppointment> attended = <CareAppointment>[];
 
   @override
@@ -124,28 +118,24 @@ class _UseCase implements SimplifiedModeUseCase {
     return Success(visit);
   }
 
-  /// What «آخر القياسات» is given; empty unless a test fills it.
   List<MeasurementReading> readings = <MeasurementReading>[];
 
   @override
-  Future<List<MeasurementReading>> recentReadings(
+  Future<Result<List<MeasurementReading>, Failure>> recentReadings(
     String circleId,
     DateTime now, {
     int days = 7,
-  }) async => readings;
+  }) async => Success(readings);
 
-  /// The tasks put off, as [DoseReminders.snoozes] publishes them.
-  final ValueNotifier<Map<String, TaskSnooze>> published =
-      ValueNotifier<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
+  final WatchedValue<Map<String, TaskSnooze>> published =
+      WatchedValue<Map<String, TaskSnooze>>(const <String, TaskSnooze>{});
 
-  /// What was put off, and for how long.
   final List<(String, TodayTask, Duration)> snoozed =
       <(String, TodayTask, Duration)>[];
 
   @override
-  ValueListenable<Map<String, TaskSnooze>> get snoozes => published;
+  Watched<Map<String, TaskSnooze>> get snoozes => published;
 
-  /// When set, a snooze waits for it, as a slow phone would.
   Completer<void>? snoozeGate;
 
   @override
@@ -163,9 +153,6 @@ class _UseCase implements SimplifiedModeUseCase {
   }
 
   @override
-  Future<bool> snoozeFromNotification(String tap) async => false;
-
-  @override
   Future<Result<MeasurementReading, Failure>> recordMeasurement(
     String circleId,
     MeasurementReadingDraft draft, {
@@ -176,7 +163,7 @@ class _UseCase implements SimplifiedModeUseCase {
       MeasurementReading(
         id: 'new',
         kind: draft.kind,
-        outcome: 'read',
+        outcome: MeasurementOutcome.read,
         recordedAt: _noon,
       ),
     );
@@ -187,21 +174,29 @@ void main() {
   group('the simplified day', () {
     late _UseCase useCase;
     late SimplifiedModeCubit cubit;
+    late FakeSignedInPhone phone;
 
     setUp(() {
       useCase = _UseCase();
-      cubit = SimplifiedModeCubit(useCase, clock: () => _noon);
+      phone = FakeSignedInPhone();
+      cubit = SimplifiedModeCubit(
+        useCase,
+        phone: phone,
+        photos: FakePhotoCache(),
+        shownClock: ShownCircleClock(),
+        clock: () => _noon,
+      );
     });
 
     tearDown(() => cubit.close());
 
-    test('a read day is ready, and its reminders are set once', () async {
+    test('a read day is ready, and the phone reminds of its circle', () async {
       useCase.days.add(Success(_day()));
       await cubit.load();
       await cubit.load();
       expect(cubit.state.status, SimplifiedModeStatus.ready);
       expect(cubit.state.schedule, isNotNull);
-      expect(useCase.remindings, 1);
+      expect(phone.kept.last.single.id, 'c-1');
     });
 
     test('the task the patient chose is put off, not another of its kind, '
@@ -220,7 +215,6 @@ void main() {
       );
       useCase.days.add(Success(_day(doses: <DoseOccurrence>[earlier, _dose])));
       await cubit.load();
-      // The most recent dose due is 11:30; the patient chose 08:00.
       final TodayTask chosen = cubit.state.schedule!.tasks.firstWhere(
         (task) => task.dose == earlier,
       );

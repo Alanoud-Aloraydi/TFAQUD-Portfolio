@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// The three lines of a late dose, read as one: the medicine, the day and
-/// time it was due, and the dose with how to take it.
 class AttentionDoseText extends StatelessWidget {
   const AttentionDoseText({
     super.key,

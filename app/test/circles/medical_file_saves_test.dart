@@ -1,3 +1,6 @@
+import 'package:app/features/circles/domain/usecases/medical_file_use_case.dart';
+import 'package:app/features/circles/domain/usecases/my_circles_use_case.dart';
+
 import 'dart:async';
 
 import 'package:app/core/errors/failure.dart';
@@ -13,31 +16,32 @@ import 'package:app/features/circles/presentation/cubit/medical_file_state.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multiple_result/multiple_result.dart';
 
+import '../support/home_fakes.dart';
 import '../support/circles_fakes.dart';
 
-/// What is saved on the medical file's edit page shows at once on the pages
-/// open under it (the medical file page and the circle tab), without reading
-/// the file from the server again.
 void main() {
   group('MedicalFileSaves', () {
     late CirclesFakeRepository circles;
 
-    // One use case for all the pages, as in the app.
-    late CirclesUseCase useCase;
+    late MedicalFileUseCase useCase;
     late CircleOverviewCubit tab;
     late MedicalFileCubit file;
     late MedicalFileEditCubit edit;
 
     final MedicalFile noura = CirclesFakeRepository.nouraFile;
 
-    /// Lets the pages hear what was saved.
     Future<void> settle() => Future<void>.delayed(Duration.zero);
 
     setUp(() async {
       circles = CirclesFakeRepository();
-      useCase = CirclesUseCase(circles);
-      tab = CircleOverviewCubit(useCase, 'circle-1');
-      file = MedicalFileCubit(useCase, 'circle-1');
+      useCase = MedicalFileUseCase(circles);
+      tab = CircleOverviewCubit(
+        CirclesUseCase(circles),
+        'circle-1',
+        medicalFiles: useCase,
+        myCircles: MyCirclesUseCase(HomeFakeRepository()),
+      );
+      file = MedicalFileCubit(useCase, CirclesUseCase(circles), 'circle-1');
       edit = MedicalFileEditCubit(useCase, 'circle-1');
       await tab.load();
       await file.load();
@@ -95,8 +99,10 @@ void main() {
 
     test('the tab keeps a save made while it was still reading', () async {
       final CircleOverviewCubit opening = CircleOverviewCubit(
-        useCase,
+        CirclesUseCase(circles),
         'circle-1',
+        medicalFiles: useCase,
+        myCircles: MyCirclesUseCase(HomeFakeRepository()),
       );
       addTearDown(opening.close);
       final Completer<Result<MedicalFile, Failure>> slow =

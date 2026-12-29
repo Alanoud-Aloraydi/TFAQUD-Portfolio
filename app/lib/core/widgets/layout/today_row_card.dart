@@ -6,10 +6,6 @@ import 'package:flutter/material.dart';
 
 enum TodayRowTone { normal, attention, danger }
 
-/// Shared card shell for one row of Today's schedule (a dose, a measurement
-/// task, an appointment): same background, radius and padding. Attention is
-/// a warm edge while the task can still be handled; red is reserved for an
-/// older task that is truly missed.
 class TodayRowCard extends StatelessWidget {
   const TodayRowCard({
     super.key,
@@ -26,9 +22,6 @@ class TodayRowCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: switch (tone) {
           TodayRowTone.normal => AppSemanticColors.surfaceContent,
-          // White like every other card: the warm edge and the status
-          // badge say it needs an answer. Filled, a day of four doses was
-          // one yellow block.
           TodayRowTone.attention => AppSemanticColors.surfaceContent,
           TodayRowTone.danger => Theme.of(context).colorScheme.errorContainer,
         },
@@ -49,8 +42,6 @@ class TodayRowCard extends StatelessWidget {
   }
 }
 
-/// The care kind at the start of each row: the same size and kind colour for
-/// medication, measurement and appointment rows.
 class TodayTaskKindIcon extends StatelessWidget {
   const TodayTaskKindIcon({
     super.key,
